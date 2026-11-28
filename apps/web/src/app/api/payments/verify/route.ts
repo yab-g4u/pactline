@@ -1,10 +1,11 @@
-import { Connection, type ParsedTransactionWithMeta } from "@solana/web3.js";
+import { Connection, PublicKey, type ParsedTransactionWithMeta } from "@solana/web3.js";
 import {
   DEFAULT_RPC_URL,
   DEFAULT_SETTLEMENT_FEE_USDC,
   DEVNET_USDC_MINT,
   usdcToBaseUnits,
 } from "@/lib/catalog";
+import { verifySettlementBalances } from "@/lib/settlement";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,22 +17,13 @@ interface VerifyBody {
 
 interface Receipt {
   amountBaseUnits: string;
+  payer: string;
   slot: number;
   blockTime: number | null;
 }
 
 const verifiedSignatures = new Map<string, Receipt>();
 const SIGNATURE_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
-
-function balanceFor(
-  balances: Array<{ owner?: string; mint: string; uiTokenAmount: { amount: string } }> | null | undefined,
-  owner: string,
-  mint: string,
-): bigint {
-  return (balances ?? [])
-    .filter((balance) => balance.owner === owner && balance.mint === mint)
-    .reduce((total, balance) => total + BigInt(balance.uiTokenAmount.amount), 0n);
-}
 
 export async function POST(request: Request) {
   let body: VerifyBody;
@@ -48,6 +40,22 @@ export async function POST(request: Request) {
     );
   }
 
+  if (typeof body.payer !== "string") {
+    return Response.json(
+      { verified: false, error: "A payer wallet address is required" },
+      { status: 400 },
+    );
+  }
+  let payer: string;
+  try {
+    payer = new PublicKey(body.payer).toBase58();
+  } catch {
+    return Response.json(
+      { verified: false, error: "The payer wallet address is invalid" },
+      { status: 400 },
+    );
+  }
+
   const treasury = process.env.PACTLINE_TREASURY?.trim();
   if (!treasury) {
     return Response.json(
@@ -60,17 +68,24 @@ export async function POST(request: Request) {
   const rpcUrl = process.env.PACTLINE_RPC_URL?.trim() || DEFAULT_RPC_URL;
   const feeUsdc = Number(process.env.PACTLINE_SETTLEMENT_FEE_USDC ?? DEFAULT_SETTLEMENT_FEE_USDC);
   const expectedBaseUnits = usdcToBaseUnits(
-    Number.isFinite(feeUsdc) && feeUsdc >= 0 ? feeUsdc : DEFAULT_SETTLEMENT_FEE_USDC,
+    Number.isFinite(feeUsdc) && feeUsdc > 0 ? feeUsdc : DEFAULT_SETTLEMENT_FEE_USDC,
   );
 
   const signature = body.signature;
   const previous = verifiedSignatures.get(signature);
   if (previous) {
+    if (previous.payer !== payer) {
+      return Response.json(
+        { verified: false, error: "This signature was verified for a different payer" },
+        { status: 400 },
+      );
+    }
     return Response.json({
       verified: true,
       duplicate: true,
       signature,
       amountBaseUnits: previous.amountBaseUnits,
+      payer,
       slot: previous.slot,
       blockTime: previous.blockTime,
       explorerUrl: `https://explorer.solana.com/tx/${signature}?cluster=devnet`,
@@ -120,17 +135,23 @@ export async function POST(request: Request) {
     );
   }
 
-  const received =
-    balanceFor(transaction.meta?.postTokenBalances, treasury, mint) -
-    balanceFor(transaction.meta?.preTokenBalances, treasury, mint);
+  const verification = verifySettlementBalances({
+    preTokenBalances: transaction.meta?.preTokenBalances,
+    postTokenBalances: transaction.meta?.postTokenBalances,
+    treasury,
+    payer,
+    mint,
+    expectedBaseUnits,
+  });
 
-  if (received < expectedBaseUnits) {
+  if (!verification.verified) {
     return Response.json(
       {
         verified: false,
-        error: "USDC received is below the settlement amount",
+        error: verification.error,
         expectedBaseUnits: expectedBaseUnits.toString(),
-        receivedBaseUnits: received.toString(),
+        receivedBaseUnits: verification.receivedBaseUnits.toString(),
+        sentBaseUnits: verification.sentBaseUnits.toString(),
         signature,
       },
       { status: 400 },
@@ -138,7 +159,8 @@ export async function POST(request: Request) {
   }
 
   const receipt: Receipt = {
-    amountBaseUnits: received.toString(),
+    amountBaseUnits: verification.receivedBaseUnits.toString(),
+    payer,
     slot: transaction.slot,
     blockTime: transaction.blockTime ?? null,
   };
@@ -152,7 +174,7 @@ export async function POST(request: Request) {
     expectedBaseUnits: expectedBaseUnits.toString(),
     slot: receipt.slot,
     blockTime: receipt.blockTime,
-    payer: typeof body.payer === "string" ? body.payer : null,
+    payer,
     explorerUrl: `https://explorer.solana.com/tx/${signature}?cluster=devnet`,
   });
 }

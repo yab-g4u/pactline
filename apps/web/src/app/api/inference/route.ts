@@ -4,6 +4,7 @@ import {
   getProvider,
   type TokenUsage,
 } from "@/lib/catalog";
+import { getSession } from "@/lib/auth";
 import { isProviderConfigured, providerKey } from "@/lib/provider-probe";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ interface InferenceBody {
 interface UpstreamChoice {
   message?: {
     content?: unknown;
+    reasoning?: unknown;
   };
 }
 
@@ -27,19 +29,28 @@ interface UpstreamResponse {
   model?: string;
   choices?: UpstreamChoice[];
   usage?: {
-    prompt_tokens?: number;
-    completion_tokens?: number;
-    total_tokens?: number;
+    prompt_tokens?: unknown;
+    completion_tokens?: unknown;
+    total_tokens?: unknown;
   };
 }
 
-function readUsage(value: UpstreamResponse["usage"]): TokenUsage {
-  const promptTokens = value?.prompt_tokens ?? 0;
-  const completionTokens = value?.completion_tokens ?? 0;
+function tokenCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
+}
+
+function readUsage(value: UpstreamResponse["usage"]): TokenUsage | null {
+  const promptTokens = tokenCount(value?.prompt_tokens);
+  const completionTokens = tokenCount(value?.completion_tokens);
+  if (promptTokens === null || completionTokens === null) {
+    return null;
+  }
   return {
     promptTokens,
     completionTokens,
-    totalTokens: value?.total_tokens ?? promptTokens + completionTokens,
+    totalTokens: tokenCount(value?.total_tokens) ?? promptTokens + completionTokens,
   };
 }
 
@@ -65,6 +76,14 @@ function readText(value: UpstreamResponse): string {
 }
 
 export async function POST(request: Request) {
+  const session = await getSession();
+  if (!session) {
+    return Response.json(
+      { error: "Sign in to a workspace before sending inference requests", code: "authentication_required" },
+      { status: 401 },
+    );
+  }
+
   let body: InferenceBody;
   try {
     body = (await request.json()) as InferenceBody;
@@ -130,14 +149,45 @@ export async function POST(request: Request) {
           },
           { role: "user", content: body.prompt },
         ],
-        temperature: 0.6,
-        max_tokens: 512,
+        temperature: 0.4,
+        max_tokens: provider.id === "llm7" ? 800 : 512,
       }),
     });
     const latencyMs = Math.round(performance.now() - startedAt);
 
     if (!upstream.ok) {
-      const errorBody = (await upstream.text()).slice(0, 600);
+      const errorBody = (await upstream.text()).slice(0, 800);
+
+      if (upstream.status === 402 || upstream.status === 429) {
+        const retryMatch = /retry after (\d+)s/i.exec(errorBody);
+        return Response.json(
+          {
+            error: `${provider.name} is rate-limited (HTTP ${upstream.status}). ${provider.notes ?? "Try again shortly or configure a server-side key."}`,
+            code: "provider_rate_limited",
+            providerId: provider.id,
+            modelId: model.id,
+            upstreamStatus: upstream.status,
+            retryAfterSeconds: retryMatch ? Number(retryMatch[1]) : null,
+            latencyMs,
+          },
+          { status: 429 },
+        );
+      }
+
+      if (upstream.status === 401 || upstream.status === 403) {
+        return Response.json(
+          {
+            error: `${provider.name} rejected the request (HTTP ${upstream.status}). Check its server-side credentials.`,
+            code: "provider_auth",
+            providerId: provider.id,
+            modelId: model.id,
+            upstreamStatus: upstream.status,
+            latencyMs,
+          },
+          { status: 502 },
+        );
+      }
+
       return Response.json(
         {
           error: `${provider.name} returned HTTP ${upstream.status}`,
@@ -170,6 +220,7 @@ export async function POST(request: Request) {
       {
         providerId: provider.id,
         providerName: provider.name,
+        providerKind: provider.kind,
         modelId: model.id,
         upstreamModel: data.model ?? model.id,
         text,
@@ -177,22 +228,25 @@ export async function POST(request: Request) {
         latencyMs,
         receivedAt: new Date().toISOString(),
         upstreamId: data.id ?? null,
-        cost: estimateCostUsd(provider, model.id, usage),
+        cost: usage ? estimateCostUsd(provider, model.id, usage) : null,
         evidence: "measured",
       },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (cause) {
     const latencyMs = Math.round(performance.now() - startedAt);
-    const message =
-      cause instanceof Error && cause.name === "AbortError"
-        ? `${provider.name} timed out after 55 seconds`
+    const timedOut = cause instanceof Error && cause.name === "AbortError";
+    const message = timedOut
+      ? `${provider.name} timed out after 55 seconds`
+      : provider.id === "local"
+        ? "Local runtime is unreachable. Start Ollama on the host running Pactline and try again."
         : cause instanceof Error
           ? cause.message
           : String(cause);
     return Response.json(
       {
         error: message,
+        code: provider.id === "local" ? "local_runtime_unreachable" : "provider_error",
         latencyMs,
         providerId: provider.id,
         modelId: model.id,
