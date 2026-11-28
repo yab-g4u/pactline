@@ -19,7 +19,7 @@ export default async function SettlementHistoryPage() {
     <div>
       <div className="pa-page-head">
         <div>
-          <span className="kicker">Solana · Payment History</span>
+          <span className="pa-kicker">Solana · Payment History</span>
           <h1>Settlement History</h1>
           <p className="pa-page-sub">
             Confirmed Solana devnet USDC transactions verified against the configured treasury SPL
@@ -44,7 +44,7 @@ export default async function SettlementHistoryPage() {
         <div className="pa-card">
           <span className="micro">Verified Settlements</span>
           <div className="pa-stat-value">{receipts.length}</div>
-          <span className="mono small" style={{ color: "var(--muted)" }}>
+          <span className="mono small" style={{ color: "var(--pa-mute)" }}>
             On-chain confirmed receipts
           </span>
         </div>
@@ -52,7 +52,7 @@ export default async function SettlementHistoryPage() {
         <div className="pa-card">
           <span className="micro">Total Verified Volume</span>
           <div className="pa-stat-value">{totalUsdc.toFixed(4)} USDC</div>
-          <span className="mono small" style={{ color: "var(--muted)" }}>
+          <span className="mono small" style={{ color: "var(--pa-mute)" }}>
             SPL USDC devnet mint
           </span>
         </div>
@@ -65,7 +65,7 @@ export default async function SettlementHistoryPage() {
             target="_blank"
             rel="noreferrer"
             className="mono small"
-            style={{ color: "var(--accent)" }}
+            style={{ color: "var(--pa-ac)" }}
           >
             Open Solana Explorer ↗
           </a>
@@ -74,11 +74,11 @@ export default async function SettlementHistoryPage() {
 
       {receipts.length === 0 ? (
         <div className="pa-empty-state">
-          <span className="kicker">No Verified Settlements Yet</span>
-          <h2 style={{ fontSize: 20, fontWeight: 500 }}>
+          <span className="pa-kicker">No Verified Settlements Yet</span>
+          <h2 style={{ fontSize: 19, fontWeight: 500 }}>
             No on-chain USDC transactions verified yet.
           </h2>
-          <p style={{ fontSize: 13.5, color: "var(--muted)", maxWidth: "56ch", lineHeight: 1.55 }}>
+          <p style={{ fontSize: 13.5, color: "var(--pa-t2)", maxWidth: "56ch", lineHeight: 1.55 }}>
             Approve a devnet USDC transfer with your connected Solana wallet or paste a confirmed
             devnet signature on the settlement screen to record a verified payment receipt.
           </p>
@@ -87,8 +87,8 @@ export default async function SettlementHistoryPage() {
           </Link>
         </div>
       ) : (
-        <div className="table-wrap" style={{ marginTop: 0 }}>
-          <table className="market-table">
+        <div className="pa-table-wrap">
+          <table className="pa-table">
             <thead>
               <tr>
                 <th>Verified (UTC)</th>
@@ -101,24 +101,24 @@ export default async function SettlementHistoryPage() {
             </thead>
             <tbody>
               {receipts.map((receipt) => (
-                <tr key={receipt.signature} style={{ cursor: "default" }}>
-                  <td className="mono small">
+                <tr key={receipt.signature}>
+                  <td className="pa-num small">
                     {new Date(receipt.verifiedAt).toISOString().replace("T", " ").slice(0, 19)}
                   </td>
-                  <td className="mono small" style={{ fontWeight: 600 }}>
+                  <td className="pa-num small" style={{ fontWeight: 600, color: "var(--pa-fg)" }}>
                     {receipt.amountUsdc.toFixed(4)} USDC
                   </td>
                   <td className="mono small">
                     {receipt.payer ? truncateMiddle(receipt.payer, 5, 5) : "—"}
                   </td>
-                  <td className="mono small">{receipt.slot}</td>
+                  <td className="pa-num small">{receipt.slot}</td>
                   <td className="mono small">{truncateMiddle(receipt.signature, 8, 8)}</td>
                   <td>
                     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                       <Link
                         href={`/app/settlement/payments/${encodeURIComponent(receipt.signature)}`}
                         className="mono small"
-                        style={{ color: "var(--accent)", textDecoration: "underline" }}
+                        style={{ color: "var(--pa-ac)", textDecoration: "underline" }}
                       >
                         Receipt →
                       </Link>
@@ -127,7 +127,7 @@ export default async function SettlementHistoryPage() {
                         target="_blank"
                         rel="noreferrer"
                         className="mono small"
-                        style={{ color: "var(--muted)", textDecoration: "underline" }}
+                        style={{ color: "var(--pa-t2)", textDecoration: "underline" }}
                       >
                         Explorer ↗
                       </a>

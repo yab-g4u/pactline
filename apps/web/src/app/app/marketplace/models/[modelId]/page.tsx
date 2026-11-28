@@ -28,7 +28,7 @@ export default async function ModelDetailPage({
     <div>
       <div className="pa-page-head">
         <div>
-          <span className="kicker">Marketplace · Model</span>
+          <span className="pa-kicker">Marketplace · Model</span>
           <h1>{model.label}</h1>
           <p className="pa-page-sub">
             Served via {provider.name}. Catalog pricing is listed per 1M tokens.
@@ -39,12 +39,15 @@ export default async function ModelDetailPage({
             ← Marketplace
           </Link>
           <Link
-            href={`/app/gateway/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(model.id)}`}
+            href={`/app/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(model.id)}`}
             className="pa-btn"
           >
             Test in Playground →
           </Link>
-          <Link href="/app/workspace/smart-inference-route" className="pa-btn primary">
+          <Link
+            href={`/app/workspace?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(model.id)}`}
+            className="pa-btn primary"
+          >
             Use in Visual Workspace →
           </Link>
         </div>
@@ -59,7 +62,7 @@ export default async function ModelDetailPage({
           <Link
             href={`/app/marketplace/providers/${encodeURIComponent(provider.id)}`}
             className="mono small"
-            style={{ color: "var(--accent)" }}
+            style={{ color: "var(--pa-ac)" }}
           >
             Inspect provider →
           </Link>
@@ -70,7 +73,7 @@ export default async function ModelDetailPage({
           <div className="pa-stat-value" style={{ fontSize: 22 }}>
             ${model.inputPerMillionUsd.toFixed(2)} / ${model.outputPerMillionUsd.toFixed(2)}
           </div>
-          <span className="mono small" style={{ color: "var(--muted)" }}>
+          <span className="mono small" style={{ color: "var(--pa-mute)" }}>
             Source: provider catalog
           </span>
         </div>
@@ -80,7 +83,7 @@ export default async function ModelDetailPage({
           <div className="pa-stat-value" style={{ fontSize: 22 }}>
             {configured ? "Ready" : "Key required"}
           </div>
-          <span className="mono small" style={{ color: "var(--muted)" }}>
+          <span className="mono small" style={{ color: "var(--pa-mute)" }}>
             {provider.keyless ? "Keyless endpoint" : provider.envKey}
           </span>
         </div>

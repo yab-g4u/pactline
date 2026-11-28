@@ -23,15 +23,15 @@ export default async function ProviderDetailPage({
     <div>
       <div className="pa-page-head">
         <div>
-          <span className="kicker">Marketplace · Provider</span>
+          <span className="pa-kicker">Marketplace · Provider</span>
           <h1>{provider.name}</h1>
           <p className="pa-page-sub">{provider.description}</p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <Link href="/app/marketplace" className="pa-btn">
-            ← All Providers
+            ← Marketplace
           </Link>
-          <Link href="/app/gateway/playground" className="pa-btn primary">
+          <Link href={`/app/playground?provider=${encodeURIComponent(provider.id)}`} className="pa-btn primary">
             Test in Playground →
           </Link>
         </div>
@@ -39,7 +39,7 @@ export default async function ProviderDetailPage({
 
       <div className="pa-grid-2">
         <div className="pa-card">
-          <span className="micro">Endpoint & Probe Telemetry</span>
+          <span className="micro">Endpoint &amp; Probe Telemetry</span>
           <div className="data-list" style={{ marginTop: 4 }}>
             <div>
               <span>Inference URL</span>
@@ -57,7 +57,7 @@ export default async function ProviderDetailPage({
             </div>
             <div>
               <span>Measured Latency</span>
-              <span className="mono small">
+              <span className="pa-num small">
                 {formatLatency(snapshot?.probe.latencyMs ?? null)}
               </span>
             </div>
@@ -79,15 +79,15 @@ export default async function ProviderDetailPage({
                   justifyContent: "space-between",
                   alignItems: "center",
                   padding: "10px 12px",
-                  borderRadius: 8,
-                  border: "1px solid var(--line)",
-                  background: "var(--paper)",
+                  borderRadius: 5,
+                  border: "1px solid var(--pa-line)",
+                  background: "var(--pa-surface-2)",
                 }}
               >
-                <span className="mono" style={{ fontWeight: 500 }}>
+                <span className="mono" style={{ fontWeight: 500, color: "var(--pa-fg)" }}>
                   {model.label}
                 </span>
-                <span className="mono small" style={{ color: "var(--muted)" }}>
+                <span className="pa-num small" style={{ color: "var(--pa-t2)" }}>
                   ${model.inputPerMillionUsd.toFixed(2)} / ${model.outputPerMillionUsd.toFixed(2)} per 1M →
                 </span>
               </Link>

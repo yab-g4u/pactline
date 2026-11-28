@@ -10,23 +10,28 @@ export default function ActivityPage() {
     <div>
       <div className="pa-page-head">
         <div>
-          <span className="kicker">Financials · Activity</span>
-          <h1>Unified Activity</h1>
+          <span className="pa-kicker">Observability · Activity Ledger</span>
+          <h1>Unified Workflow Activity</h1>
           <p className="pa-page-sub">
             Persisted workflow runs, measured latency totals, token counts, and catalog cost
             summaries recorded on this control plane.
           </p>
         </div>
-        <Link href="/app/workspace/smart-inference-route" className="pa-btn primary">
-          Run Workflow →
-        </Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link href="/app/analytics" className="pa-btn">
+            View Full Analytics
+          </Link>
+          <Link href="/app/workspace/smart-inference-route" className="pa-btn primary">
+            Run Workflow →
+          </Link>
+        </div>
       </div>
 
       {executions.length === 0 ? (
         <div className="pa-empty-state">
-          <span className="kicker">No Recorded Activity</span>
-          <h2 style={{ fontSize: 20, fontWeight: 500 }}>No workflow executions yet.</h2>
-          <p style={{ fontSize: 13.5, color: "var(--muted)", maxWidth: "52ch" }}>
+          <span className="pa-kicker">No Recorded Activity</span>
+          <h2 style={{ fontSize: 19, fontWeight: 500 }}>No workflow executions yet.</h2>
+          <p style={{ fontSize: 13.5, color: "var(--pa-t2)", maxWidth: "52ch", lineHeight: 1.55 }}>
             Execute Smart Inference Route or a custom graph in Workspace to see verified runs,
             branch logs, and cost totals appear here.
           </p>
@@ -35,8 +40,8 @@ export default function ActivityPage() {
           </Link>
         </div>
       ) : (
-        <div className="table-wrap" style={{ marginTop: 0 }}>
-          <table className="market-table">
+        <div className="pa-table-wrap">
+          <table className="pa-table">
             <thead>
               <tr>
                 <th>Started (UTC)</th>
@@ -50,14 +55,14 @@ export default function ActivityPage() {
             </thead>
             <tbody>
               {executions.map((run) => (
-                <tr key={run.id} style={{ cursor: "default" }}>
-                  <td className="mono small">
+                <tr key={run.id}>
+                  <td className="pa-num small">
                     {new Date(run.startedAt).toISOString().replace("T", " ").slice(0, 19)}
                   </td>
-                  <td style={{ fontWeight: 500 }}>{run.workflowName}</td>
+                  <td style={{ fontWeight: 500, color: "var(--pa-fg)" }}>{run.workflowName}</td>
                   <td>
                     <span
-                      className={`tag ${
+                      className={`pa-badge ${
                         run.status === "completed"
                           ? "ok"
                           : run.status === "partial"
@@ -68,14 +73,14 @@ export default function ActivityPage() {
                       {run.status}
                     </span>
                   </td>
-                  <td className="mono small">{run.totalDurationMs ?? 0} ms</td>
-                  <td className="mono small">{run.totalTokens}</td>
-                  <td className="mono small">${run.totalCostUsd.toFixed(6)}</td>
+                  <td className="pa-num small">{run.totalDurationMs ?? 0} ms</td>
+                  <td className="pa-num small">{run.totalTokens.toLocaleString()}</td>
+                  <td className="pa-num small">${run.totalCostUsd.toFixed(6)}</td>
                   <td>
                     <Link
                       href={`/app/workspace/${encodeURIComponent(run.workflowId)}/runs/${encodeURIComponent(run.id)}`}
                       className="mono small"
-                      style={{ color: "var(--accent)", textDecoration: "underline" }}
+                      style={{ color: "var(--pa-ac)", textDecoration: "underline" }}
                     >
                       Inspect run →
                     </Link>

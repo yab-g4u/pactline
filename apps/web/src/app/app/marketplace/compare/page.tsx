@@ -17,7 +17,7 @@ export default function ModelComparePage() {
     <div>
       <div className="pa-page-head">
         <div>
-          <span className="kicker">Marketplace · Comparison</span>
+          <span className="pa-kicker">Marketplace · Comparison</span>
           <h1>Model Matrix</h1>
           <p className="pa-page-sub">
             Compare catalog rates and server configuration across every registered model. To
@@ -30,13 +30,13 @@ export default function ModelComparePage() {
             Run Live Parallel Compare →
           </Link>
           <Link href="/app/marketplace" className="pa-btn">
-            Back to Providers
+            Back to Marketplace
           </Link>
         </div>
       </div>
 
-      <div className="table-wrap" style={{ marginTop: 0 }}>
-        <table className="market-table">
+      <div className="pa-table-wrap">
+        <table className="pa-table">
           <thead>
             <tr>
               <th>Model</th>
@@ -49,8 +49,8 @@ export default function ModelComparePage() {
           </thead>
           <tbody>
             {rows.map(({ provider, model, configured }) => (
-              <tr key={`${provider.id}-${model.id}`} style={{ cursor: "default" }}>
-                <td className="mono" style={{ fontWeight: 500 }}>
+              <tr key={`${provider.id}-${model.id}`}>
+                <td className="mono" style={{ fontWeight: 500, color: "var(--pa-fg)" }}>
                   <Link href={`/app/marketplace/models/${encodeURIComponent(model.id)}`}>
                     {model.label}
                   </Link>
@@ -60,26 +60,26 @@ export default function ModelComparePage() {
                     {provider.name}
                   </Link>
                 </td>
-                <td className="mono">
+                <td className="pa-num">
                   {model.inputPerMillionUsd === 0
                     ? "Free tier"
                     : `$${model.inputPerMillionUsd.toFixed(2)}`}
                 </td>
-                <td className="mono">
+                <td className="pa-num">
                   {model.outputPerMillionUsd === 0
                     ? "Free tier"
                     : `$${model.outputPerMillionUsd.toFixed(2)}`}
                 </td>
                 <td>
-                  <span className={`tag ${configured ? "ok" : "muted"}`}>
+                  <span className={`pa-badge ${configured ? "ok" : ""}`}>
                     {configured ? "Configured" : "Key required"}
                   </span>
                 </td>
                 <td>
                   <Link
-                    href={`/app/gateway/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(model.id)}`}
+                    href={`/app/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(model.id)}`}
                     className="mono small"
-                    style={{ color: "var(--accent)" }}
+                    style={{ color: "var(--pa-ac)" }}
                   >
                     Test →
                   </Link>

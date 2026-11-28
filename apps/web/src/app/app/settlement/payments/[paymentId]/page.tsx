@@ -35,7 +35,7 @@ export default async function PaymentDetailPage({
     <div>
       <div className="pa-page-head">
         <div>
-          <span className="kicker">Solana · Payment Inspection</span>
+          <span className="pa-kicker">Solana · Payment Inspection</span>
           <h1>Settlement Transaction</h1>
           <p className="pa-page-sub mono small" style={{ wordBreak: "break-all" }}>
             {decoded}
@@ -57,11 +57,11 @@ export default async function PaymentDetailPage({
       <div className="pa-card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span className="micro">Verification Context</span>
-          <span className={`tag ${receipt ? "ok" : "muted"}`}>
+          <span className={`pa-badge ${receipt ? "ok" : ""}`}>
             {receipt ? "Verified on-chain" : "Not verified locally"}
           </span>
         </div>
-        <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.6 }}>
+        <p style={{ fontSize: 13.5, color: "var(--pa-t2)", lineHeight: 1.6 }}>
           {receipt
             ? "This settlement signature passed server-side Solana RPC verification by confirming an SPL USDC balance increase on the configured treasury account."
             : "This signature has not been verified in the local receipt store yet. Submit it via USDC Settlement to verify treasury SPL token balance changes against Solana devnet RPC."}

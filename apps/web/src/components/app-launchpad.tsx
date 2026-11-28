@@ -4,7 +4,7 @@ import "./app-launchpad.css";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Compass, Plug, Workflow } from "lucide-react";
+import { ArrowRight, Compass, Plug, Workflow } from "lucide-react";
 
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -213,31 +213,11 @@ export function AppLaunchpad({
   return (
     <div className="lp-root">
       <div className={`lp-wrap${morphEnter ? " lp-enter" : ""}`}>
-        <div className="lp-top">
-          <Link href="/" className="lp-brand">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <rect x="1" y="2" width="18" height="3.4" rx=".6" />
-              <rect x="1" y="8.3" width="11" height="3.4" rx=".6" />
-              <rect x="14" y="8.3" width="5" height="3.4" rx=".6" />
-              <rect x="1" y="14.6" width="18" height="3.4" rx=".6" opacity=".55" />
-            </svg>
-            <span className="lp-brand-slash">/</span>
-            <span>
-              pactline<span className="lp-brand-sub">/control-plane</span>
-            </span>
-          </Link>
-
-          <Link href="/" className="lp-back">
-            <ArrowLeft size={13} />
-            Back to site
-          </Link>
-        </div>
-
         <section className="lp-sec lp-hero">
           <div className="lp-kicker">
             <span>Pactline Control Plane</span>
             <span aria-hidden="true">/</span>
-            <span className="lp-kicker-accent">Launchpad</span>
+            <span className="lp-kicker-accent">Overview</span>
           </div>
           <h1>What would you like to do?</h1>
           <p>
@@ -254,7 +234,7 @@ export function AppLaunchpad({
             capabilities="Parallel inference · Response diffing · Policy router"
             stat={`${workflowCount} saved workflows · ${executionCount} recorded runs`}
             cta="Open Workspace"
-            href="/app/workspace/smart-inference-route"
+            href="/app/workspace"
             icon={<Workflow size={18} />}
           />
 
@@ -262,10 +242,10 @@ export function AppLaunchpad({
             index="02"
             title="MCP Integration"
             description="Connect Pactline to Claude, Cursor, Claude Code, and compatible Streamable HTTP agents with scoped developer API keys."
-            capabilities="Streamable HTTP · 4 remote tools · Real-time audit"
+            capabilities="Streamable HTTP · 4 remote tools · Verified telemetry"
             stat="search_providers · compare_models · run_inference · get_usage"
             cta="Open MCP Console"
-            href="/app/settings/mcp"
+            href="/app/mcp"
             icon={<Plug size={18} />}
           />
 
@@ -282,7 +262,7 @@ export function AppLaunchpad({
         </section>
 
         <section className="lp-sec lp-secondary" aria-label="Direct tools">
-          <Link href="/app/gateway/playground" className="lp-sec-link">
+          <Link href="/app/playground" className="lp-sec-link">
             <div>
               <div className="lp-sec-link-title">Inference Playground</div>
               <div className="lp-sec-link-sub">Direct POST /api/inference prompt runner</div>
@@ -298,18 +278,18 @@ export function AppLaunchpad({
             <ArrowRight size={14} />
           </Link>
 
-          <Link href="/app/intelligence" className="lp-sec-link">
+          <Link href="/app/analytics" className="lp-sec-link">
             <div>
               <div className="lp-sec-link-title">Usage &amp; Analytics</div>
-              <div className="lp-sec-link-sub">Measured p95 latency &amp; SLA guarantees</div>
+              <div className="lp-sec-link-sub">Spend, tokens &amp; execution telemetry</div>
             </div>
             <ArrowRight size={14} />
           </Link>
 
-          <Link href="/app/settings/api-keys" className="lp-sec-link">
+          <Link href="/app/settings" className="lp-sec-link">
             <div>
               <div className="lp-sec-link-title">Settings &amp; Keys</div>
-              <div className="lp-sec-link-sub">Server provider status &amp; wallet binding</div>
+              <div className="lp-sec-link-sub">API keys, wallet &amp; preferences</div>
             </div>
             <ArrowRight size={14} />
           </Link>

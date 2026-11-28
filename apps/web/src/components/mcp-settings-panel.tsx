@@ -769,6 +769,7 @@ Authorization: Bearer ${displayToken}`,
               <a href="#mcp-keys-console">API Keys</a>
               <a href="#mcp-live-tester">Tool Runner</a>
               <a href="#mcp-audit-log">Audit Log</a>
+              <a href="#mcp-troubleshooting">Troubleshooting</a>
             </nav>
           </div>
 
@@ -934,7 +935,7 @@ Authorization: Bearer ${displayToken}`,
             {newPlaintextKey ? (
               <div className="mcp-key-reveal">
                 <div className="mcp-panel-head">
-                  <strong style={{ fontSize: 13, color: "#ffffff" }}>
+                  <strong style={{ fontSize: 13, color: "var(--mcp-fg)" }}>
                     Copy your new API key now — it is shown once and pre-filled in your setup
                     snippets above:
                   </strong>
@@ -951,7 +952,7 @@ Authorization: Bearer ${displayToken}`,
                   style={{
                     fontFamily: "var(--mcp-mono)",
                     fontSize: 12,
-                    color: "#bbf7d0",
+                    color: "var(--mcp-ok)",
                     wordBreak: "break-all",
                   }}
                 >
@@ -983,7 +984,7 @@ Authorization: Bearer ${displayToken}`,
                       const isRevoked = Boolean(key.revokedAt);
                       return (
                         <tr key={key.id}>
-                          <td style={{ color: "#ffffff", fontWeight: 500 }}>{key.name}</td>
+                          <td style={{ color: "var(--mcp-fg)", fontWeight: 500 }}>{key.name}</td>
                           <td style={{ fontFamily: "var(--mcp-mono)" }}>{key.keyPrefix}…</td>
                           <td style={{ fontFamily: "var(--mcp-mono)" }}>
                             {formatUtc(key.createdAt)}
@@ -1177,7 +1178,7 @@ Authorization: Bearer ${displayToken}`,
                         <td style={{ fontFamily: "var(--mcp-mono)" }}>
                           {formatUtc(evt.timestamp)}
                         </td>
-                        <td style={{ fontFamily: "var(--mcp-mono)", color: "#ffffff" }}>
+                        <td style={{ fontFamily: "var(--mcp-mono)", color: "var(--mcp-fg)" }}>
                           {evt.toolName ? `${evt.method} · ${evt.toolName}` : evt.method}
                         </td>
                         <td style={{ fontFamily: "var(--mcp-mono)" }}>{evt.apiKeyPrefix}…</td>
@@ -1196,6 +1197,41 @@ Authorization: Bearer ${displayToken}`,
                 </table>
               </div>
             )}
+          </section>
+
+          {/* Row 5: Troubleshooting */}
+          <section id="mcp-troubleshooting" className="mcp-panel">
+            <div className="mcp-panel-head">
+              <div>
+                <span className="mcp-meta-line">Diagnostics &amp; Setup Notes</span>
+                <h3 className="mcp-panel-title" style={{ marginTop: 4 }}>
+                  Troubleshooting Client Connections
+                </h3>
+              </div>
+              <Link href="/docs/start-here/quickstart" className="mcp-btn sm">
+                Read Integration Docs →
+              </Link>
+            </div>
+            <div className="mcp-kv-list">
+              <div className="mcp-kv-row">
+                <span className="mcp-kv-label">HTTP 401 Unauthorized</span>
+                <span className="mcp-kv-val">
+                  Verify Bearer header starts with pk_pact_ and has not been revoked above.
+                </span>
+              </div>
+              <div className="mcp-kv-row">
+                <span className="mcp-kv-label">Provider not configured in run_inference</span>
+                <span className="mcp-kv-val">
+                  Use keyless pollinations or inspect Settings → API Keys for configured upstream keys.
+                </span>
+              </div>
+              <div className="mcp-kv-row">
+                <span className="mcp-kv-label">Status stays &quot;Awaiting connection&quot;</span>
+                <span className="mcp-kv-val">
+                  Run tools/list in Live Endpoint Tester or restart your IDE after saving MCP JSON.
+                </span>
+              </div>
+            </div>
           </section>
         </div>
       </div>

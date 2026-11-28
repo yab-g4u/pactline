@@ -3,12 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/app/playground") {
-    const target = request.nextUrl.clone();
-    target.pathname = "/app/gateway/playground";
-    return NextResponse.redirect(target);
-  }
-
   if (pathname === "/app/payments") {
     const target = request.nextUrl.clone();
     target.pathname = "/app/settlement";

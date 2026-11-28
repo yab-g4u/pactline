@@ -6,7 +6,14 @@ import { isProviderConfigured } from "@/lib/provider-probe";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_TABS = new Set<SettingsTab>(["account", "wallet", "api-keys", "mcp"]);
+const ALLOWED_TABS = new Set<SettingsTab>([
+  "account",
+  "api-keys",
+  "wallet",
+  "preferences",
+  "security",
+  "mcp",
+]);
 
 export default async function SettingsSubPage({
   params,
@@ -19,7 +26,8 @@ export default async function SettingsSubPage({
     notFound();
   }
 
-  const user = (await getServerSessionUser()) ?? createDemoSessionUser();
+  const sessionUser = await getServerSessionUser();
+  const user = sessionUser ?? createDemoSessionUser();
 
   const providerKeyStates = PROVIDERS.map((p) => ({
     providerId: p.id,
@@ -33,6 +41,7 @@ export default async function SettingsSubPage({
       activeTab={tab}
       user={user}
       providerKeyStates={providerKeyStates}
+      isAuthenticated={Boolean(sessionUser)}
     />
   );
 }

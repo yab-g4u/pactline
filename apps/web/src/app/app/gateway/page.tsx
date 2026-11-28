@@ -9,14 +9,14 @@ export default function GatewayOverviewPage() {
     <div>
       <div className="pa-page-head">
         <div>
-          <span className="kicker">Platform · Gateway</span>
+          <span className="pa-kicker">Platform · Gateway</span>
           <h1>Inference Gateway</h1>
           <p className="pa-page-sub">
             Single normalized HTTP boundary shared by direct API callers, the Playground, the
             visual workflow executor, and external MCP tools.
           </p>
         </div>
-        <Link href="/app/gateway/playground" className="pa-btn primary">
+        <Link href="/app/playground" className="pa-btn primary">
           Open Playground →
         </Link>
       </div>
@@ -25,7 +25,7 @@ export default function GatewayOverviewPage() {
         <Link href="/app/gateway" className="pa-subnav-link active">
           Overview
         </Link>
-        <Link href="/app/gateway/playground" className="pa-subnav-link">
+        <Link href="/app/playground" className="pa-subnav-link">
           Playground
         </Link>
         <Link href="/app/gateway/requests" className="pa-subnav-link">
@@ -39,13 +39,13 @@ export default function GatewayOverviewPage() {
           return (
             <div key={provider.id} className="pa-card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: 17 }}>{provider.name}</strong>
-                <span className={`tag ${configured ? "ok" : "muted"}`}>
+                <strong style={{ fontSize: 16, color: "var(--pa-fg)" }}>{provider.name}</strong>
+                <span className={`pa-badge ${configured ? "ok" : ""}`}>
                   {configured ? "Configured" : "Key required"}
                 </span>
               </div>
-              <p style={{ fontSize: 13, color: "var(--muted)" }}>{provider.description}</p>
-              <span className="mono small" style={{ color: "var(--muted)" }}>
+              <p style={{ fontSize: 13, color: "var(--pa-t2)" }}>{provider.description}</p>
+              <span className="mono small" style={{ color: "var(--pa-mute)", wordBreak: "break-all" }}>
                 {provider.inferenceEndpoint}
               </span>
             </div>
@@ -55,7 +55,18 @@ export default function GatewayOverviewPage() {
 
       <div className="pa-card" style={{ marginTop: 22 }}>
         <span className="micro">Gateway Contract</span>
-        <pre className="hero-code">
+        <pre
+          className="mono small"
+          style={{
+            background: "var(--pa-bg)",
+            color: "var(--pa-t1)",
+            border: "1px solid var(--pa-line)",
+            borderRadius: 5,
+            padding: 16,
+            overflowX: "auto",
+            lineHeight: 1.65,
+          }}
+        >
 {`POST /api/inference
 {
   "providerId": "pollinations" | "openai" | "groq",

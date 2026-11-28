@@ -2831,36 +2831,17 @@ export function WorkspaceShell({
 
   return (
     <div className={`pw2-root ${noInsp ? "noinsp" : ""}`}>
-      {/* HEADER */}
+      {/* WORKSPACE TOOLBAR */}
       <header className="pw2-header">
-        <Link href="/app" className="brand" title="Back to Pactline Overview">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#5a4be0"
-            strokeWidth="2"
-          >
-            <circle cx="6" cy="12" r="3" />
-            <circle cx="18" cy="6" r="3" />
-            <circle cx="18" cy="18" r="3" />
-            <path d="M9 11l6-4M9 13l6 4" />
-          </svg>
-          Pactline
-        </Link>
-        <div className="pw2-nav-links" aria-label="Workspace navigation">
-          <Link href="/app" className="pw2-nav-link">
-            Overview
-          </Link>
-          <Link href="/app/workspace" className="pw2-nav-link">
-            Workflows
-          </Link>
-          <Link href="/app/settlement" className="pw2-nav-link">
-            Settlement
-          </Link>
-        </div>
-        <span className="sep">/</span>
+        <button
+          ref={openBtnRef}
+          type="button"
+          data-open-menu="1"
+          onClick={toggleMenu}
+          title="Switch or create workflow"
+        >
+          Workflows ▾
+        </button>
         <input
           className="pw2-wfn"
           aria-label="Workflow name"
@@ -2936,14 +2917,6 @@ export function WorkspaceShell({
             Fit
           </button>
         </div>
-        <button
-          ref={openBtnRef}
-          type="button"
-          data-open-menu="1"
-          onClick={toggleMenu}
-        >
-          Open ▾
-        </button>
         <button type="button" title="Ctrl+S" onClick={saveWorkflow}>
           Save
         </button>

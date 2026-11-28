@@ -6,7 +6,8 @@ import { isProviderConfigured } from "@/lib/provider-probe";
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const user = (await getServerSessionUser()) ?? createDemoSessionUser();
+  const sessionUser = await getServerSessionUser();
+  const user = sessionUser ?? createDemoSessionUser();
 
   const providerKeyStates = PROVIDERS.map((p) => ({
     providerId: p.id,
@@ -20,6 +21,7 @@ export default async function SettingsPage() {
       activeTab="account"
       user={user}
       providerKeyStates={providerKeyStates}
+      isAuthenticated={Boolean(sessionUser)}
     />
   );
 }

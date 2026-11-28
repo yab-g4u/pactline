@@ -76,7 +76,7 @@ const DEVELOPER_MENU_ITEMS: NavMenuItem[] = [
   {
     label: "MCP Integration",
     description: "Connect Claude, Cursor, and Windsurf over Streamable HTTP.",
-    href: "/app/settings/mcp",
+    href: "/app/mcp",
     prefetch: false,
     icon: <Plug size={15} />,
   },
@@ -363,8 +363,8 @@ export function LandingPage() {
   const [mobSubmenu, setMobSubmenu] = useState<NavMenuKey | null>("product");
   const [openNavMenu, setOpenNavMenu] = useState<NavMenuKey | null>(null);
   const navItemsRef = useRef<HTMLDivElement>(null);
-  const productTriggerRef = useRef<HTMLButtonElement>(null);
-  const devTriggerRef = useRef<HTMLButtonElement>(null);
+  const productTriggerRef = useRef<HTMLAnchorElement>(null);
+  const devTriggerRef = useRef<HTMLAnchorElement>(null);
   const megaPanelRef = useRef<HTMLDivElement>(null);
   const closeMenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [curPm, setCurPm] = useState<PmKey>("pnpm");
@@ -530,16 +530,14 @@ export function LandingPage() {
   }, [cancelCloseNavMenu]);
 
   const handleNavTriggerKeyDown = useCallback(
-    (menu: NavMenuKey, e: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
-        if (e.key === "ArrowDown" || openNavMenu !== menu) {
-          e.preventDefault();
-          openDropdownMenu(menu);
-          requestAnimationFrame(() => {
-            const firstLink = megaPanelRef.current?.querySelector<HTMLAnchorElement>("a[href]");
-            firstLink?.focus();
-          });
-        }
+    (menu: NavMenuKey, e: React.KeyboardEvent<HTMLAnchorElement>) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        openDropdownMenu(menu);
+        requestAnimationFrame(() => {
+          const firstLink = megaPanelRef.current?.querySelector<HTMLAnchorElement>("a[href]");
+          firstLink?.focus();
+        });
       } else if (e.key === "ArrowRight") {
         if (menu === "product" && openNavMenu === "product") {
           setOpenNavMenu("developers");
@@ -1396,16 +1394,16 @@ export function LandingPage() {
             onMouseEnter={cancelCloseNavMenu}
           >
             <div className="nav-dd" onMouseEnter={() => openDropdownMenu("product")}>
-              <button
+              <Link
                 ref={productTriggerRef}
-                type="button"
+                href="/app/workspace"
+                prefetch={false}
                 className="nav-dd-trigger"
                 aria-expanded={openNavMenu === "product"}
                 aria-haspopup="true"
                 aria-controls="nav-mega-product"
-                onClick={() =>
-                  setOpenNavMenu((cur) => (cur === "product" ? null : "product"))
-                }
+                onFocus={() => openDropdownMenu("product")}
+                onClick={() => setOpenNavMenu(null)}
                 onKeyDown={(e) => handleNavTriggerKeyDown("product", e)}
               >
                 <i>01 /</i>
@@ -1414,7 +1412,7 @@ export function LandingPage() {
                 </svg>
                 Product
                 <ChevronDown className="nav-dd-chev" aria-hidden="true" />
-              </button>
+              </Link>
             </div>
 
             <Link
@@ -1430,16 +1428,15 @@ export function LandingPage() {
             </Link>
 
             <div className="nav-dd" onMouseEnter={() => openDropdownMenu("developers")}>
-              <button
+              <Link
                 ref={devTriggerRef}
-                type="button"
+                href="/docs"
                 className="nav-dd-trigger"
                 aria-expanded={openNavMenu === "developers"}
                 aria-haspopup="true"
                 aria-controls="nav-mega-developers"
-                onClick={() =>
-                  setOpenNavMenu((cur) => (cur === "developers" ? null : "developers"))
-                }
+                onFocus={() => openDropdownMenu("developers")}
+                onClick={() => setOpenNavMenu(null)}
                 onKeyDown={(e) => handleNavTriggerKeyDown("developers", e)}
               >
                 <i>03 /</i>
@@ -1448,7 +1445,7 @@ export function LandingPage() {
                 </svg>
                 Developers
                 <ChevronDown className="nav-dd-chev" aria-hidden="true" />
-              </button>
+              </Link>
             </div>
 
             <Link href="/docs" onMouseEnter={() => setOpenNavMenu(null)}>
@@ -1584,7 +1581,7 @@ export function LandingPage() {
                     <div>search_providers · run_inference</div>
                   </div>
                   <Link
-                    href="/app/settings/mcp"
+                    href="/app/mcp"
                     prefetch={false}
                     className="nav-mega-spot-cta"
                     onClick={() => setOpenNavMenu(null)}
