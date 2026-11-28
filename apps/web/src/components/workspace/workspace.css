@@ -123,6 +123,11 @@
   white-space: nowrap;
   flex-shrink: 0;
   color: var(--tx);
+  text-decoration: none;
+}
+
+.pw2-root .brand:hover {
+  color: var(--ac);
 }
 
 .pw2-root .sep {

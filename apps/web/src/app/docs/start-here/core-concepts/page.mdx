@@ -1,0 +1,59 @@
+---
+title: "Core Concepts"
+description: "Key primitives across Pactline: measured evidence, USDC settlement, token cost accounting, visual DAG workflows, and MCP tools."
+order: 4
+tags: ["concepts", "solana", "usdc", "evidence", "workflows"]
+related:
+  - "/docs/solana-payments/solana-integration-overview"
+  - "/docs/inference/token-usage-and-cost-calculation"
+  - "/docs/visual-workflows/workflow-overview"
+---
+
+Understanding five core concepts will help you reason about every API endpoint and UI screen in Pactline.
+
+## 1. Evidence-first telemetry (`measured` vs `catalog` vs `unconfigured`)
+
+Pactline distinguishes real runtime measurements from static configuration:
+
+- **`measured`** — Live latency (`latencyMs`) from `/models` probes (`provider-probe.ts`), live completion responses (`POST /api/inference`), and real Solana RPC confirmations (`POST /api/payments/verify`).
+- **`catalog`** — Published per-million token rates (`inputPerMillionUsd`, `outputPerMillionUsd`) and capability tags in `apps/web/src/lib/catalog.ts`.
+- **`unconfigured`** — Missing server credentials (such as `OPENAI_API_KEY`, `GROQ_API_KEY`, or `PACTLINE_TREASURY`). Pactline surfaces exact HTTP `503` diagnostic errors rather than silently falling back to mock values.
+
+## 2. Solana USDC settlement & base units
+
+Solana USDC uses **6 decimal places** (`USDC_DECIMALS = 6`). Pactline converts human USDC amounts to integer `bigint` base units using `usdcToBaseUnits(amount)` before building SPL Token instructions or comparing on-chain token balances:
+
+- `0.05 USDC` (default `DEFAULT_SETTLEMENT_FEE_USDC`) = `50,000` base units (`"50000"`).
+- `1.00 USDC` = `1,000,000` base units.
+
+All on-chain transfers target the **Associated Token Account (ATA)** derived deterministically from the wallet public key and the USDC mint (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` on Devnet).
+
+## 3. Off-chain inference vs on-chain payment
+
+Pactline separates AI execution from Solana settlement so neither bottleneck degrades the other:
+
+- Prompts run directly over HTTPS to upstream model APIs (`Pollinations`, `OpenAI`, `Groq`) via `/api/inference` or workflow nodes.
+- Token usage is metered immediately upon completion.
+- USDC settlement runs on Solana Devnet and is independently verified by `/api/payments/verify`.
+
+<Callout title="Explicit boundary" type="info">
+Solana verifies **token movement and settlement finality**. It does not attest to model outputs or enforce subjective AI quality.
+</Callout>
+
+## 4. Visual DAG workflows
+
+A Pactline workflow is a directed acyclic graph (DAG) made of typed nodes (`input`, `model`, `compare`, `router`, `mcp_tool`, `output`). During execution, `validateWorkflowGraph` runs Kahn's topological sort to group independent nodes into concurrent **execution waves**—for example, running two `model` nodes in parallel before merging them in a `compare` or `router` node.
+
+## 5. Agent-ready MCP surface
+
+Pactline exposes two complementary Model Context Protocol (MCP) surfaces:
+
+- **Application MCP (`/api/mcp`)** — Authenticated via `pk_pact_` API keys so external agents (`Claude Code`, `Cursor`, `Codex`) can call `search_providers`, `compare_models`, `run_inference`, and `get_usage`.
+- **Documentation MCP (`/api/docs/mcp` and `/mcp`)** — Public MCP server for reading, searching, and inspecting Pactline's documentation and OpenAPI catalog.
+
+<Agent>
+### Concept Checkpoints for Agents
+
+- Never fabricate `latencyMs`, `usage`, or `signature` values; missing provider keys return HTTP 503 (`provider_unconfigured`), and missing `PACTLINE_TREASURY` returns HTTP 503 (`settlement_unconfigured`).
+- Always represent USDC amounts in `bigint` base units (`amount * 10^6`) when verifying SPL Token balance deltas.
+</Agent>

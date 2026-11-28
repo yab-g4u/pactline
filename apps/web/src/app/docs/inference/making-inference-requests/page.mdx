@@ -1,0 +1,116 @@
+---
+title: "Making Inference Requests"
+description: "Request validation, parameters, cURL/TypeScript examples, and measured JSON responses for POST /api/inference."
+order: 2
+tags: ["inference", "api", "requests", "gateway", "typescript"]
+related:
+  - "/docs/inference/inference-gateway"
+  - "/docs/inference/provider-and-model-selection"
+  - "/docs/inference/error-handling"
+agent:
+  task: "Send a validated POST /api/inference request and parse the measured response"
+  outcome: "Completed inference response with usage, latencyMs, and cost.totalUsd"
+  files:
+    - "apps/web/src/app/api/inference/route.ts"
+    - "apps/web/src/lib/inference-service.ts"
+---
+
+All direct inference calls go to `POST /api/inference`. The route validates input bounds, forwards the prompt to the selected upstream provider, measures wall-clock latency, computes cost, and logs a usage record.
+
+## Request schema
+
+| Field | Type | Required | Constraints & Default |
+| --- | --- | --- | --- |
+| `providerId` | `string` | Yes | `"pollinations"`, `"openai"`, or `"groq"` |
+| `modelId` | `string` | Yes | Must belong to the selected provider in `catalog.ts` |
+| `prompt` | `string` | Yes | Trimmed length between `1` and `4,000` characters |
+| `systemPrompt` | `string` | No | Optional system instruction string |
+| `temperature` | `number` | No | Finite number `0` to `2` (default `0.6`) |
+| `maxTokens` | `number` | No | Finite integer `16` to `2,048` (default `512`) |
+
+<Tabs items={["cURL (Keyless Pollinations)", "TypeScript (fetch)"]}>
+  <Tab value="cURL (Keyless Pollinations)">
+```bash
+curl -sS -X POST http://127.0.0.1:3000/api/inference \
+  -H "Content-Type: application/json" \
+  -d '{
+    "providerId": "pollinations",
+    "modelId": "openai-fast",
+    "prompt": "Explain why Solana sub-second finality fits AI API billing.",
+    "temperature": 0.4,
+    "maxTokens": 256
+  }'
+```
+  </Tab>
+  <Tab value="TypeScript (fetch)">
+```ts
+const res = await fetch("/api/inference", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    providerId: "groq",
+    modelId: "llama-3.3-70b-versatile",
+    prompt: "Summarize SPL Token transferChecked in two sentences.",
+    systemPrompt: "Be concise and technically accurate.",
+    temperature: 0.3,
+    maxTokens: 200,
+  }),
+});
+
+if (!res.ok) {
+  const err = await res.json();
+  throw new Error(`${err.error}: ${err.message}`);
+}
+
+const data = await res.json();
+console.log(data.text, data.usage, data.cost.totalUsd);
+```
+  </Tab>
+</Tabs>
+
+## Response payload (`200 OK`)
+
+```json
+{
+  "requestId": "inf_b7f9c2d1",
+  "providerId": "pollinations",
+  "providerName": "Pollinations",
+  "modelId": "openai-fast",
+  "upstreamModel": "openai-fast",
+  "text": "Solana settles SPL Token USDC transfers with sub-second confirmation...",
+  "usage": {
+    "promptTokens": 24,
+    "completionTokens": 68,
+    "totalTokens": 92
+  },
+  "latencyMs": 742,
+  "receivedAt": "2026-11-28T10:15:32.411Z",
+  "upstreamId": "chatcmpl-9x...",
+  "cost": {
+    "inputUsd": 0,
+    "outputUsd": 0,
+    "totalUsd": 0
+  },
+  "evidence": "measured"
+}
+```
+
+## Response fields
+
+- `requestId`: Unique server-generated identifier (`inf_...`).
+- `upstreamModel`: Exact model string forwarded to the upstream provider.
+- `usage`: Normalized token usage (`promptTokens`, `completionTokens`, `totalTokens`). If an upstream response omits usage counters, Pactline estimates fallback counts from character length (`Math.ceil(text.length / 4)`).
+- `latencyMs`: Wall-clock milliseconds measured around the upstream `fetch()` call.
+- `cost`: Calculated from `catalog.ts` input/output rates (`inputUsd`, `outputUsd`, `totalUsd`).
+- `evidence`: Always `"measured"` for live gateway responses.
+
+## Next step: settle on Solana
+
+After receiving `cost.totalUsd` and `requestId`, prompt the user's connected Solana wallet via `GET /api/payments/config`, submit an SPL Token `transferChecked` transaction, and confirm it through `POST /api/payments/verify`. See [Payment Lifecycle](/docs/solana-payments/payment-lifecycle).
+
+<Agent>
+### Agent Input Validation Rules
+
+- Always enforce `1 <= prompt.trim().length <= 4000`, `0 <= temperature <= 2`, and `16 <= maxTokens <= 2048` before calling `POST /api/inference`.
+- Expect `403` if calling from a browser cross-site origin (`sec-fetch-site: cross-site`).
+</Agent>

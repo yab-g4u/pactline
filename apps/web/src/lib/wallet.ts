@@ -14,6 +14,10 @@ interface InjectedWallet {
     transaction: unknown,
   ): Promise<string | { signature: string }>;
   signTransaction?(transaction: unknown): Promise<unknown>;
+  signMessage?(
+    message: Uint8Array,
+    display?: string,
+  ): Promise<{ signature: Uint8Array; publicKey?: WalletPublicKey } | Uint8Array>;
 }
 
 declare global {
@@ -73,6 +77,74 @@ export async function restoreWallet(): Promise<{ address: string; name: string }
 
 export async function disconnectWallet(): Promise<void> {
   await getInjectedWallet()?.disconnect?.();
+}
+
+export async function signAuthMessage(
+  message: string,
+): Promise<{ address: string; signature: string }> {
+  const wallet = getInjectedWallet();
+  if (!wallet) {
+    throw new Error("No injected Solana wallet found. Install Phantom or Solflare.");
+  }
+  if (!wallet.signMessage) {
+    throw new Error("This wallet does not support message signing.");
+  }
+  const connected = wallet.publicKey ?? (await wallet.connect()).publicKey;
+  const encoded = new TextEncoder().encode(message);
+  const signed = await wallet.signMessage(encoded, "utf8");
+  const sigBytes = signed instanceof Uint8Array ? signed : signed.signature;
+  let binary = "";
+  for (let i = 0; i < sigBytes.length; i++) {
+    binary += String.fromCharCode(sigBytes[i]!);
+  }
+  return {
+    address: connected.toBase58(),
+    signature: btoa(binary),
+  };
+}
+
+export async function getSolBalance({
+  rpcUrl,
+  owner,
+}: {
+  rpcUrl: string;
+  owner: string;
+}): Promise<number | null> {
+  try {
+    const { Connection, LAMPORTS_PER_SOL, PublicKey } = await import("@solana/web3.js");
+    const connection = new Connection(rpcUrl, "confirmed");
+    const lamports = await connection.getBalance(new PublicKey(owner));
+    return lamports / LAMPORTS_PER_SOL;
+  } catch {
+    return null;
+  }
+}
+
+export async function getUsdcBalance({
+  rpcUrl,
+  usdcMint,
+  owner,
+}: {
+  rpcUrl: string;
+  usdcMint: string;
+  owner: string;
+}): Promise<{ amount: number } | null> {
+  try {
+    const [{ Connection, PublicKey }, splToken] = await Promise.all([
+      import("@solana/web3.js"),
+      import("@solana/spl-token"),
+    ]);
+    const connection = new Connection(rpcUrl, "confirmed");
+    const ata = splToken.getAssociatedTokenAddressSync(
+      new PublicKey(usdcMint),
+      new PublicKey(owner),
+      false,
+    );
+    const balance = await connection.getTokenAccountBalance(ata);
+    return { amount: Number(balance.value.amount) / 1_000_000 };
+  } catch {
+    return null;
+  }
 }
 
 export interface UsdcPaymentRequest {

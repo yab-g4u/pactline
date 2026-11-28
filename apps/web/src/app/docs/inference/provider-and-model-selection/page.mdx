@@ -1,0 +1,60 @@
+---
+title: "Provider and Model Selection"
+description: "How Pactline resolves providerId and modelId pairs, checks environment key availability, and routes across keyless and keyed providers."
+order: 3
+tags: ["providers", "models", "selection", "catalog", "routing"]
+related:
+  - "/docs/marketplace/model-catalog"
+  - "/docs/marketplace/provider-discovery"
+  - "/docs/visual-workflows/provider-node"
+agent:
+  task: "Resolve valid providerId/modelId pairs and check availability before inference"
+  outcome: "Reliable model selection without hitting 503 provider_unconfigured errors"
+  files:
+    - "apps/web/src/lib/catalog.ts"
+    - "apps/web/src/lib/provider-probe.ts"
+---
+
+Pactline pairs an explicit `providerId` with a `modelId` in `apps/web/src/lib/catalog.ts` so routing behavior is deterministic, auditable, and directly tied to per-million-token pricing.
+
+## Catalog resolution rules
+
+When executing via `POST /api/inference` or a workflow **Provider Node** (`type: "model"`):
+
+1. Both `providerId` and `modelId` are validated against `PROVIDERS` in `catalog.ts`.
+2. If the provider requires an API key (`envKey !== null`) and `process.env[envKey]` is empty, execution halts immediately with `provider_unconfigured` (`503`) rather than silently falling back to another model.
+3. For MCP `run_inference`, callers may omit `providerId` or pass a prefixed `provider/modelId` string (for example `groq/llama-3.3-70b-versatile`) which `findCatalogModel()` resolves automatically.
+
+## Available provider & model matrix
+
+| Provider ID | Model ID | Key Required | Best Fit |
+| --- | --- | --- | --- |
+| `pollinations` | `openai-fast` | None (`keyless: true`) | Zero-setup testing, hackathon demos, free prototyping |
+| `openai` | `gpt-4.1-mini` | `OPENAI_API_KEY` | Low-cost structured reasoning and JSON generation |
+| `openai` | `gpt-4.1` | `OPENAI_API_KEY` | High-complexity instruction following and coding |
+| `groq` | `llama-3.3-70b-versatile` | `GROQ_API_KEY` | Fast open-weight 70B reasoning with competitive pricing |
+| `groq` | `llama-3.1-8b-instant` | `GROQ_API_KEY` | Ultra-low-latency lightweight classification & drafts |
+
+## Pre-flight availability check
+
+Before sending an inference prompt or building a multi-branch workflow, fetch `GET /api/providers` to verify live reachability and credential status:
+
+```ts
+const snapshot = await fetch("/api/providers").then((r) => r.json());
+const ready = snapshot.providers.filter((p) => p.status === "ok" && p.configured);
+```
+
+- `status === "ok"` and `configured === true`: Provider responded to its live model-list probe within `5,000` ms and is ready for inference.
+- `status === "unconfigured"`: `envKey` (`OPENAI_API_KEY` or `GROQ_API_KEY`) is missing on the server.
+- `status === "degraded"` or `"error"`: Upstream probe timed out or returned a non-2xx HTTP status.
+
+## Automated routing in workflows
+
+When you want runtime selection instead of hardcoding a single model, connect parallel **Provider Nodes** (`type: "model"`) into a **Compare Node** or **Router Node** in the Visual Workflow editor. Policies include `lowest_latency`, `lowest_cost`, `highest_tokens_per_sec`, and `manual`.
+
+<Agent>
+### Agent Model Resolution Helper
+
+- `findCatalogModel(modelId, providerId)` supports exact `modelId` match, `providerId/modelId` prefix parsing, and `upstreamModel` match.
+- Default demo/free fallback model when no provider keys are configured is `providerId: "pollinations"`, `modelId: "openai-fast"`.
+</Agent>

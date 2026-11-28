@@ -3,9 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { cookies } from "next/headers";
+import { PublicKey } from "@solana/web3.js";
+import { buildAuthMessage } from "./auth-message";
+import type { Session } from "./session";
 
 export const SESSION_COOKIE_NAME = "pactline_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const NONCE_TTL_MS = 5 * 60 * 1000;
 
 export interface PactlineUser {
   id: string;
@@ -24,6 +28,7 @@ const globalForAuth = globalThis as typeof globalThis & {
   __pactlineSessionSecret?: string;
   __pactlineUsers?: Map<string, StoredUserRecord>;
   __pactlineUsersLoaded?: boolean;
+  __pactlineNonces?: Map<string, number>;
 };
 
 function resolveDataDir(): string {
@@ -343,4 +348,86 @@ export function sanitizeRedirectPath(nextPath: string | null | undefined, fallba
     return fallback;
   }
   return trimmed;
+}
+
+function getNonceMap(): Map<string, number> {
+  if (!globalForAuth.__pactlineNonces) {
+    globalForAuth.__pactlineNonces = new Map();
+  }
+  return globalForAuth.__pactlineNonces;
+}
+
+export async function issueNonce(): Promise<string> {
+  const map = getNonceMap();
+  const now = Date.now();
+  for (const [key, expiresAt] of map.entries()) {
+    if (expiresAt <= now) {
+      map.delete(key);
+    }
+  }
+  const nonce = crypto.randomBytes(16).toString("hex");
+  map.set(nonce, now + NONCE_TTL_MS);
+  return nonce;
+}
+
+export async function consumeNonce(nonce: string): Promise<boolean> {
+  const map = getNonceMap();
+  const expiresAt = map.get(nonce);
+  map.delete(nonce);
+  if (!expiresAt) {
+    return false;
+  }
+  return expiresAt > Date.now();
+}
+
+export function verifyWalletSignature(
+  address: string,
+  signatureBase64: string,
+  nonce: string,
+): boolean {
+  try {
+    const pubkeyBytes = new PublicKey(address).toBytes();
+    if (pubkeyBytes.length !== 32) {
+      return false;
+    }
+    const spkiPrefix = Buffer.from("302a300506032b6570032100", "hex");
+    const publicKey = crypto.createPublicKey({
+      key: Buffer.concat([spkiPrefix, Buffer.from(pubkeyBytes)]),
+      format: "der",
+      type: "spki",
+    });
+    const message = buildAuthMessage(address, nonce);
+    const sigBytes = Buffer.from(signatureBase64, "base64");
+    return crypto.verify(null, Buffer.from(message, "utf8"), publicKey, sigBytes);
+  } catch {
+    return false;
+  }
+}
+
+export async function setSessionCookie(session: Session): Promise<void> {
+  const user: PactlineUser =
+    session.mode === "wallet" && session.address
+      ? {
+          id: `usr_wallet_${session.address.slice(0, 8)}`,
+          name: `${session.address.slice(0, 4)}…${session.address.slice(-4)}`,
+          email: `${session.address.slice(0, 8)}@wallet.pactline.local`,
+          role: "demo",
+          createdAt: new Date(session.iat).toISOString(),
+        }
+      : {
+          id: "usr_guest_workspace",
+          name: "Guest Workspace",
+          email: "guest@pactline.local",
+          role: "demo",
+          createdAt: new Date(session.iat).toISOString(),
+        };
+
+  const token = signSessionToken(user);
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: SESSION_TTL_SECONDS,
+  });
 }

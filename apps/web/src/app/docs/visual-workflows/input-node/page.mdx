@@ -1,0 +1,60 @@
+---
+title: "Input Node"
+description: "Configuring workflow prompts, template variables ({{key}}), and validation limits on the DAG Input Node."
+order: 2
+tags: ["workflows", "input-node", "templates", "variables"]
+related:
+  - "/docs/visual-workflows/workflow-overview"
+  - "/docs/visual-workflows/provider-node"
+agent:
+  task: "Configure an Input Node (type: 'input') with template variables"
+  outcome: "Interpolated prompt passed downstream to Provider Nodes (type: 'model')"
+  files:
+    - "apps/web/src/lib/workflow/types.ts"
+    - "apps/web/src/lib/workflow/executor.ts"
+    - "apps/web/src/lib/workflow/validator.ts"
+---
+
+The **Input Node** (`type: "input"`) is the entry point of every Pactline workflow. It defines the base prompt and optional `{{key}}` variable bindings that are interpolated once at the start of execution and forwarded to downstream **Provider Nodes** (`type: "model"`).
+
+## Configuration schema (`InputNodeConfig`)
+
+```json
+{
+  "id": "node-input-1",
+  "type": "input",
+  "label": "Prompt Input",
+  "position": { "x": 80, "y": 180 },
+  "config": {
+    "prompt": "Compare {{topic}} settlement finality and fee predictability for {{audience}}.",
+    "variables": [
+      { "key": "topic", "value": "Solana USDC" },
+      { "key": "audience", "value": "AI API developers" }
+    ]
+  }
+}
+```
+
+## Field reference
+
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `config.prompt` | `string` | Required, non-empty after trim, maximum `4,000` characters |
+| `config.variables` | `Array<{ key: string; value: string }>` | Optional key-value replacements applied via `{{key}}` |
+
+## Variable interpolation & validation
+
+During execution (`apps/web/src/lib/workflow/executor.ts`), Pactline replaces each occurrence of `{{key}}` in `config.prompt` with its corresponding `value`.
+
+During validation (`POST /api/workflows/validate`):
+
+- Empty `config.prompt` fails validation (`empty_prompt`).
+- Prompts exceeding `4,000` characters fail validation (`prompt_too_long`).
+- An **Input Node** can connect directly to `"model"` (Provider Node) or `"mcp_tool"` nodes (`ALLOWED_TARGETS.input`).
+
+<Agent>
+### Agent Input Node Rules
+
+- Always include at least one node with `type: "input"` in every `WorkflowDefinition`.
+- Keep resolved prompts under `4,000` characters so downstream `executeInference()` calls do not fail `validation_error`.
+</Agent>

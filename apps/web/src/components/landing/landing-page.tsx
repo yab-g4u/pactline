@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PactlineConsole } from "@/components/pactline-console";
 import { LatticeCanvas } from "./lattice-canvas";
 import "./landing.css";
 
@@ -275,7 +274,6 @@ const FAQ_ITEMS = [
 
 export function LandingPage() {
   const [glFallback, setGlFallback] = useState(false);
-  const [mobMenuOpen, setMobMenuOpen] = useState(false);
 
   // Hero scroll tilt & reduced motion
   const winRef = useRef<HTMLDivElement | null>(null);
@@ -690,9 +688,8 @@ export function LandingPage() {
           <nav className="main" aria-label="Primary">
             <a href="#intelligence">Platform</a>
             <a href="#execute">Execute &amp; Settle</a>
-            <Link href="/developers">Developers</Link>
-            <Link href="/pricing">Pricing</Link>
-            <Link href="/how-it-works">How it works</Link>
+            <a href="#why">Why Pactline</a>
+            <a href="#how">How it works</a>
             <a href="#faq">FAQ</a>
           </nav>
 
@@ -700,52 +697,8 @@ export function LandingPage() {
             <Link className="btn" href="/docs">
               Docs
             </Link>
-            <Link className="btn solid" href="/app/workspace" prefetch={false}>
+            <Link className="btn solid" href="/app" prefetch={false}>
               Launch app
-            </Link>
-            <button
-              type="button"
-              className="pl-mob-btn"
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobMenuOpen}
-              onClick={() => setMobMenuOpen((v) => !v)}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                {mobMenuOpen ? (
-                  <path d="M6 6l12 12M18 6L6 18" />
-                ) : (
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                )}
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <div className={`pl-mob-drawer ${mobMenuOpen ? "open" : ""}`}>
-          <a href="#intelligence" onClick={() => setMobMenuOpen(false)}>
-            Platform
-          </a>
-          <a href="#execute" onClick={() => setMobMenuOpen(false)}>
-            Execute &amp; Settle
-          </a>
-          <Link href="/how-it-works" onClick={() => setMobMenuOpen(false)}>
-            How it works
-          </Link>
-          <Link href="/developers" onClick={() => setMobMenuOpen(false)}>
-            Developers
-          </Link>
-          <Link href="/pricing" onClick={() => setMobMenuOpen(false)}>
-            Pricing
-          </Link>
-          <Link href="/docs" onClick={() => setMobMenuOpen(false)}>
-            Docs
-          </Link>
-          <div className="pl-mob-actions">
-            <Link className="btn" href="/login" onClick={() => setMobMenuOpen(false)}>
-              Sign in
-            </Link>
-            <Link className="btn solid" href="/app/workspace" prefetch={false} onClick={() => setMobMenuOpen(false)}>
-              Open Workspace
             </Link>
           </div>
         </div>
@@ -872,11 +825,11 @@ export function LandingPage() {
                   </div>
                   <ul className="wnav soft">
                     <li>
-                      <Link href="/app/workspace/smart-inference-route" prefetch={false}>
+                      <Link href="/app/gateway/playground" prefetch={false}>
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4">
                           <path d="M8 2a4 4 0 0 0-4 4v3l-1.5 2.5h11L12 9V6a4 4 0 0 0-4-4ZM6.5 13.5h3" />
                         </svg>
-                        <span>Workspace</span>
+                        <span>Playground</span>
                         <em className="new">New</em>
                       </Link>
                     </li>
@@ -948,9 +901,7 @@ export function LandingPage() {
                                 </td>
                                 <td>Chat, reasoning</td>
                                 <td>$3.00</td>
-                                <td>
-                                  <span className="tagp">Selected</span>
-                                </td>
+                                <td />
                               </tr>
                               <tr>
                                 <td>
@@ -1487,7 +1438,7 @@ export function LandingPage() {
                       <span>
                         {model}: {desc}
                       </span>
-                      <span className={`m sev-${sev}`}>{badge}</span>
+                      <span className={`m sev-${sev}`}>Sample</span>
                       <small>{price}</small>
                     </div>
                   ))}
@@ -1703,13 +1654,6 @@ export function LandingPage() {
               </div>
             </div>
           </section>
-        </div>
-
-        {/* LIVE GATEWAY & DEVNET SETTLEMENT CONSOLE */}
-        <div className="frame" id="live-gateway">
-          <div className="wrap pl-live-console">
-            <PactlineConsole />
-          </div>
         </div>
 
         {/* WHY PACTLINE (BONE PAPER SECTION) */}
@@ -2000,7 +1944,7 @@ export function LandingPage() {
               to access and pay for AI.
             </p>
             <div className="actions">
-              <Link className="btn solid lg" href="/app/workspace" prefetch={false}>
+              <Link className="btn solid lg" href="/app" prefetch={false}>
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M22 2 2 10.5l8.2 3.3L13.5 22 22 2Z" />
                 </svg>
@@ -2037,25 +1981,15 @@ export function LandingPage() {
               </div>
               <div>
                 <h5>Product</h5>
-                <Link href="/app/workspace" prefetch={false}>
-                  Visual Workspace
-                </Link>
-                <Link href="/app/marketplace" prefetch={false}>
-                  Marketplace
-                </Link>
-                <Link href="/app/gateway/playground" prefetch={false}>
-                  Playground
-                </Link>
-                <Link href="/app/settlement" prefetch={false}>
-                  Settlement
-                </Link>
+                <a href="#intelligence">Platform</a>
+                <a href="#execute">Execute &amp; Settle</a>
+                <a href="#why">Why Pactline</a>
               </div>
               <div>
-                <h5>Resources</h5>
-                <Link href="/how-it-works">How it works</Link>
-                <Link href="/developers">Developers</Link>
-                <Link href="/pricing">Pricing</Link>
-                <Link href="/docs">Docs</Link>
+                <h5>Company</h5>
+                <a href="#how">How it works</a>
+                <a href="#guarantees">Service guarantees</a>
+                <a href="#faq">FAQ</a>
               </div>
               <div>
                 <h5>Built on</h5>
@@ -2065,7 +1999,6 @@ export function LandingPage() {
                 <a href="https://www.circle.com/usdc" target="_blank" rel="noreferrer">
                   USDC
                 </a>
-                <Link href="/login">Control plane login</Link>
               </div>
             </div>
             <div className="wrap">
@@ -2073,7 +2006,7 @@ export function LandingPage() {
             </div>
             <div className="legal wrap">
               <span>&copy;2026 Pactline.</span>
-              <span>Sample overview data is fictional. Live gateway telemetry is measured. Pactline is not an insurer.</span>
+              <span>Sample data is fictional. Pactline is not an insurer.</span>
             </div>
           </footer>
         </div>

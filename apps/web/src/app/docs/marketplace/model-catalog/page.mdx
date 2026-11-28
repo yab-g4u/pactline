@@ -1,0 +1,48 @@
+---
+title: "Model Catalog"
+description: "Complete specification of all registered models in Pactline's marketplace, including pricing, capabilities, and marketplace routes."
+order: 2
+tags: ["marketplace", "models", "catalog", "pricing"]
+related:
+  - "/docs/marketplace/provider-discovery"
+  - "/docs/marketplace/model-comparison"
+  - "/docs/inference/provider-and-model-selection"
+agent:
+  task: "Inspect Pactline's catalog of AI models, token prices, and capabilities"
+  outcome: "Exact providerId, modelId, upstreamModel, and pricing values from catalog.ts"
+  files:
+    - "apps/web/src/lib/catalog.ts"
+    - "apps/web/src/app/app/marketplace/page.tsx"
+---
+
+Pactline's catalog (`apps/web/src/lib/catalog.ts`) defines the verified set of models executable through the Inference Gateway, Visual Workflows, and MCP server. Every model includes exact USD-per-million-token pricing and capability tags.
+
+## Registered models
+
+| Provider | Model ID | Upstream Model | Input / 1M | Output / 1M | Capabilities |
+| --- | --- | --- | --- | --- | --- |
+| `pollinations` | `openai-fast` | `openai-fast` | `$0.00` | `$0.00` | `chat`, `fast`, `keyless`, `free-tier` |
+| `openai` | `gpt-4.1-mini` | `gpt-4.1-mini` | `$0.40` | `$1.60` | `chat`, `reasoning`, `json`, `fast` |
+| `openai` | `gpt-4.1` | `gpt-4.1` | `$2.00` | `$8.00` | `chat`, `reasoning`, `coding`, `analysis` |
+| `groq` | `llama-3.3-70b-versatile` | `llama-3.3-70b-versatile` | `$0.59` | `$0.79` | `chat`, `reasoning`, `open-weights`, `fast` |
+| `groq` | `llama-3.1-8b-instant` | `llama-3.1-8b-instant` | `$0.05` | `$0.08` | `chat`, `instant`, `open-weights`, `low-cost` |
+
+## Marketplace web routes
+
+Developers can browse the catalog interactively inside the Pactline console:
+
+- **Marketplace Overview**: `/app/marketplace` — lists providers, live probe health, and model pricing cards.
+- **Provider Profile**: `/app/marketplace/providers/{providerId}` (and `/app/marketplace/{providerId}`) — shows live probe latency, environment key configuration status, and hosted models.
+- **Model Detail**: `/app/marketplace/models/{modelId}` — displays input/output token rates, measured latency samples (`sampleCount`, `avgLatencyMs`, `minLatencyMs`, `maxLatencyMs`), and quick launch links into Playground or Visual Workflows.
+- **Side-by-Side Compare**: `/app/marketplace/compare` — evaluates token pricing and observed performance across selected models.
+
+## Model resolution syntax
+
+Catalog lookups (`findCatalogModel`) accept either bare model IDs (`"gpt-4.1-mini"`) or provider-prefixed identifiers (`"openai/gpt-4.1-mini"`).
+
+<Agent>
+### Agent Catalog Constraints
+
+- Only the 5 models listed in `apps/web/src/lib/catalog.ts` are currently registered for `POST /api/inference`, workflows, and `run_inference`.
+- `pollinations/openai-fast` is always `configured: true` without any API keys.
+</Agent>

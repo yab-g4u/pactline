@@ -1,0 +1,81 @@
+---
+title: "get_usage"
+description: "MCP tool schema for auditing inference token consumption, USD cost, and completion status scoped to the caller's API key owner."
+order: 6
+tags: ["mcp", "get_usage", "telemetry", "cost", "audit"]
+related:
+  - "/docs/agent-integration/run-inference"
+  - "/docs/inference/execution-records"
+agent:
+  task: "Retrieve usage summary and individual UsageRecord entries via MCP get_usage"
+  outcome: "Owner-scoped token, latency, and USD cost totals for completed and failed runs"
+  files:
+    - "apps/web/src/lib/mcp/server.ts"
+    - "apps/web/src/lib/mcp/store.ts"
+---
+
+`get_usage` gives AI agents read access to recent inference usage records (`UsageRecord`) scoped strictly to `auth.userId` of the authenticated `pk_pact_...` key.
+
+## Input parameters
+
+| Parameter | Type | Required | Default & Constraints |
+| --- | --- | --- | --- |
+| `limit` | `number` | No | Integer `1` to `100` (default `25`) |
+| `modelId` | `string` | No | Filter records to a specific model |
+| `providerId` | `"pollinations" \| "openai" \| "groq"` | No | Filter records to a specific provider |
+| `status` | `"completed" \| "failed"` | No | Filter by run status |
+
+## Example `tools/call` request
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 5,
+  "method": "tools/call",
+  "params": {
+    "name": "get_usage",
+    "arguments": {
+      "limit": 10,
+      "status": "completed"
+    }
+  }
+}
+```
+
+## Structured output (`structuredContent`)
+
+```json
+{
+  "summary": {
+    "totalRecords": 4,
+    "completedCount": 4,
+    "failedCount": 0,
+    "totalTokens": 842,
+    "totalCostUsd": 0.000492,
+    "avgLatencyMs": 415
+  },
+  "records": [
+    {
+      "id": "use_8c41a2b0",
+      "source": "mcp",
+      "providerId": "pollinations",
+      "modelId": "openai-fast",
+      "promptTokens": 19,
+      "completionTokens": 44,
+      "totalTokens": 63,
+      "latencyMs": 612,
+      "costUsd": 0,
+      "status": "completed",
+      "promptPreview": "Summarize how Pactline verifies Solana USDC transfers...",
+      "createdAt": "2026-11-28T10:18:05.200Z"
+    }
+  ]
+}
+```
+
+<Agent>
+### Agent Usage Auditing Rules
+
+- Call `get_usage` to track cumulative `summary.totalCostUsd` across multi-step agent runs.
+- Remember that `get_usage` reads off-chain inference `UsageRecord` logs; check `/api/payments/verify` or `/app/settlement/payments/{signature}` for on-chain Solana USDC settlement status.
+</Agent>

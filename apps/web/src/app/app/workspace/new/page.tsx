@@ -72,9 +72,18 @@ export default function NewWorkflowPage() {
               },
             },
             {
+              id: "node-compare-1",
+              type: "compare",
+              position: { x: 660, y: 180 },
+              data: {
+                label: "Parallel Compare",
+                config: createDefaultNodeConfig("compare"),
+              },
+            },
+            {
               id: "node-output-1",
               type: "output",
-              position: { x: 720, y: 180 },
+              position: { x: 940, y: 180 },
               data: {
                 label: "Final Output",
                 config: createDefaultNodeConfig("output"),
@@ -83,7 +92,8 @@ export default function NewWorkflowPage() {
           ],
           edges: [
             { id: "e-1", source: "node-input-1", target: "node-model-1" },
-            { id: "e-2", source: "node-model-1", target: "node-output-1" },
+            { id: "e-2", source: "node-model-1", target: "node-compare-1" },
+            { id: "e-3", source: "node-compare-1", target: "node-output-1" },
           ],
         };
       }

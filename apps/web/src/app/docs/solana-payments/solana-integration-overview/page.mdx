@@ -1,0 +1,78 @@
+---
+title: "Solana Integration Overview"
+description: "How Pactline uses Solana, SPL Token USDC, and RPC transaction verification as the payment and settlement layer for AI inference."
+order: 1
+tags: ["solana", "usdc", "spl-token", "settlement"]
+related:
+  - "/docs/solana-payments/why-solana-for-inference-payments"
+  - "/docs/solana-payments/payment-lifecycle"
+  - "/docs/solana-payments/devnet-setup"
+agent:
+  task: "Configure and inspect Pactline's Solana USDC payment architecture"
+  outcome: "Understand network config, mint address, treasury setup, and verification routes"
+  files:
+    - "apps/web/src/lib/catalog.ts"
+    - "apps/web/src/lib/wallet.ts"
+    - "apps/web/src/lib/settlement.ts"
+    - "apps/web/src/app/api/payments/config/route.ts"
+    - "apps/web/src/app/api/payments/verify/route.ts"
+---
+
+Solana is the financial settlement backbone of Pactline. While AI prompts execute off-chain across specialized inference providers, every payment authorization, USDC transfer, and settlement confirmation runs on **Solana** using the **SPL Token program** (`@solana/spl-token`) and `@solana/web3.js`.
+
+## Network & token configuration
+
+| Parameter | Default / Devnet Value | Environment Override | Notes |
+| --- | --- | --- | --- |
+| **Cluster** | `devnet` | `NEXT_PUBLIC_SOLANA_CLUSTER` | Defaults to `"devnet"` in `/api/payments/config` and `/api/health` |
+| **RPC Endpoint** | `https://api.devnet.solana.com` | `PACTLINE_RPC_URL` | Used by client wallet helpers and backend RPC verification |
+| **USDC Mint** | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` | `PACTLINE_USDC_MINT` | Official Circle Solana Devnet USDC mint (6 decimals) |
+| **Treasury Address** | *(Required for settlement)* | `PACTLINE_TREASURY` | Validated with `new PublicKey(...)`; public address receiving USDC |
+| **Settlement Fee** | `0.05` USDC (`50000` base units) | `PACTLINE_SETTLEMENT_FEE_USDC` | Converted via `usdcToBaseUnits()` at `10^6` scale |
+| **Explorer Base** | `https://explorer.solana.com/tx/` | — | Appends `?cluster=devnet` on verified links |
+
+## Devnet versus Mainnet
+
+Pactline is explicitly scoped to **Solana Devnet** for the current release:
+
+- **Devnet (Active)**: Uses Circle's Devnet USDC mint (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`), `https://api.devnet.solana.com`, and `?cluster=devnet` Explorer URLs. Zero real funds are at risk.
+- **Mainnet-Beta (Not Enabled)**: Switching to Mainnet requires setting `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`, `PACTLINE_RPC_URL` to a dedicated Mainnet RPC, `PACTLINE_USDC_MINT=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`, and updating Explorer query parameters (which currently hardcode `?cluster=devnet` in `settlement.ts` and `payments/[paymentId]/page.tsx`).
+
+<Callout title="Verify configuration before transacting" type="info">
+Call `GET /api/payments/config` at runtime. When `configured` is `false`, `PACTLINE_TREASURY` is unset or invalid on the server—inference continues working, while on-chain settlement is disabled.
+</Callout>
+
+## On-chain vs off-chain scope
+
+```text
+Off-chain (Pactline + Model Providers)       On-chain (Solana Devnet)
+──────────────────────────────────────       ────────────────────────
+• Provider discovery & /models probes        • Wallet Ed25519 tx signing
+• AI inference (/api/inference)              • Treasury ATA creation (idempotent)
+• Token counting & USD cost calc             • SPL Token TransferChecked (USDC)
+• Visual DAG workflow execution              • Block/slot confirmation ("confirmed")
+• Backend RPC verification (/verify)         • Immutable Solana Explorer proof
+```
+
+- **Solana settles USDC value transfers** between the developer's wallet and Pactline's treasury.
+- **Solana does NOT verify** AI model weights, prompt safety, latency accuracy, or output correctness.
+
+## Implementation status & roadmap transparency
+
+| Capability | Status today | Implementation detail |
+| --- | --- | --- |
+| **Wallet authentication** | Implemented | Ed25519 signature over `/api/auth/nonce` verified in `/api/auth/verify` |
+| **Devnet SPL USDC transfer** | Implemented | `payUsdc()` in `wallet.ts` sends `transferChecked` (`6` decimals) |
+| **On-chain RPC verification** | Implemented | `POST /api/payments/verify` polls `getParsedTransaction` and checks treasury balance delta |
+| **Duplicate signature guard** | Implemented (In-memory) | `verifiedSignatures` `Map` rejects duplicate signatures with HTTP `409` per server process |
+| **Dynamic per-execution quotes** | Not yet wired | Server currently verifies the configured flat fee (`PACTLINE_SETTLEMENT_FEE_USDC`) rather than dynamic token-based quotes with TTL expiration |
+| **Anchor SLA escrow** | Contract authored, not wired | `programs/pactline` (`Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF`) handles collateral & claims; `/app/payments` currently uses off-chain fee waivers |
+
+<Agent>
+### Agent Solana Constants
+
+- `DEVNET_USDC_MINT`: `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`
+- `USDC_DECIMALS`: `6`
+- `DEFAULT_SETTLEMENT_FEE_USDC`: `0.05` (`50000` base units)
+- Always check `GET /api/payments/config` rather than hardcoding a treasury address client-side.
+</Agent>

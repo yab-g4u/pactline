@@ -1,0 +1,58 @@
+---
+title: "Inference Gateway"
+description: "Unified server-side gateway for routing AI inference prompts across Pollinations, OpenAI, and Groq with measured token accounting and Solana settlement context."
+order: 1
+tags: ["inference", "gateway", "api", "tokens", "solana"]
+related:
+  - "/docs/inference/making-inference-requests"
+  - "/docs/inference/token-usage-and-cost-calculation"
+  - "/docs/solana-payments/payment-lifecycle"
+agent:
+  task: "Route AI inference requests through Pactline's /api/inference gateway"
+  outcome: "Measured text completion, token usage, latency, and estimated USD cost ready for Solana USDC settlement"
+  files:
+    - "apps/web/src/app/api/inference/route.ts"
+    - "apps/web/src/lib/inference-service.ts"
+---
+
+Pactline's Inference Gateway (`POST /api/inference`) provides a single OpenAI-compatible normalization layer across every registered AI provider in the marketplace. Instead of managing separate client SDKs, usage schemas, and timing wrappers per vendor, developers call one server endpoint and receive normalized output, measured latency, token counts, and USD cost ready for Solana USDC settlement.
+
+## Gateway responsibilities vs. Solana settlement
+
+```text
+Developer / App ──► POST /api/inference ──► executeInference() ──► Provider API
+                                                    │
+                                                    ▼
+Solana USDC Payment ◄── Settlement Flow ◄── Measured Usage + Cost
+```
+
+- **Off-chain execution**: Pactline normalizes chat payloads, injects provider credentials from server environment variables (`OPENAI_API_KEY`, `GROQ_API_KEY`), enforces a `55,000` ms upstream timeout, and records `promptTokens`, `completionTokens`, and `latencyMs`.
+- **On-chain settlement**: Once inference completes and costs are calculated, USDC settlement runs independently on Solana via SPL Token `transferChecked` and `/api/payments/verify`.
+
+<Callout type="info" title="No simulated completions">
+  Pactline never returns fabricated AI completions or synthetic latencies. If a keyed provider (`openai` or `groq`) lacks its environment secret, `/api/inference` returns HTTP `503` (`provider_unconfigured`) naming the missing `envKey`.
+</Callout>
+
+## Registered gateway adapters
+
+| Provider ID | Upstream Endpoint | Auth Requirement | Default Timeout |
+| --- | --- | --- | --- |
+| `pollinations` | `https://text.pollinations.ai/openai` | Keyless (`envKey: null`) | `55,000` ms |
+| `openai` | `https://api.openai.com/v1/chat/completions` | `OPENAI_API_KEY` | `55,000` ms |
+| `groq` | `https://api.groq.com/openai/v1/chat/completions` | `GROQ_API_KEY` | `55,000` ms |
+
+## Built-in web gateway & inspector
+
+You can test prompts interactively in the web console without writing code first:
+
+- **Gateway Playground**: `/app/gateway/playground` and `/app/playground` dispatch live requests to `POST /api/inference` and display measured tokens, latency, and cost.
+- **Gateway Requests**: `/app/gateway/requests` and `/app/gateway` inspect recent gateway invocations alongside usage telemetry.
+
+<Agent>
+### Agent Gateway Contract
+
+- Gateway endpoint: `POST /api/inference`.
+- Same-origin protection is enforced via `isSameOriginRequest(request)` on browser calls.
+- Programmatic AI agents should prefer MCP (`POST /api/mcp` with tool `run_inference` and `Authorization: Bearer pk_pact_...`).
+- Every completed call persists a `UsageRecord` (`source: "gateway"`) via `recordUsageEntry`.
+</Agent>

@@ -1,0 +1,80 @@
+---
+title: "Wallet Connection"
+description: "How Pactline connects Phantom and Solflare wallets, signs Ed25519 authentication challenges, and reads Devnet SOL and USDC balances."
+order: 3
+tags: ["wallet", "phantom", "solflare", "ed25519", "solana"]
+related:
+  - "/docs/solana-payments/devnet-setup"
+  - "/docs/solana-payments/usdc-payments"
+  - "/docs/reference/authentication"
+agent:
+  task: "Integrate Solana wallet detection, authentication challenge signing, and token balance lookup"
+  outcome: "Connect wallet and verify Ed25519 session or query ATA balances cleanly"
+  files:
+    - "apps/web/src/lib/wallet.ts"
+    - "apps/web/src/lib/auth-message.ts"
+    - "apps/web/src/app/api/auth/nonce/route.ts"
+    - "apps/web/src/app/api/auth/verify/route.ts"
+---
+
+Pactline detects browser Solana wallets directly via injected wallet provider objects in `apps/web/src/lib/wallet.ts` without forcing heavy modal dependencies or server-side key custody.
+
+## Supported wallet adapters
+
+`detectWallet()` checks injected providers in priority order:
+
+1. **Phantom**: `window.phantom?.solana` (or `window.solana` when `isPhantom === true`)
+2. **Solflare**: `window.solflare` (or `window.solana` when `isSolflare === true`)
+3. **Generic Solana Adapter**: fallback `window.solana` implementing `connect()`, `signTransaction()`, and optional `signMessage()`
+
+If no wallet extension is detected, `connectWallet()` throws `"No Solana wallet detected. Install Phantom or Solflare to continue."`
+
+## Wallet lifecycle helpers (`wallet.ts`)
+
+| Function | Behavior | Return type |
+| --- | --- | --- |
+| `detectWallet()` | Finds Phantom, Solflare, or generic `window.solana` | `{ name, provider } \| null` |
+| `connectWallet()` | Calls `provider.connect()`, returns Base58 address and adapter name | `Promise<{ address, name }>` |
+| `restoreWallet()` | Calls `provider.connect({ onlyIfTrusted: true })` silently on page load | `Promise<{ address, name } \| null>` |
+| `disconnectWallet()` | Calls `provider.disconnect()` if implemented | `Promise<void>` |
+| `signAuthMessage(nonce)` | Signs the canonical Pactline challenge using `provider.signMessage()` | `Promise<{ address, signature, message }>` |
+| `getSolBalance({ rpcUrl, owner })` | Calls `connection.getBalance()` and divides by `LAMPORTS_PER_SOL` | `Promise<number>` |
+| `getUsdcBalance({ rpcUrl, usdcMint, owner })` | Derives ATA via `getAssociatedTokenAddressSync` and reads token amount | `Promise<{ ata, amount, raw } \| null>` |
+
+## Wallet Sign-In (Ed25519 Authentication)
+
+When a user logs in with a Solana wallet on `/login`, Pactline executes a 3-step challenge-response flow:
+
+1. Client calls `GET /api/auth/nonce` to receive a single-use 32-hex-character challenge valid for **5 minutes** (`NONCE_TTL_MS`).
+2. Client calls `signAuthMessage(nonce)`, which formats `buildAuthMessage(address, nonce)` and requests an Ed25519 signature from the wallet extension.
+3. Client sends `{ address, signature, nonce }` (Base64-encoded signature) to `POST /api/auth/verify`.
+4. The backend consumes the nonce (`consumeNonce`), verifies the raw 32-byte Ed25519 public key and signature using Node's `crypto.verify(null, ...)`, and sets an HTTP-only `pactline_session` cookie.
+
+```ts title="Example: Reading wallet SOL & Devnet USDC balances"
+import { getSolBalance, getUsdcBalance } from "@/lib/wallet";
+
+const config = await fetch("/api/payments/config").then((r) => r.json());
+
+const [sol, usdc] = await Promise.all([
+  getSolBalance({ rpcUrl: config.rpcUrl, owner: wallet.address }),
+  getUsdcBalance({
+    rpcUrl: config.rpcUrl,
+    usdcMint: config.usdcMint,
+    owner: wallet.address,
+  }),
+]);
+
+console.log({ sol, usdcAmount: usdc?.amount ?? 0, ata: usdc?.ata });
+```
+
+<Callout title="Missing Associated Token Account returns null" type="info">
+If a newly created Devnet wallet has never received Devnet USDC, `getAccount()` throws and `getUsdcBalance()` cleanly catches the error and returns `null` rather than failing the UI.
+</Callout>
+
+<Agent>
+### Agent Wallet Rules
+
+- Wallet connection and signing are strictly browser-only (`typeof window === "undefined"` returns `null`).
+- Auth nonces are single-use and expire after 300 seconds in `globalThis.__pactlineNonces`.
+- `getUsdcBalance` divides `account.amount` by `1_000_000` (6 decimals).
+</Agent>

@@ -126,6 +126,14 @@ export function AppShell({
 
   const breadcrumbs = buildBreadcrumbs(pathname);
 
+  if (isCanvasEditor) {
+    return (
+      <div style={{ height: "100dvh", width: "100%", overflow: "hidden" }}>
+        {children}
+      </div>
+    );
+  }
+
   async function handleSignOut() {
     if (signingOut) return;
     setSigningOut(true);

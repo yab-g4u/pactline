@@ -8,7 +8,25 @@ export async function getProviderViews(refresh = false): Promise<{
   const { checkedAt, snapshots } = await getProviderSnapshots(refresh);
   return {
     checkedAt,
-    providers: snapshots.map(({ provider, probe }) => ({ ...provider, probe })),
+    providers: snapshots.map(({ provider, probe }) => ({
+      ...provider,
+      kind: "cloud",
+      authEnvKey: provider.envKey,
+      probe: {
+        ...probe,
+        history:
+          probe.history ??
+          (probe.checkedAt
+            ? [
+                {
+                  checkedAt: probe.checkedAt,
+                  latencyMs: probe.latencyMs,
+                  status: probe.status,
+                },
+              ]
+            : []),
+      },
+    })),
   };
 }
 

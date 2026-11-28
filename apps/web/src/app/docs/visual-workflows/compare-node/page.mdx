@@ -1,0 +1,62 @@
+---
+title: "Compare Node"
+description: "Fan-in benchmarking across parallel Provider Nodes to identify fastest latency, lowest token cost, and partial-failure behavior."
+order: 4
+tags: ["workflows", "compare-node", "benchmark", "routing"]
+related:
+  - "/docs/visual-workflows/provider-node"
+  - "/docs/visual-workflows/output-node"
+  - "/docs/marketplace/model-comparison"
+agent:
+  task: "Configure a Compare Node (type: 'compare') to evaluate parallel Provider Nodes"
+  outcome: "ComparisonSummary with fastestNodeId, cheapestNodeId, and per-candidate metrics"
+  files:
+    - "apps/web/src/lib/workflow/types.ts"
+    - "apps/web/src/lib/workflow/executor.ts"
+---
+
+The **Compare Node** (`type: "compare"`) aggregates upstream `ModelCandidateResult` payloads from two or more **Provider Nodes** (`type: "model"`), computes fastest and cheapest winners using measured run data, and passes the scored candidates downstream to a **Router Node** (`type: "router"`) or directly to an **Output Node** (`type: "output"`).
+
+## Configuration schema (`CompareNodeConfig`)
+
+```json
+{
+  "id": "node-compare-1",
+  "type": "compare",
+  "label": "Compare Candidates",
+  "position": { "x": 690, "y": 180 },
+  "config": {
+    "requireAllSuccess": false
+  }
+}
+```
+
+## Configuration options
+
+| Field | Type | Default | Behavior |
+| --- | --- | --- | --- |
+| `config.requireAllSuccess` | `boolean` | `false` | When `true`, marks the Compare Node failed if any upstream Provider Node errors or times out. When `false`, continues as long as at least one branch succeeded. |
+
+## Output metrics (`ComparisonSummary`)
+
+When executed, the Compare Node produces:
+
+- `candidates`: Array of completed `ModelCandidateResult` records (with `latencyMs`, `totalTokens`, `tokensPerSec`, `costUsd`).
+- `fastestNodeId`: Node ID with the lowest measured `latencyMs`.
+- `cheapestNodeId`: Node ID with the lowest computed `costUsd` (tie-breaking on latency).
+- `failures`: List of any failed upstream Provider Node IDs + error messages (when `requireAllSuccess: false`).
+
+## Pairing with a Router Node (`type: "router"`)
+
+Between a **Compare Node** and an **Output Node**, you can optionally insert a **Router Node** (`type: "router"`) to select a single winning completion automatically using one of four policies:
+
+- `"lowest_latency"`
+- `"lowest_cost"`
+- `"highest_tokens_per_sec"`
+- `"manual"` (selects `config.manualNodeId`)
+
+<Agent>
+### Agent Compare & Router Guidance
+
+- Set `requireAllSuccess: false` when mixing keyed and keyless providers (`pollinations` + `openai`/`groq`) so missing keys or transient errors do not abort the entire DAG.
+</Agent>

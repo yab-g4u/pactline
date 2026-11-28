@@ -1,0 +1,82 @@
+---
+title: "Pactline Architecture"
+description: "End-to-end architecture connecting Pactline's AI inference gateway and usage accounting with Solana-based USDC payments and on-chain verification."
+order: 3
+tags: ["architecture", "solana", "settlement", "gateway"]
+related:
+  - "/docs/solana-payments/solana-integration-overview"
+  - "/docs/solana-payments/payment-lifecycle"
+  - "/docs/inference/inference-gateway"
+agent:
+  task: "Trace Pactline's system boundaries across off-chain inference, backend verification, and Solana on-chain settlement"
+  outcome: "Accurate understanding of component responsibilities and data flow"
+  files:
+    - "apps/web/src/lib/inference-service.ts"
+    - "apps/web/src/lib/settlement.ts"
+    - "apps/web/src/lib/wallet.ts"
+    - "apps/web/src/lib/workflow/executor.ts"
+---
+
+Pactline pairs an **off-chain AI inference control plane** with **on-chain Solana USDC settlement**. Keeping model execution off-chain preserves sub-second streaming and multi-provider flexibility, while anchoring payment settlement on Solana delivers transparent, programmable, independently verifiable USDC transfers.
+
+## End-to-end architecture flow
+
+```text
+Developer
+   │
+   ▼  (1) Prompt + model selection (HTTP / Visual DAG / MCP)
+Pactline Gateway (/api/inference, /api/workflows/execute, /api/mcp)
+   │
+   ▼  (2) Upstream Chat Completions call (55s timeout)
+Inference Provider (Pollinations, OpenAI, Groq)
+   │
+   ▼  (3) Token usage + measured latency recorded
+Usage Accounting (promptTokens, completionTokens, catalog USD estimate)
+   │
+   ▼  (4) Client fetches /api/payments/config & signs SPL TransferChecked
+USDC Payment (Phantom / Solflare → Associated Token Accounts)
+   │
+   ▼  (5) Transaction broadcast & confirmed on Devnet RPC
+Solana Network (Cluster: devnet · Mint: 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)
+   │
+   ▼  (6) POST /api/payments/verify inspects getParsedTransaction deltas
+Verified Settlement (Confirmed balance delta + Replay guard + Solana Explorer link)
+```
+
+## Responsibility matrix
+
+| Boundary | Components | Exact responsibilities | Explicit non-responsibilities |
+| --- | --- | --- | --- |
+| **Off-chain** | `provider-probe.ts`, `inference-service.ts`, `workflow/executor.ts`, `mcp/server.ts` | Provider discovery, live `/models` probing, prompt dispatch, token counting, USD cost estimation, DAG wave execution, MCP tool handling | Does not custody user private keys or fabricate on-chain finality |
+| **On-chain (Solana)** | `@solana/web3.js`, `@solana/spl-token`, Devnet USDC Mint | Wallet Ed25519 signing, idempotent treasury ATA creation, SPL Token `transferChecked` USDC movement, slot confirmation (`"confirmed"`) | Does **not** execute AI prompts, verify model quality, or judge inference correctness |
+| **Backend verification** | `/api/payments/config`, `/api/payments/verify`, `settlement.ts` | Serve active cluster/mint/treasury/fee, poll Solana RPC `getParsedTransaction`, validate treasury post-vs-pre token balance delta, prevent duplicate signature replay, build Explorer URLs | Does not store synthetic balances or accept unconfirmed client claims |
+
+## Architectural subsystems
+
+### 1. Control plane & gateway (`/apps/web/src/lib/inference-service.ts`)
+- Normalizes requests across upstream providers (`Pollinations`, `OpenAI`, `Groq`).
+- Measures wall-clock latency with `performance.now()` and computes exact USD cost from `usage.promptTokens` and `usage.completionTokens` using `estimateCostUsd()` in `catalog.ts`.
+- Records usage entries (`UsageRecord`) under the developer session or API key ID.
+
+### 2. Solana wallet & SPL Token client (`/apps/web/src/lib/wallet.ts`)
+- Detects injected Solana wallet adapters (`window.phantom?.solana`, `window.solflare`, or `window.solana`).
+- Supports off-chain Ed25519 sign-in (`/api/auth/nonce` + `/api/auth/verify`) as well as on-chain USDC settlement (`payUsdc()`).
+- Reads SPL Token balance via `getAssociatedTokenAddressSync` + `getAccount` and constructs `createAssociatedTokenAccountIdempotentInstruction` + `createTransferCheckedInstruction` transactions.
+
+### 3. Settlement verifier (`/apps/web/src/lib/settlement.ts`)
+- Never trusts a client-submitted amount or receipt alone.
+- Polls the configured Solana RPC (`PACTLINE_RPC_URL`, defaulting to `https://api.devnet.solana.com`) up to 4 times at `"confirmed"` commitment.
+- Inspects `meta.preTokenBalances` and `meta.postTokenBalances` specifically filtered by `mint === expectedMint` and `owner === expectedTreasury` to prove the treasury actually gained at least `expectedBaseUnits`.
+
+### 4. Anchor SLA Escrow Program (`programs/pactline` — Roadmap)
+- The repository includes an Anchor program (`Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF` in `Anchor.toml`) implementing `create_guarantee`, `accept_guarantee`, `fund_collateral`, `submit_attestation`, `open_claim`, `resolve_claim`, and `withdraw_collateral`.
+- **Current status**: This Anchor program is **not yet wired** into the web app's `/api/payments/*` settlement path. Today, web settlement uses direct SPL Token `transferChecked` transfers to `PACTLINE_TREASURY`, while SLA guarantees in `/app/payments` are evaluated locally as off-chain fee waivers.
+
+<Agent>
+### Agent Architecture Summary
+
+When modifying or integrating Pactline:
+1. Inference execution and Solana settlement are intentionally decoupled HTTP steps (`/api/inference` then `/api/payments/verify`).
+2. Never couple upstream inference latency to Solana block confirmation inside a single blocking HTTP request.
+3. Always inspect `apps/web/src/lib/settlement.ts` before changing payment verification logic; replay protection currently lives in `globalThis.__pactlineVerifiedSignatures`.
+</Agent>

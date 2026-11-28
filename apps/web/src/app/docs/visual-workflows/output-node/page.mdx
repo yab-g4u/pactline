@@ -1,0 +1,59 @@
+---
+title: "Output Node"
+description: "Formatting final workflow completions in text, markdown, or JSON with aggregated token and USD cost totals."
+order: 5
+tags: ["workflows", "output-node", "formatting", "cost", "trace"]
+related:
+  - "/docs/visual-workflows/compare-node"
+  - "/docs/visual-workflows/workflow-execution-and-history"
+  - "/docs/inference/token-usage-and-cost-calculation"
+agent:
+  task: "Configure an Output Node (type: 'output') to format workflow completions and totals"
+  outcome: "FinalWorkflowOutput with formatted payload, winner selection, and total token/cost accounting"
+  files:
+    - "apps/web/src/lib/workflow/types.ts"
+    - "apps/web/src/lib/workflow/executor.ts"
+---
+
+The **Output Node** (`type: "output"`) is the terminal sink of a Pactline workflow. It gathers upstream completion outputs (from a **Provider Node**, **Compare Node**, or **Router Node**), aggregates total token usage and USD cost across all executed `model` nodes in the run, and renders the final payload.
+
+## Configuration schema (`OutputNodeConfig`)
+
+```json
+{
+  "id": "node-output-1",
+  "type": "output",
+  "label": "Final Output",
+  "position": { "x": 1000, "y": 180 },
+  "config": {
+    "format": "markdown",
+    "includeTrace": true
+  }
+}
+```
+
+## Field reference
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `config.format` | `"text" \| "markdown" \| "json"` | `"markdown"` | Output serialization format returned in `FinalWorkflowOutput` |
+| `config.includeTrace` | `boolean` | `true` | Includes execution wave trace, node latencies, and comparison breakdown |
+
+## Produced output (`FinalWorkflowOutput`)
+
+- `text`: Winning completion text (selected from upstream Router Node or best available Provider Node).
+- `formatted`: Rendered string matching `config.format` (`text`, `markdown` with metrics header, or structured `json`).
+- `totalTokens`: Sum of `totalTokens` across every `model` node executed in the workflow run.
+- `totalCostUsd`: Sum of `costUsd` across every `model` node executed in the run.
+- `totalLatencyMs`: Wall-clock execution duration for the DAG run.
+
+<Callout type="info" title="Settlement readiness">
+  Total workflow inference metrics (`totalTokens`, `totalCostUsd`) are recorded in the run history so developers can audit multi-branch spend alongside Solana USDC settlements in `/app/payments` and `/app/activity`.
+</Callout>
+
+<Agent>
+### Agent Output Node Rules
+
+- Every valid `WorkflowDefinition` requires at least one `"output"` node (`ALLOWED_TARGETS.output = []`).
+- Set `format: "json"` when consuming `/api/workflows/execute` programmatically inside downstream services.
+</Agent>

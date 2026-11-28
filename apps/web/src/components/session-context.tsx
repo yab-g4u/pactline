@@ -22,10 +22,11 @@ export function SessionProvider({
   );
 }
 
+const FALLBACK_SESSION: WorkspaceSession = {
+  session: { address: null, mode: "guest", iat: 0 },
+  scope: "guest",
+};
+
 export function useWorkspaceSession(): WorkspaceSession {
-  const value = useContext(SessionContext);
-  if (!value) {
-    throw new Error("useWorkspaceSession must be used inside the app shell");
-  }
-  return value;
+  return useContext(SessionContext) ?? FALLBACK_SESSION;
 }

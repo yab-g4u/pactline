@@ -1,0 +1,50 @@
+---
+title: "Changelog"
+description: "Release history and implementation status across Pactline's Solana USDC settlement layer, AI inference gateway, workflows, MCP, and docs."
+order: 4
+tags: ["changelog", "releases", "solana", "roadmap"]
+related:
+  - "/docs/start-here/introduction"
+  - "/docs/solana-payments/solana-integration-overview"
+agent:
+  task: "Review current implemented capabilities vs. planned Solana escrow enhancements"
+  outcome: "Transparent status ledger matching the Pactline repository state"
+  files:
+    - "apps/web/docs.config.ts"
+    - "programs/pactline/src/lib.rs"
+---
+
+This changelog tracks implemented capabilities in the Pactline repository and clearly separates live functionality from planned enhancements.
+
+## November 2026 — Solana-First Documentation & Agent Discovery
+
+- Rebuilt `/docs` with `@farming-labs/docs` (`ledger` theme) centered on **Solana USDC payments and settlement**.
+- Structured 39 pages across 7 categories with **SOLANA PAYMENTS** prioritized immediately after **START HERE**.
+- Added machine-readable agent endpoints: `/llms.txt`, `/llms-full.txt`, `/AGENTS.md`, `/skill.md`, `/.well-known/agent.json`, `/.well-known/agent-skills/index.json`, `/.well-known/api-catalog`, `/openapi.json`, `/sitemap.xml`, `/sitemap.md`, `/robots.txt`, and Documentation MCP at `/mcp` (`/api/docs/mcp`).
+
+## Core Platform Capabilities (Implemented)
+
+- **Solana USDC Settlement**:
+  - `GET /api/payments/config` serving active cluster, RPC endpoint, USDC mint, treasury pubkey, and base-unit fee config.
+  - Client-side SPL Token `transferChecked` transaction builder with idempotent Associated Token Account creation (`createAssociatedTokenAccountIdempotentInstruction`) for Phantom and Solflare wallets.
+  - `POST /api/payments/verify` server-side `getParsedTransaction` RPC verification (`commitment: "confirmed"`), treasury balance delta check, in-memory duplicate-signature `409` guard, and Solana Explorer receipt URLs (`/app/settlement/payments/{signature}`).
+- **AI Inference Gateway & Marketplace**:
+  - Live `POST /api/inference` across Pollinations (`openai-fast`), OpenAI (`gpt-4.1-mini`, `gpt-4.1`), and Groq (`llama-3.3-70b-versatile`, `llama-3.1-8b-instant`).
+  - Real `GET /api/providers` live probing (`5,000` ms timeout, 20s cache) and deterministic `estimateCostUsd` accounting.
+- **Visual Workflows & MCP**:
+  - Multi-node DAG builder (`/app/workspace`), Kahn topological wave validation (`/api/workflows/validate`), concurrent execution with SSE streaming (`/api/workflows/execute`), and persisted run history (`/api/executions`).
+  - Authenticated Streamable HTTP MCP server (`POST /api/mcp`) with `pk_pact_...` keys and 4 tools (`search_providers`, `compare_models`, `run_inference`, `get_usage`).
+
+## Planned / In-Progress Roadmap (Not Yet Wired End-to-End)
+
+- **Dynamic per-execution payment quotes**: Replacing the flat `PACTLINE_SETTLEMENT_FEE_USDC` check with persisted per-request USDC quotes tied to `cost.totalUsd` and strict TTL expiration.
+- **Persistent replay database**: Moving `SETTLEMENT_SIGNATURES` from an in-memory `Map` in `/api/payments/verify` to persistent storage with server-side `executionId -> signature` foreign-key linking.
+- **Anchor SLA Escrow Wiring**: Connecting `programs/pactline` (`Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF`) directly into web payment and SLA waiver flows (currently `/app/payments` records off-chain browser SLA waivers).
+- **Live external MCP tool execution inside workflows**: Enabling workflow `mcp_tool` nodes to execute external MCP calls (currently interface-only pass-through).
+
+<Agent>
+### Agent Status Ledger
+
+- Always represent items under "Planned / In-Progress Roadmap" as not yet wired in live web routes.
+- Never claim simulated payments or off-chain SLA waivers execute Anchor program instructions today.
+</Agent>

@@ -1,0 +1,58 @@
+---
+title: "MCP Overview"
+description: "How Pactline exposes AI provider search, model comparison, live inference, and usage auditing to AI coding agents over Streamable HTTP MCP."
+order: 1
+tags: ["mcp", "agents", "solana", "inference", "protocol"]
+related:
+  - "/docs/agent-integration/connecting-mcp-clients"
+  - "/docs/agent-integration/search-providers"
+  - "/docs/agent-integration/run-inference"
+agent:
+  task: "Understand Pactline's two MCP endpoints (/api/mcp for inference vs. /api/docs/mcp for docs)"
+  outcome: "Correct MCP endpoint selection, bearer authentication, and tool invocation flow"
+  files:
+    - "apps/web/src/app/api/mcp/route.ts"
+    - "apps/web/src/lib/mcp/server.ts"
+    - "apps/web/src/app/api/docs/mcp/route.ts"
+---
+
+Pactline treats AI coding agents and autonomous workflows as first-class API consumers. Using the Model Context Protocol (MCP) over Streamable HTTP (`POST /api/mcp`), agents can discover live providers, compare pricing, execute inference, and audit usage records—all backed by Pactline's usage store and Solana USDC settlement model.
+
+## Two distinct MCP endpoints
+
+Pactline hosts two separate MCP servers for two distinct jobs:
+
+| Server | Endpoint(s) | Auth | Purpose |
+| --- | --- | --- | --- |
+| **Inference Marketplace MCP** | `POST /api/mcp` | `Bearer pk_pact_...` or `x-api-key` | Execute live tools: `search_providers`, `compare_models`, `run_inference`, `get_usage` |
+| **Documentation MCP** | `/api/docs/mcp`, `/mcp`, `/.well-known/mcp` | Public (read-only) | Search and read Pactline docs pages, Solana guides, and OpenAPI specs |
+
+## Marketplace MCP tools (`POST /api/mcp`)
+
+Registered via `@modelcontextprotocol/sdk` (`McpServer` + `WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })`):
+
+1. [`search_providers`](/docs/agent-integration/search-providers) — Live provider reachability probes, key status, and capability filtering.
+2. [`compare_models`](/docs/agent-integration/compare-models) — Side-by-side token cost estimates and measured latency stats for 1–8 models.
+3. [`run_inference`](/docs/agent-integration/run-inference) — Executes live inference (`executeInference`) and logs a `UsageRecord` (`source: "mcp"`).
+4. [`get_usage`](/docs/agent-integration/get-usage) — Queries recent gateway and MCP inference usage records scoped to the API key owner.
+
+<Callout type="info" title="Workflow helper tools">
+  The codebase also defines workflow helper tool schemas in `apps/web/src/lib/mcp/workflow-tools.ts` (`pactline_list_workflows`, `pactline_validate_workflow`, `pactline_run_workflow`, `pactline_get_execution`), while the active `POST /api/mcp` server registers the 4 marketplace tools listed above.
+</Callout>
+
+## Agent discovery endpoints
+
+In addition to MCP, Pactline publishes machine-readable documentation and API specifications:
+
+- `/llms.txt` & `/llms-full.txt`
+- `/AGENTS.md` & `/skill.md`
+- `/.well-known/agent.json`, `/.well-known/agent-skills/index.json`, and `/.well-known/api-catalog`
+- `/openapi.json`
+
+<Agent>
+### Agent MCP Routing Summary
+
+- Use `POST /api/mcp` with `Authorization: Bearer pk_pact_...` for runtime tools (`search_providers`, `compare_models`, `run_inference`, `get_usage`).
+- `GET /api/mcp` and `DELETE /api/mcp` intentionally return HTTP `405` (`Method Not Allowed`).
+- Use `/mcp` or `/api/docs/mcp` without auth to query Pactline documentation over MCP.
+</Agent>

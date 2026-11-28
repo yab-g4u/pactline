@@ -1,0 +1,57 @@
+---
+title: "Error Handling"
+description: "Typed HTTP status codes, error codes, timeout guarantees, and recovery patterns for Pactline's inference gateway."
+order: 6
+tags: ["errors", "troubleshooting", "inference", "timeouts", "http"]
+related:
+  - "/docs/inference/making-inference-requests"
+  - "/docs/reference/error-codes"
+  - "/docs/solana-payments/payment-errors-and-troubleshooting"
+agent:
+  task: "Handle and recover from POST /api/inference HTTP 4xx and 5xx error responses"
+  outcome: "Correct client retry behavior and clean handling of provider_unconfigured or upstream timeouts"
+  files:
+    - "apps/web/src/app/api/inference/route.ts"
+    - "apps/web/src/lib/inference-service.ts"
+---
+
+Pactline classifies inference failures with typed `InferenceErrorCode` values (`Apps/web/src/lib/inference-service.ts`) so clients can distinguish bad payloads, missing server credentials, upstream outages, and request timeouts.
+
+## Error response format
+
+```json
+{
+  "error": "provider_unconfigured",
+  "message": "OpenAI is not configured on this server. Set OPENAI_API_KEY in your environment to enable gpt-4.1-mini.",
+  "envKey": "OPENAI_API_KEY"
+}
+```
+
+## Gateway HTTP status & code reference
+
+| HTTP Status | `error` Code | Cause | Recommended Action |
+| --- | --- | --- | --- |
+| `400` | `invalid_json` | Request body failed JSON parsing | Fix request `Content-Type` and JSON syntax |
+| `400` | `validation_error` | Unknown `providerId`/`modelId`, empty or `> 4000` char `prompt`, out-of-range `temperature` (`0..2`) or `maxTokens` (`16..2048`) | Validate fields against `catalog.ts` bounds |
+| `403` | — | Cross-origin browser request rejected (`isSameOriginRequest`) | Send from same origin or use `/api/mcp` with a Bearer API key |
+| `503` | `provider_unconfigured` | Missing `OPENAI_API_KEY` or `GROQ_API_KEY` on server | Set the named `envKey` or switch to `pollinations` / `openai-fast` |
+| `504` | `upstream_timeout` | Upstream model API exceeded `55,000` ms `AbortSignal` | Retry once, lower `maxTokens`, or route to `groq/llama-3.1-8b-instant` |
+| `502` | `upstream_error` | Upstream provider returned non-2xx status or empty completion payload | Inspect `message`, check provider health via `GET /api/providers`, or fail over |
+
+## Implementing resilient fallback
+
+When orchestrating mission-critical prompts, avoid relying on a single upstream model:
+
+- **In API integrations**: Catch `502`, `503`, or `504` responses and retry against `pollinations/openai-fast` (keyless) or an alternate configured provider.
+- **In Visual Workflows**: Fan out an **Input Node** into two or more **Provider Nodes** (`type: "model"`), connect them to a **Compare Node** (`requireAllSuccess: false`), and let a **Router Node** pick the healthiest completed branch.
+
+<Callout type="info" title="No payment on failed inference">
+  Failed gateway requests (`4xx`/`5xx`) record `"failed"` status in usage telemetry with `$0` cost and never require a Solana USDC payment.
+</Callout>
+
+<Agent>
+### Agent Error Handling Rules
+
+- Treat `400` (`validation_error`, `invalid_json`) and `503` (`provider_unconfigured`) as non-retryable without changing parameters or server configuration.
+- Only retry `504` (`upstream_timeout`) or transient `502` (`upstream_error`) with exponential backoff or provider failover.
+</Agent>

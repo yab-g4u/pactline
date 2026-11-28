@@ -328,7 +328,15 @@ function NodeIcon({ kind }: { kind: WsNodeType }) {
 }
 
 const DEMO_MODELS: Record<string, { n: string; m: Record<string, readonly [number, number, number]> }> = {
+  pollinations: { n: "Pollinations", m: { "openai-fast": [0.1, 0.4, 0.55] } },
   openai: { n: "OpenAI", m: { "gpt-4.1": [2, 8, 1], "gpt-4.1-mini": [0.4, 1.6, 0.6] } },
+  groq: {
+    n: "Groq",
+    m: {
+      "llama-3.3-70b-versatile": [0.59, 0.79, 0.42],
+      "llama-3.1-8b-instant": [0.05, 0.08, 0.3],
+    },
+  },
   anthropic: {
     n: "Anthropic",
     m: { "claude-sonnet": [3, 15, 1.2], "claude-haiku": [0.8, 4, 0.5] },
@@ -475,9 +483,13 @@ async function runLiveInfer(
 function workflowDefToWsGraph(wf: WorkflowDefinition): WsGraph {
   const routerNodes = wf.nodes.filter((n) => n.type === "router");
   const routerIds = new Set(routerNodes.map((n) => n.id));
-  const systemFromModels =
-    (wf.nodes.find((n) => n.type === "model")?.data.config as ModelNodeConfig | undefined)
-      ?.systemPrompt ?? "";
+  const modelSysList = wf.nodes
+    .filter((n) => n.type === "model")
+    .map((n) => ((n.data.config as ModelNodeConfig | undefined)?.systemPrompt ?? "").trim());
+  const sharedSystemPrompt =
+    modelSysList.length > 0 && modelSysList.every((s) => s === modelSysList[0])
+      ? modelSysList[0]!
+      : "";
 
   const nodes: WsNode[] = [];
   for (const n of wf.nodes) {
@@ -497,17 +509,18 @@ function workflowDefToWsGraph(wf: WorkflowDefinition): WsGraph {
         makeNode(n.id, "input", n.position.x, n.position.y, {
           label: n.data.label === "Prompt Input" ? "" : n.data.label,
           prompt,
-          system: systemFromModels,
+          system: sharedSystemPrompt,
         }),
       );
     } else if (n.type === "model") {
       const cfg = n.data.config as ModelNodeConfig;
+      const nodeSys = (cfg.systemPrompt ?? "").trim();
       nodes.push(
         makeNode(n.id, "provider", n.position.x, n.position.y, {
           label: n.data.label,
           provider: cfg.providerId,
           model: cfg.modelId,
-          system: cfg.systemPrompt ?? "",
+          system: sharedSystemPrompt && nodeSys === sharedSystemPrompt ? "" : (cfg.systemPrompt ?? ""),
           temperature: cfg.temperature ?? 0.3,
           maxTokens: cfg.maxTokens ?? 400,
         }),
@@ -1605,6 +1618,17 @@ export function WorkspaceShell({
       }
       try {
         localStorage.setItem(LAST_WF_LS_KEY, nextGraph.id);
+        if (
+          res.ok &&
+          typeof window !== "undefined" &&
+          window.location.pathname.startsWith("/app/workspace/")
+        ) {
+          window.history.replaceState(
+            null,
+            "",
+            `/app/workspace/${encodeURIComponent(nextGraph.id)}`,
+          );
+        }
       } catch {
         // Ignore storage error.
       }
@@ -2809,7 +2833,7 @@ export function WorkspaceShell({
     <div className={`pw2-root ${noInsp ? "noinsp" : ""}`}>
       {/* HEADER */}
       <header className="pw2-header">
-        <div className="brand">
+        <Link href="/app/workspace" className="brand" title="Back to Workflows">
           <svg
             width="22"
             height="22"
@@ -2824,7 +2848,7 @@ export function WorkspaceShell({
             <path d="M9 11l6-4M9 13l6 4" />
           </svg>
           Pactline
-        </div>
+        </Link>
         <span className="sep">/</span>
         <input
           className="pw2-wfn"
@@ -3851,6 +3875,16 @@ export function WorkspaceShell({
                       if (body.workflow) {
                         wfMetaMapRef.current[body.workflow.id] = body.workflow;
                         loadGraph(workflowDefToWsGraph(body.workflow), true);
+                        if (
+                          typeof window !== "undefined" &&
+                          window.location.pathname.startsWith("/app/workspace/")
+                        ) {
+                          window.history.replaceState(
+                            null,
+                            "",
+                            `/app/workspace/${encodeURIComponent(body.workflow.id)}`,
+                          );
+                        }
                         setMenuOpen(false);
                         return;
                       }
@@ -3861,6 +3895,16 @@ export function WorkspaceShell({
                   const cached = wfMetaMapRef.current[w.id];
                   if (cached) {
                     loadGraph(workflowDefToWsGraph(cached), true);
+                    if (
+                      typeof window !== "undefined" &&
+                      window.location.pathname.startsWith("/app/workspace/")
+                    ) {
+                      window.history.replaceState(
+                        null,
+                        "",
+                        `/app/workspace/${encodeURIComponent(cached.id)}`,
+                      );
+                    }
                   }
                   setMenuOpen(false);
                 }}

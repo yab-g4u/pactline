@@ -1,0 +1,273 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pactline API",
+    "version": "0.1.0",
+    "description": "AI inference marketplace API powered by Solana-based USDC payments and settlement verification."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "MCP API key prefixed with pk_pact_ created in /api/mcp/keys"
+      },
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "pactline_session"
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Check service health, Solana network, and settlement/provider configuration",
+        "responses": {
+          "200": {
+            "description": "Health status JSON including network, programId, inferenceProviders, and settlementConfigured"
+          }
+        }
+      }
+    },
+    "/api/providers": {
+      "get": {
+        "operationId": "listProviders",
+        "summary": "List catalog providers, models, pricing, and live probe latency",
+        "parameters": [
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["1", "0"] },
+            "description": "Set refresh=1 to bypass the 20s probe cache"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Provider catalog and probe snapshots" }
+        }
+      }
+    },
+    "/api/inference": {
+      "post": {
+        "operationId": "runInference",
+        "summary": "Execute AI inference through Pactline's gateway and record measured token usage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["providerId", "modelId", "prompt"],
+                "properties": {
+                  "providerId": { "type": "string", "enum": ["pollinations", "openai", "groq"] },
+                  "modelId": { "type": "string" },
+                  "prompt": { "type": "string", "minLength": 1, "maxLength": 4000 },
+                  "systemPrompt": { "type": "string" },
+                  "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
+                  "maxTokens": { "type": "integer", "minimum": 16, "maximum": 2048 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Inference completion with usage, latencyMs, and estimated cost" },
+          "400": { "description": "Validation error" },
+          "403": { "description": "Cross-origin request rejected" },
+          "502": { "description": "Upstream provider failure" },
+          "503": { "description": "Upstream provider API key is not configured" }
+        }
+      }
+    },
+    "/api/payments/config": {
+      "get": {
+        "operationId": "getPaymentConfig",
+        "summary": "Fetch Solana cluster, RPC URL, USDC mint, treasury address, and settlement fee",
+        "responses": {
+          "200": { "description": "Solana USDC settlement configuration" }
+        }
+      }
+    },
+    "/api/payments/verify": {
+      "post": {
+        "operationId": "verifySolanaPayment",
+        "summary": "Verify a confirmed Solana SPL Token USDC transfer to Pactline's treasury",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["signature"],
+                "properties": {
+                  "signature": { "type": "string", "description": "Base58 Solana transaction signature (64-90 chars)" },
+                  "payer": { "type": "string", "description": "Optional payer Solana public key" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Verified SPL Token transfer details and Solana Explorer URL" },
+          "400": { "description": "Invalid signature format, failed on-chain tx, or insufficient treasury delta" },
+          "404": { "description": "Transaction not found or not yet confirmed on Solana RPC" },
+          "409": { "description": "Duplicate signature already verified" },
+          "503": { "description": "PACTLINE_TREASURY is not configured on the server" }
+        }
+      }
+    },
+    "/api/workflows": {
+      "get": {
+        "operationId": "listWorkflows",
+        "summary": "List saved visual inference workflows",
+        "responses": { "200": { "description": "Array of workflows" } }
+      },
+      "post": {
+        "operationId": "saveWorkflow",
+        "summary": "Create or update a workflow definition and run DAG validation",
+        "responses": { "200": { "description": "Saved workflow and validation result" } }
+      }
+    },
+    "/api/workflows/{id}": {
+      "get": {
+        "operationId": "getWorkflow",
+        "summary": "Retrieve a workflow and its execution history",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Workflow definition and executions" },
+          "404": { "description": "Workflow not found" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWorkflow",
+        "summary": "Delete a custom workflow or reset a preset workflow to defaults",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Deleted or preset reset confirmation" },
+          "404": { "description": "Workflow not found" }
+        }
+      }
+    },
+    "/api/workflows/validate": {
+      "post": {
+        "operationId": "validateWorkflow",
+        "summary": "Validate workflow nodes, edges, cycle freedom, and provider configuration",
+        "responses": { "200": { "description": "Validation issues and topological execution waves" } }
+      }
+    },
+    "/api/workflows/execute": {
+      "post": {
+        "operationId": "executeWorkflow",
+        "summary": "Execute a saved or inline workflow DAG with optional SSE streaming",
+        "responses": { "200": { "description": "WorkflowExecutionRecord JSON or text/event-stream" } }
+      }
+    },
+    "/api/executions": {
+      "get": {
+        "operationId": "listExecutions",
+        "summary": "List persisted workflow execution records",
+        "parameters": [
+          { "name": "workflowId", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Array of execution records" } }
+      },
+      "post": {
+        "operationId": "saveExecution",
+        "summary": "Persist an execution record",
+        "responses": { "200": { "description": "Saved execution record" } }
+      }
+    },
+    "/api/mcp": {
+      "post": {
+        "operationId": "mcpPost",
+        "summary": "Streamable HTTP MCP server exposing search_providers, compare_models, run_inference, and get_usage",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "JSON-RPC 2.0 MCP response" },
+          "401": { "description": "Missing or invalid MCP API key" }
+        }
+      }
+    },
+    "/api/mcp/keys": {
+      "get": {
+        "operationId": "listMcpKeys",
+        "summary": "List API keys, connection status, and usage summary for the active user session",
+        "responses": { "200": { "description": "Keys, status, and usage summary" } }
+      },
+      "post": {
+        "operationId": "createMcpKey",
+        "summary": "Generate a new pk_pact_ API key for MCP clients",
+        "responses": { "201": { "description": "Key metadata and one-time plaintextKey" } }
+      }
+    },
+    "/api/mcp/keys/{keyId}": {
+      "delete": {
+        "operationId": "revokeMcpKey",
+        "summary": "Revoke an existing MCP API key",
+        "parameters": [
+          { "name": "keyId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Revoked key record" },
+          "404": { "description": "API key not found" }
+        }
+      }
+    },
+    "/api/auth/nonce": {
+      "get": {
+        "operationId": "getWalletNonce",
+        "summary": "Issue a 5-minute single-use challenge nonce for Solana wallet authentication",
+        "responses": { "200": { "description": "{ nonce }" } }
+      }
+    },
+    "/api/auth/verify": {
+      "post": {
+        "operationId": "verifyWalletAuth",
+        "summary": "Verify an Ed25519 Solana wallet signature against an issued nonce",
+        "responses": {
+          "200": { "description": "Authenticated wallet session JSON" },
+          "401": { "description": "Expired nonce or invalid Ed25519 signature" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "loginUser",
+        "summary": "Authenticate with email and password and set HTTP-only session cookie",
+        "responses": { "200": { "description": "Authenticated user session" } }
+      }
+    },
+    "/api/auth/signup": {
+      "post": {
+        "operationId": "signupUser",
+        "summary": "Create a developer account and set HTTP-only session cookie",
+        "responses": { "200": { "description": "Created user session" } }
+      }
+    },
+    "/api/auth/demo": {
+      "post": {
+        "operationId": "startDemoSession",
+        "summary": "Start an instant demo developer session",
+        "responses": { "200": { "description": "Demo session user" } }
+      }
+    },
+    "/api/auth/session": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Inspect current authenticated session state",
+        "responses": { "200": { "description": "{ authenticated, user }" } }
+      }
+    }
+  }
+}

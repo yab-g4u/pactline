@@ -1,0 +1,49 @@
+---
+title: "Payment Errors and Troubleshooting"
+description: "Diagnose and resolve Solana wallet errors, Devnet balance issues, RPC delays, duplicate signatures, and balance delta mismatches."
+order: 9
+tags: ["troubleshooting", "errors", "solana", "usdc", "devnet"]
+related:
+  - "/docs/solana-payments/devnet-setup"
+  - "/docs/solana-payments/transaction-verification"
+  - "/docs/reference/error-codes"
+agent:
+  task: "Diagnose and recover from Solana USDC settlement errors"
+  outcome: "Identify exact HTTP status code or wallet error and apply the matching fix"
+---
+
+Use this guide when a wallet connection, SPL Token transfer, or backend signature verification fails.
+
+## Wallet & client-side errors
+
+| Error Message | Cause | Fix |
+| --- | --- | --- |
+| `No Solana wallet detected. Install Phantom or Solflare to continue.` | Neither `window.phantom?.solana`, `window.solflare`, nor `window.solana` is injected | Install Phantom or Solflare and reload the page |
+| `Wallet does not support message signing.` | Connected adapter lacks `signMessage()` (required for `/api/auth/verify`) | Switch to Phantom or Solflare desktop/browser extension |
+| `Simulation failed` / `Attempt to debit an account but found no record of a prior credit` | Wallet has `0 SOL` on Devnet or wrong network selected | Switch wallet to **Devnet** and run `solana airdrop 2` |
+| `Insufficient funds` during `transferChecked` | Payer wallet lacks `0.05 USDC` (or configured fee) at Devnet mint `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` | Request Devnet USDC from Circle's Devnet faucet |
+| `Wallet is on Mainnet` / ATA mismatch | Browser wallet is still pointing to Mainnet-Beta | Enable Testnet/Developer mode and switch to **Solana Devnet** |
+
+## Backend verification errors (`POST /api/payments/verify`)
+
+| HTTP Status | Error Payload | Cause & Resolution |
+| --- | --- | --- |
+| `400` | `Invalid Solana transaction signature format.` | `signature` failed `/^[1-9A-HJ-NP-Za-km-z]{64,90}$/`. Send the Base58 transaction signature string, not hex bytes. |
+| `400` | `Transaction failed on-chain.` | `tx.meta.err` is non-null on Solana (e.g., insufficient USDC or expired blockhash). Inspect the tx on Solana Explorer (`?cluster=devnet`). |
+| `400` | `Expected at least {n} USDC base units to treasury, received {m}.` | The transaction confirmed on-chain, but `PACTLINE_TREASURY` did not gain enough tokens of `PACTLINE_USDC_MINT`. Verify you sent Devnet USDC (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`) to the exact treasury shown in `GET /api/payments/config`. |
+| `403` | `Cross-origin request rejected` | Browser request `Origin` / `Sec-Fetch-Site` failed `isSameOriginRequest()`. |
+| `404` | `Transaction was not found or is not yet confirmed on devnet.` | Solana RPC did not return the transaction within 4 attempts (`750ms` interval). Retry `POST /api/payments/verify` after waiting 1–2 seconds. |
+| `409` | `This transaction signature has already been verified.` (`duplicate: true`) | Replay protection rejected reuse of a previously verified signature. Submit a new USDC transfer for a new settlement. |
+| `503` | `PACTLINE_TREASURY is not configured on the server.` | Set a valid Base58 Solana public key in `PACTLINE_TREASURY` and restart the server. |
+
+<Callout title="Cluster mismatch checklist" type="warn">
+If you receive `404 Transaction was not found` for a signature you can see in your wallet, verify both your browser wallet AND `PACTLINE_RPC_URL` are using **Devnet** (`https://api.devnet.solana.com`), not Mainnet or Testnet.
+</Callout>
+
+<Agent>
+### Agent Recovery Decision Tree
+
+1. `503` on `/api/payments/verify` -> stop retrying; server needs `PACTLINE_TREASURY`.
+2. `404` on `/api/payments/verify` -> safe to retry with backoff (`1000ms–2000ms`) while Devnet RPC indexes the confirmed slot.
+3. `409` (`duplicate: true`) -> do not retry same signature; treat as already consumed.
+</Agent>

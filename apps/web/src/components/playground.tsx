@@ -317,22 +317,13 @@ export function Playground({
                   </p>
                 ) : null}
                 <div className="alert-actions">
-                  {provider.id !== "local" ? (
+                  {provider.id !== "pollinations" ? (
                     <button
                       className="btn btn-ghost btn-xs"
                       type="button"
-                      onClick={() => chooseProvider("local")}
+                      onClick={() => chooseProvider("pollinations")}
                     >
-                      Switch to local
-                    </button>
-                  ) : null}
-                  {provider.id !== "llm7" ? (
-                    <button
-                      className="btn btn-ghost btn-xs"
-                      type="button"
-                      onClick={() => chooseProvider("llm7")}
-                    >
-                      Switch to LLM7
+                      Switch to Pollinations
                     </button>
                   ) : null}
                 </div>

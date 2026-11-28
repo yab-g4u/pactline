@@ -17,7 +17,7 @@ export default async function PlaygroundPage({
 
   const provider =
     providers.find((item) => item.id === requestedProvider) ??
-    providers.find((item) => item.id === "local") ??
+    providers.find((item) => item.keyless) ??
     providers[0];
 
   const model =
@@ -27,7 +27,7 @@ export default async function PlaygroundPage({
     <Playground
       providers={providers}
       checkedAt={checkedAt}
-      initialProviderId={provider?.id ?? "local"}
+      initialProviderId={provider?.id ?? "pollinations"}
       initialModelId={model?.id ?? ""}
     />
   );

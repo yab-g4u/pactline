@@ -1,0 +1,67 @@
+---
+title: "Introduction"
+description: "Pactline is an AI inference marketplace powered by Solana-based USDC payments and settlement."
+order: 1
+tags: ["overview", "solana", "usdc", "inference-marketplace"]
+related:
+  - "/docs/start-here/quickstart"
+  - "/docs/start-here/pactline-architecture"
+  - "/docs/solana-payments/solana-integration-overview"
+agent:
+  task: "Understand Pactline's AI inference marketplace and Solana USDC settlement architecture"
+  outcome: "Identify which off-chain inference endpoints and on-chain Solana USDC settlement APIs apply to a task"
+  files:
+    - "apps/web/src/lib/catalog.ts"
+    - "apps/web/src/lib/settlement.ts"
+    - "apps/web/src/lib/wallet.ts"
+---
+
+Pactline is an **AI inference marketplace powered by Solana-based USDC payments and settlement**.
+
+Developers discover live AI inference providers, execute prompts through a single normalized HTTP and MCP gateway, inspect measured token usage and latency, and settle inference fees directly in **SPL Token USDC on Solana**.
+
+<Callout title="Why Solana is central to Pactline" type="info">
+AI inference runs off-chain across specialized model providers, while payment authorization and settlement happen on Solana using programmable SPL Token USDC transfers verified independently against Solana RPC state.
+</Callout>
+
+## What Pactline does
+
+1. **Provider Discovery & Live Probing** — Inspect catalog providers (`pollinations`, `openai`, `groq`), token pricing per million tokens, and measured endpoint latency via `/api/providers`.
+2. **Unified Inference Gateway** — Route prompts to any supported model through `POST /api/inference`, capturing exact prompt/completion token counts, measured latency, and calculated USD cost.
+3. **Visual Multi-Model Workflows** — Compose DAG pipelines (`input` → parallel `model` branches → `compare` → `router` → `output`) in `/app/workspace`.
+4. **Solana USDC Payments & Settlement** — Connect a Solana wallet (`Phantom` or `Solflare`), sign an SPL Token `transferChecked` USDC transfer to Pactline's treasury, and verify confirmed on-chain balance changes via `POST /api/payments/verify` with direct Solana Explorer links.
+5. **Agent-Native MCP Server** — Connect Claude Code, Cursor, or custom agents to `/api/mcp` using `pk_pact_` API keys to discover providers, compare models, execute inference, and audit usage.
+
+## Separation of responsibilities
+
+Pactline draws a strict architectural boundary between off-chain AI execution and on-chain financial settlement:
+
+| Layer | Responsibility | Where it runs |
+| --- | --- | --- |
+| **Off-chain execution** | Provider discovery, live probing, prompt dispatch, token usage accounting, DAG workflow orchestration | Pactline Next.js server & upstream providers |
+| **On-chain settlement** | SPL Token `transferChecked` USDC transfers, cryptographic wallet signatures, slot finality | Solana network (`devnet` today) |
+| **Backend verification** | Payment configuration (`/api/payments/config`), RPC confirmation polling, treasury balance delta verification, duplicate-signature rejection | `/api/payments/verify` (`settlement.ts`) |
+
+> Solana settles and verifies **payments**, not model weights or subjective response quality. Pactline never claims that Solana validates AI output correctness on-chain.
+
+## Current implementation status
+
+- **Active today (Devnet)**: Live inference across Pollinations (keyless), OpenAI, and Groq; Solana wallet authentication (`/api/auth/nonce`, `/api/auth/verify`); real Solana Devnet SPL Token USDC transfers (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`) verified via `getParsedTransaction` in `/api/payments/verify`.
+- **In progress / not yet wired**: Per-execution dynamic quote amounts and persistent database-backed settlement ledgers (currently `POST /api/payments/verify` checks the configured fixed fee `PACTLINE_SETTLEMENT_FEE_USDC` and stores replay protection in memory), plus connecting the Anchor SLA escrow program in `programs/pactline` (`Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF`) to live UI flows.
+
+## Next steps
+
+- Follow the [Quickstart](/docs/start-here/quickstart) to run your first inference request and settle it on Solana Devnet.
+- Read [Pactline Architecture](/docs/start-here/pactline-architecture) for the end-to-end data and payment flow diagram.
+- Jump straight to [Solana Integration Overview](/docs/solana-payments/solana-integration-overview) for mint addresses, RPC configuration, and verification logic.
+
+<Agent>
+### Agent Orientation
+
+- Canonical product framing: Pactline is an AI inference marketplace powered by Solana-based USDC payments and settlement.
+- Key configuration constants live in `apps/web/src/lib/catalog.ts`:
+  - `DEVNET_USDC_MINT = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"`
+  - `DEFAULT_RPC_URL = "https://api.devnet.solana.com"`
+  - `DEFAULT_SETTLEMENT_FEE_USDC = 0.05` (`50000` base units at 6 decimals)
+- Machine-readable API contract: `/openapi.json` and `/.well-known/api-catalog`.
+</Agent>

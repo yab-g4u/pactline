@@ -1,0 +1,130 @@
+---
+title: "Quickstart"
+description: "Run your first AI inference request through Pactline and verify a Solana Devnet USDC settlement in minutes."
+order: 2
+tags: ["quickstart", "solana", "devnet", "inference"]
+related:
+  - "/docs/solana-payments/devnet-setup"
+  - "/docs/solana-payments/usdc-payments"
+  - "/docs/inference/making-inference-requests"
+agent:
+  task: "Boot Pactline locally, run a keyless inference request, and verify Solana settlement config"
+  outcome: "Healthy /api/health, live /api/inference response, and valid /api/payments/config output"
+  prerequisites:
+    - "Node.js >= 20.9.0"
+    - "Solana wallet extension (Phantom or Solflare) switched to Devnet for browser payments"
+  commands:
+    - run: "npm install && npm run dev"
+      description: "Install dependencies and start Pactline Next.js server on port 3000"
+    - run: "curl -s http://127.0.0.1:3000/api/payments/config"
+      description: "Inspect active Solana cluster, USDC mint, treasury, and configured fee"
+  verification:
+    - run: "curl -s http://127.0.0.1:3000/api/health"
+      expect: "JSON payload with status: 'ok' and network: 'devnet'"
+---
+
+Get from zero to a live AI inference completion and a verified Solana Devnet USDC settlement.
+
+## 1. Configure environment variables
+
+Pactline works out of the box with the keyless **Pollinations** provider (`openai-fast`), while **OpenAI**, **Groq**, and **Solana USDC settlement** use server-side environment variables in `.env.local`:
+
+```bash title=".env.local"
+# Solana Devnet settlement configuration
+NEXT_PUBLIC_SOLANA_CLUSTER=devnet
+PACTLINE_RPC_URL=https://api.devnet.solana.com
+PACTLINE_USDC_MINT=4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU
+PACTLINE_TREASURY=<YOUR_SOLANA_DEVNET_TREASURY_PUBKEY>
+PACTLINE_SETTLEMENT_FEE_USDC=0.05
+
+# Optional upstream inference provider keys
+OPENAI_API_KEY=<OPTIONAL_OPENAI_KEY>
+GROQ_API_KEY=<OPTIONAL_GROQ_KEY>
+```
+
+<Callout title="No wallet secret keys on the server" type="warn">
+`PACTLINE_TREASURY` is a **public** Solana address that receives USDC. Never place private keys or mnemonics in web environment variables; users sign USDC transfers client-side in their browser wallet.
+</Callout>
+
+## 2. Verify gateway & settlement configuration
+
+Start the app (`npm run dev`) and confirm the health and Solana payment configuration endpoints:
+
+```bash title="Check health and Solana config"
+curl -s http://127.0.0.1:3000/api/health
+curl -s http://127.0.0.1:3000/api/payments/config
+```
+
+Expected response from `GET /api/payments/config`:
+
+```json
+{
+  "cluster": "devnet",
+  "rpcUrl": "https://api.devnet.solana.com",
+  "usdcMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+  "usdcDecimals": 6,
+  "treasury": "YOUR_TREASURY_PUBKEY",
+  "feeUsdc": 0.05,
+  "feeBaseUnits": "50000",
+  "configured": true,
+  "explorerBase": "https://explorer.solana.com/tx/"
+}
+```
+
+## 3. Execute an inference request
+
+Send a prompt to `POST /api/inference`. Pollinations (`openai-fast`) requires no API key:
+
+```bash title="Execute keyless inference"
+curl -X POST http://127.0.0.1:3000/api/inference \
+  -H "Content-Type: application/json" \
+  -d '{
+    "providerId": "pollinations",
+    "modelId": "openai-fast",
+    "prompt": "Summarize why SPL Token USDC settlement works well for AI API metering in two sentences.",
+    "temperature": 0.4,
+    "maxTokens": 256
+  }'
+```
+
+The response includes measured latency, token counts (`promptTokens`, `completionTokens`, `totalTokens`), and calculated USD cost:
+
+```json
+{
+  "requestId": "req_...",
+  "providerId": "pollinations",
+  "providerName": "Pollinations",
+  "modelId": "openai-fast",
+  "upstreamModel": "openai-fast",
+  "text": "...",
+  "usage": {
+    "promptTokens": 24,
+    "completionTokens": 48,
+    "totalTokens": 72
+  },
+  "latencyMs": 812,
+  "receivedAt": "2026-11-28T19:30:00.000Z",
+  "cost": {
+    "inputUsd": 0,
+    "outputUsd": 0,
+    "totalUsd": 0
+  },
+  "evidence": "measured"
+}
+```
+
+## 4. Settle in Devnet USDC
+
+1. Fund a Phantom or Solflare Devnet wallet with Devnet SOL (for transaction fees) and Devnet USDC (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`). See [Devnet Setup](/docs/solana-payments/devnet-setup).
+2. Open `/app/settlement` (or `/app/payments`) in Pactline.
+3. Click **Connect Wallet** and approve the connection.
+4. Click **Pay 0.05 USDC**. Pactline constructs an SPL Token `transferChecked` instruction to `PACTLINE_TREASURY`'s Associated Token Account (creating it idempotently if needed).
+5. After `"confirmed"` finality on Solana Devnet, the client submits `{ signature, payer }` to `POST /api/payments/verify`.
+6. Once verified against Solana RPC token balance deltas, Pactline displays the settled receipt and a link to `/app/settlement/payments/{signature}` and `https://explorer.solana.com/tx/{signature}?cluster=devnet`.
+
+<Agent>
+### Agent Quickstart Notes
+
+- Never bypass `POST /api/payments/verify` with mock signatures; `verifySolanaPaymentSignature` performs base58 format checks (`/^[1-9A-HJ-NP-Za-km-z]{64,90}$/`) and live RPC `getParsedTransaction` delta validation.
+- Same-origin protection: `POST /api/inference` validates `isSameOriginRequest(request)` when called from browsers; non-browser `curl` calls without an `Origin` header are accepted.
+</Agent>

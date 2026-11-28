@@ -1,0 +1,76 @@
+---
+title: "Workflow Execution and History"
+description: "Validating DAGs, streaming live SSE node status events, and auditing persisted workflow runs via /api/workflows and /api/executions."
+order: 6
+tags: ["workflows", "execution", "sse", "history", "api"]
+related:
+  - "/docs/visual-workflows/workflow-overview"
+  - "/docs/inference/execution-records"
+  - "/docs/reference/api-reference"
+agent:
+  task: "Validate, execute (JSON or SSE), and retrieve saved workflow runs"
+  outcome: "Real-time node status stream and persisted WorkflowExecution history"
+  files:
+    - "apps/web/src/app/api/workflows/route.ts"
+    - "apps/web/src/app/api/workflows/validate/route.ts"
+    - "apps/web/src/app/api/workflows/execute/route.ts"
+    - "apps/web/src/app/api/executions/route.ts"
+---
+
+Pactline exposes dedicated HTTP routes for managing visual workflows, validating DAG topology, streaming live node execution events over Server-Sent Events (SSE), and retrieving persisted run history.
+
+## Workflow & execution endpoints
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/api/workflows` | `GET` | List saved workflows (includes `smart-inference-route` preset) |
+| `/api/workflows` | `POST` | Create or save a new workflow definition |
+| `/api/workflows/{id}` | `GET`, `PUT`, `DELETE` | Fetch, update, or remove a saved workflow |
+| `/api/workflows/validate` | `POST` | Validate edges, prompts, models, and compute `executionOrder` waves |
+| `/api/workflows/execute` | `POST` | Execute a workflow in JSON mode or SSE streaming mode |
+| `/api/executions` | `GET`, `POST` | List persisted runs (`?workflowId=...` optional) or save a run |
+
+## Validating a workflow (`POST /api/workflows/validate`)
+
+```bash
+curl -sS -X POST http://127.0.0.1:3000/api/workflows/validate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "workflow": {
+      "id": "wf_demo",
+      "name": "Quick Check",
+      "nodes": [
+        { "id": "in1", "type": "input", "label": "Input", "position": { "x": 0, "y": 0 }, "config": { "prompt": "Hello", "variables": [] } },
+        { "id": "m1", "type": "model", "label": "Pollinations", "position": { "x": 200, "y": 0 }, "config": { "providerId": "pollinations", "modelId": "openai-fast", "temperature": 0.5, "maxTokens": 128 } },
+        { "id": "out1", "type": "output", "label": "Output", "position": { "x": 400, "y": 0 }, "config": { "format": "text", "includeTrace": false } }
+      ],
+      "edges": [
+        { "id": "e1", "source": "in1", "target": "m1" },
+        { "id": "e2", "source": "m1", "target": "out1" }
+      ]
+    }
+  }'
+```
+
+## Streaming execution with SSE (`POST /api/workflows/execute`)
+
+Pass `"stream": true` in the request body (or send `Accept: text/event-stream`) to stream real-time execution progress:
+
+- `execution:start`: Sent when topological waves begin (`executionId`, `executionOrder`).
+- `node:status`: Emitted as each node transitions through `"running"`, `"completed"`, or `"failed"` with partial metrics.
+- `log`: Structured execution log lines (`timestamp`, `nodeId`, `level`, `message`).
+- `execution:complete`: Final `WorkflowExecution` payload including `finalOutput` and aggregated token/USD totals.
+
+Omit `stream` (with `Accept: application/json`) to receive the completed `WorkflowExecution` object in a single JSON response.
+
+## Inspecting persisted runs
+
+- **API**: `GET /api/executions?workflowId=smart-inference-route`
+- **Web Console**: `/app/workspace/{workflowId}/runs/{runId}` renders the timeline, per-node outputs, and comparison winner badges.
+
+<Agent>
+### Agent Execution Contract
+
+- Always validate custom `WorkflowDefinition` objects against `POST /api/workflows/validate` (`valid === true`) before calling `POST /api/workflows/execute`.
+- Prefer non-streaming JSON execution unless rendering live node progress.
+</Agent>

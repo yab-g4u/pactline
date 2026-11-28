@@ -1,0 +1,85 @@
+@import "@farming-labs/theme/ledger/css";
+
+/* Pactline Docs ledger customization — scoped strictly to /docs */
+#nd-docs-layout {
+  --color-fd-primary: #1f5c45;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-ring: #1f5c45;
+  --color-fd-background: #f4f2ec;
+  --color-fd-foreground: #151612;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #151612;
+  --color-fd-secondary: #eeebe2;
+  --color-fd-secondary-foreground: #151612;
+  --color-fd-muted: #e8e4d9;
+  --color-fd-muted-foreground: #5b5a52;
+  --color-fd-accent: #e3ece5;
+  --color-fd-accent-foreground: #151612;
+  --color-fd-border: #d8d4c7;
+  --fd-ledger-header: rgba(244, 242, 236, 0.9);
+  --fd-ledger-soft-border: rgba(21, 22, 18, 0.12);
+  --fd-ledger-code-bg: #151612;
+  --fd-ledger-code-fg: #f4f2ec;
+  --fd-ledger-code-title: #e3ece5;
+  --fd-ledger-code-border: #2c2e26;
+  --fd-ledger-action-bg: #ffffff;
+  --fd-ledger-action-hover: #e3ece5;
+  --fd-ledger-action-color: #151612;
+  --fd-ledger-action-icon: #1f5c45;
+}
+
+:is(html.dark, body.dark, .dark) #nd-docs-layout {
+  --color-fd-primary: #34d399;
+  --color-fd-primary-foreground: #0c1410;
+  --color-fd-ring: #34d399;
+  --color-fd-background: #10120f;
+  --color-fd-foreground: #f0eee6;
+  --color-fd-card: #171a15;
+  --color-fd-card-foreground: #f0eee6;
+  --color-fd-secondary: #1e221b;
+  --color-fd-secondary-foreground: #f0eee6;
+  --color-fd-muted: #1e221b;
+  --color-fd-muted-foreground: #a5a49a;
+  --color-fd-accent: #1d2c24;
+  --color-fd-accent-foreground: #f0eee6;
+  --color-fd-border: #2c3128;
+  --fd-ledger-header: rgba(16, 18, 15, 0.9);
+  --fd-ledger-soft-border: rgba(240, 238, 230, 0.12);
+  --fd-ledger-code-bg: #0c0e0b;
+  --fd-ledger-code-fg: #f0eee6;
+  --fd-ledger-code-title: #9dd3b5;
+  --fd-ledger-code-border: #292e25;
+  --fd-ledger-action-bg: #171a15;
+  --fd-ledger-action-hover: #1d2c24;
+  --fd-ledger-action-color: #f0eee6;
+  --fd-ledger-action-icon: #34d399;
+}
+
+/* Flat sidebar category headings */
+aside#nd-sidebar p.fd-sidebar-category,
+aside#nd-sidebar [data-fd-sidebar-group-title],
+aside#nd-sidebar .text-fd-muted-foreground.font-medium {
+  font-family: var(--mono);
+  font-size: 0.6875rem !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Keep dark code blocks legible regardless of theme toggle */
+figure.shiki :is(pre, code, span),
+.fd-docs-content .shiki :is(pre, code, span) {
+  color: var(--shiki-dark, var(--fd-ledger-code-fg)) !important;
+  background: transparent !important;
+}
+
+.fd-docs-content pre {
+  padding: 1rem 1.125rem;
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.fd-docs-content :not(pre) > code {
+  padding: 0.125rem 0.375rem;
+  font-size: 0.85em;
+}

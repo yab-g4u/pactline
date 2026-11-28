@@ -34,6 +34,12 @@ export interface TokenUsage {
   totalTokens: number;
 }
 
+export interface ProviderProbeHistoryPoint {
+  checkedAt: string;
+  latencyMs: number | null;
+  status: "ok" | "degraded" | "unconfigured" | "error";
+}
+
 export interface ProviderProbe {
   providerId: ProviderId;
   configured: boolean;
@@ -42,11 +48,21 @@ export interface ProviderProbe {
   latencyMs: number | null;
   checkedAt: string | null;
   error: string | null;
+  history?: ProviderProbeHistoryPoint[];
 }
 
 export interface ProviderSnapshot {
   provider: ProviderCatalogEntry;
   probe: ProviderProbe;
+}
+
+export interface ProviderView extends ProviderCatalogEntry {
+  kind?: "local" | "cloud";
+  authEnvKey?: string | null;
+  notes?: string | null;
+  probe: ProviderProbe & {
+    history: ProviderProbeHistoryPoint[];
+  };
 }
 
 export const PROVIDERS: readonly ProviderCatalogEntry[] = [
@@ -200,6 +216,13 @@ export function formatUsd(amount: number): string {
     return `$${amount.toFixed(6)}`;
   }
   return `$${amount.toFixed(2)}`;
+}
+
+export function formatPricePerMillion(usd: number): string {
+  if (usd === 0) {
+    return "Free tier";
+  }
+  return `$${usd.toFixed(2)}`;
 }
 
 export function formatLatency(latencyMs: number | null): string {
