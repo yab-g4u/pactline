@@ -1,34 +1,20 @@
-import { Playground } from "@/components/playground";
-import { getProviderViews } from "@/lib/provider-view";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default async function PlaygroundPage({
+export default async function LegacyPlaygroundRedirectPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const { checkedAt, providers } = await getProviderViews();
-
-  const requestedProvider =
-    typeof params.provider === "string" ? params.provider : null;
-  const requestedModel = typeof params.model === "string" ? params.model : null;
-
-  const provider =
-    providers.find((item) => item.id === requestedProvider) ??
-    providers.find((item) => item.keyless) ??
-    providers[0];
-
-  const model =
-    provider?.models.find((item) => item.id === requestedModel) ?? provider?.models[0];
-
-  return (
-    <Playground
-      providers={providers}
-      checkedAt={checkedAt}
-      initialProviderId={provider?.id ?? "pollinations"}
-      initialModelId={model?.id ?? ""}
-    />
-  );
+  const query = new URLSearchParams();
+  if (typeof params.provider === "string" && params.provider) {
+    query.set("provider", params.provider);
+  }
+  if (typeof params.model === "string" && params.model) {
+    query.set("model", params.model);
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  redirect(`/app/gateway/playground${suffix}`);
 }

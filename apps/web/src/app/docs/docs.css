@@ -1,58 +1,84 @@
 @import "@farming-labs/theme/ledger/css";
 
-/* Pactline Docs ledger customization — scoped strictly to /docs */
-#nd-docs-layout {
-  --color-fd-primary: #1f5c45;
-  --color-fd-primary-foreground: #ffffff;
-  --color-fd-ring: #1f5c45;
-  --color-fd-background: #f4f2ec;
-  --color-fd-foreground: #151612;
-  --color-fd-card: #ffffff;
-  --color-fd-card-foreground: #151612;
-  --color-fd-secondary: #eeebe2;
-  --color-fd-secondary-foreground: #151612;
-  --color-fd-muted: #e8e4d9;
-  --color-fd-muted-foreground: #5b5a52;
-  --color-fd-accent: #e3ece5;
-  --color-fd-accent-foreground: #151612;
-  --color-fd-border: #d8d4c7;
-  --fd-ledger-header: rgba(244, 242, 236, 0.9);
-  --fd-ledger-soft-border: rgba(21, 22, 18, 0.12);
-  --fd-ledger-code-bg: #151612;
-  --fd-ledger-code-fg: #f4f2ec;
-  --fd-ledger-code-title: #e3ece5;
-  --fd-ledger-code-border: #2c2e26;
-  --fd-ledger-action-bg: #ffffff;
-  --fd-ledger-action-hover: #e3ece5;
-  --fd-ledger-action-color: #151612;
-  --fd-ledger-action-icon: #1f5c45;
+/* Pactline Docs obsidian theme — aligned with the landing page */
+body:has(#nd-docs-layout),
+#nd-docs-layout,
+.fd-top-header[data-fd-theme],
+:is(html.dark, body.dark, .dark) body:has(#nd-docs-layout),
+:is(html.dark, body.dark, .dark) #nd-docs-layout,
+:is(html.dark, body.dark, .dark) .fd-top-header[data-fd-theme] {
+  color-scheme: dark;
+  --color-fd-primary: #7480ff;
+  --color-fd-primary-foreground: #000000;
+  --color-fd-ring: #7480ff;
+  --color-fd-background: #000000;
+  --color-fd-foreground: #ffffff;
+  --color-fd-card: #0a0a0c;
+  --color-fd-card-foreground: #ffffff;
+  --color-fd-popover: #0b0b0e;
+  --color-fd-popover-foreground: #ffffff;
+  --color-fd-secondary: #121216;
+  --color-fd-secondary-foreground: #d4d4d4;
+  --color-fd-muted: #121216;
+  --color-fd-muted-foreground: #8d8d8d;
+  --color-fd-accent: #191c34;
+  --color-fd-accent-foreground: #ffffff;
+  --color-fd-border: rgba(255, 255, 255, 0.12);
+  --fd-ledger-header: rgba(0, 0, 0, 0.88);
+  --fd-ledger-soft-border: rgba(255, 255, 255, 0.1);
+  --fd-ledger-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 36px rgba(0, 0, 0, 0.45);
+  --fd-ledger-code-bg: #070709;
+  --fd-ledger-code-fg: #ececf4;
+  --fd-ledger-code-title: #dcdce8;
+  --fd-ledger-code-border: rgba(255, 255, 255, 0.12);
+  --fd-ledger-action-bg: #0c0c10;
+  --fd-ledger-action-hover: #171824;
+  --fd-ledger-action-color: #ffffff;
+  --fd-ledger-action-icon: #7480ff;
 }
 
-:is(html.dark, body.dark, .dark) #nd-docs-layout {
-  --color-fd-primary: #34d399;
-  --color-fd-primary-foreground: #0c1410;
-  --color-fd-ring: #34d399;
-  --color-fd-background: #10120f;
-  --color-fd-foreground: #f0eee6;
-  --color-fd-card: #171a15;
-  --color-fd-card-foreground: #f0eee6;
-  --color-fd-secondary: #1e221b;
-  --color-fd-secondary-foreground: #f0eee6;
-  --color-fd-muted: #1e221b;
-  --color-fd-muted-foreground: #a5a49a;
-  --color-fd-accent: #1d2c24;
-  --color-fd-accent-foreground: #f0eee6;
-  --color-fd-border: #2c3128;
-  --fd-ledger-header: rgba(16, 18, 15, 0.9);
-  --fd-ledger-soft-border: rgba(240, 238, 230, 0.12);
-  --fd-ledger-code-bg: #0c0e0b;
-  --fd-ledger-code-fg: #f0eee6;
-  --fd-ledger-code-title: #9dd3b5;
-  --fd-ledger-code-border: #292e25;
-  --fd-ledger-action-bg: #171a15;
-  --fd-ledger-action-hover: #1d2c24;
-  --fd-ledger-action-color: #f0eee6;
-  --fd-ledger-action-icon: #34d399;
+body:has(#nd-docs-layout) {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+
+.fd-top-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(0, 0, 0, 0.88) !important;
+  backdrop-filter: blur(12px);
+}
+
+.fd-top-header-title {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+}
+
+.fd-top-header-links a[href="/"] {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff !important;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+}
+
+.fd-top-header-links a[href="/"]:hover {
+  border-color: #7480ff;
+  background: rgba(116, 128, 255, 0.14);
+  color: #ffffff !important;
+}
+
+.fd-top-header-links a[href="/app"] {
+  background: #ffffff;
+  color: #000000 !important;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-weight: 600;
+}
+
+.fd-top-header-links a[href="/app"]:hover {
+  background: #dcdce8;
+  color: #000000 !important;
 }
 
 /* Flat sidebar category headings */
@@ -65,7 +91,7 @@ aside#nd-sidebar .text-fd-muted-foreground.font-medium {
   text-transform: uppercase;
 }
 
-/* Keep dark code blocks legible regardless of theme toggle */
+/* Keep dark code blocks legible */
 figure.shiki :is(pre, code, span),
 .fd-docs-content .shiki :is(pre, code, span) {
   color: var(--shiki-dark, var(--fd-ledger-code-fg)) !important;

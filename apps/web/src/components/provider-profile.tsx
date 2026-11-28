@@ -121,7 +121,7 @@ export function ProviderProfile({
             </button>
             <Link
               className="btn btn-primary btn-sm"
-              href={`/app/playground?provider=${provider.id}&model=${encodeURIComponent(
+              href={`/app/gateway/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(
                 provider.models[0]?.id ?? "",
               )}`}
             >
@@ -325,8 +325,14 @@ export function ProviderProfile({
             {provider.notes ? <li>{provider.notes}</li> : null}
           </ul>
           <div className="card-foot">
-            <Link href="/app/playground">Open playground →</Link>
-            <Link href="/app/payments">Settlement settings →</Link>
+            <Link
+              href={`/app/gateway/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(
+                provider.models[0]?.id ?? "",
+              )}`}
+            >
+              Open playground →
+            </Link>
+            <Link href="/app/settlement">USDC settlement →</Link>
           </div>
         </section>
       </div>

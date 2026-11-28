@@ -477,7 +477,7 @@ export function Playground({
                   ? guarantee.reasons.join(". ")
                   : "The measured samples are inside the current policy."}
             </p>
-            <Link className="text-link" href="/app/payments">
+            <Link className="text-link" href="/app/settlement">
               Configure terms →
             </Link>
           </section>

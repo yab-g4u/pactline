@@ -13,8 +13,12 @@ import {
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET() {
-  const user = (await getServerSessionUser()) ?? createDemoSessionUser();
+export async function GET(request: Request) {
+  const sessionUser = await getServerSessionUser();
+  if (!sessionUser && !isSameOriginRequest(request)) {
+    return Response.json({ error: "Cross-origin request rejected" }, { status: 403 });
+  }
+  const user = sessionUser ?? createDemoSessionUser();
   const keys = listApiKeysForUser(user.id);
   const status = getMcpConnectionSummaryForUser(user.id);
   const usage = listUsageForUser(user.id, { limit: 10 });
@@ -35,14 +39,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "Cross-origin request rejected" }, { status: 403 });
   }
 
+  const user = (await getServerSessionUser()) ?? createDemoSessionUser();
+
   let body: { name?: unknown };
   try {
     body = (await request.json()) as { name?: unknown };
   } catch {
     body = {};
   }
-
-  const user = (await getServerSessionUser()) ?? createDemoSessionUser();
   const keyName =
     typeof body.name === "string" && body.name.trim()
       ? body.name.trim()

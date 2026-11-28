@@ -1,0 +1,31 @@
+# Pactline
+
+> Inference routing, parallel workflow execution, live provider probing, and Solana devnet USDC settlement.
+
+## Key Web Routes
+- `/` — Product overview and architecture preview
+- `/how-it-works` — Architecture, parallel execution, and honest failure boundaries
+- `/marketplace` — Public inference provider catalog and live endpoint probe snapshots
+- `/developers` — Gateway HTTP, SSE workflow, and MCP integration reference
+- `/pricing` — Token catalog pricing and Solana USDC settlement structure
+- `/docs` — Full documentation
+- `/login` — Sign in to access the authenticated workspace
+- `/app` — Authenticated Pactline control plane
+
+## API Endpoints
+- `GET /api/health` — Service health status
+- `GET /api/providers` — Catalog providers and live health/latency probe snapshots
+- `POST /api/inference` — Execute authenticated inference against a provider/model
+- `GET /api/workflows` — List saved visual workflows
+- `POST /api/workflows/validate` — Validate a DAG workflow graph
+- `POST /api/workflows/execute` — Execute a workflow graph (JSON or `text/event-stream`)
+- `GET /api/payments/config` — Solana devnet cluster, USDC mint, and treasury wallet status
+- `POST /api/payments/verify` — Verify an on-chain Solana devnet USDC settlement signature
+- `GET /api/payments` — List verified Solana devnet settlement receipts
+- `POST /api/mcp` — Model Context Protocol endpoint (Bearer API key authenticated)
+
+## MCP Tools
+- `search_providers` — Filter providers and models by provider ID or capability
+- `compare_models` — Compare catalog token rates and measured execution statistics
+- `run_inference` — Run inference through the Pactline gateway
+- `get_usage` — Inspect recorded request usage and spend for the authenticated key owner

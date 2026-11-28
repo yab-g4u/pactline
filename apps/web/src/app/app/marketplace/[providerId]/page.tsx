@@ -1,18 +1,12 @@
-import { notFound } from "next/navigation";
-import { ProviderProfile } from "@/components/provider-profile";
-import { getProviderView } from "@/lib/provider-view";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProviderDetailPage({
+export default async function LegacyProviderDetailRedirectPage({
   params,
 }: {
   params: Promise<{ providerId: string }>;
 }) {
   const { providerId } = await params;
-  const provider = await getProviderView(providerId);
-  if (!provider) {
-    notFound();
-  }
-  return <ProviderProfile provider={provider} checkedAt={new Date().toISOString()} />;
+  redirect(`/app/marketplace/providers/${encodeURIComponent(providerId)}`);
 }

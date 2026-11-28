@@ -10,16 +10,22 @@ import {
   BarChart3,
   BookOpen,
   ChevronRight,
+  Coins,
   Compass,
-  CreditCard,
+  GitCompare,
+  History,
+  KeyRound,
   LayoutDashboard,
+  LogIn,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  Server,
+  PlusSquare,
+  Plug,
   Settings,
+  Terminal,
   Workflow,
   X,
 } from "lucide-react";
@@ -30,32 +36,138 @@ interface NavItem {
   href: string;
   label: string;
   icon: ReactNode;
-  exact?: boolean;
+  isActive?: (pathname: string) => boolean;
 }
 
-const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
+const NAV_GROUPS: Array<{ title: string | null; items: NavItem[] }> = [
   {
-    title: "Platform",
+    title: null,
     items: [
-      { href: "/app", label: "Overview", icon: <LayoutDashboard size={16} />, exact: true },
-      { href: "/app/workspace", label: "Workspace", icon: <Workflow size={16} /> },
-      { href: "/app/marketplace", label: "Marketplace", icon: <Compass size={16} /> },
-      { href: "/app/gateway", label: "Gateway", icon: <Server size={16} /> },
-      { href: "/app/intelligence", label: "Intelligence", icon: <BarChart3 size={16} /> },
+      {
+        href: "/app",
+        label: "Overview",
+        icon: <LayoutDashboard size={16} />,
+        isActive: (pathname) => pathname === "/app",
+      },
     ],
   },
   {
-    title: "Financials",
+    title: "Discover",
     items: [
-      { href: "/app/settlement", label: "Settlement", icon: <CreditCard size={16} /> },
-      { href: "/app/activity", label: "Activity", icon: <Activity size={16} /> },
+      {
+        href: "/app/marketplace",
+        label: "Provider Marketplace",
+        icon: <Compass size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/marketplace" ||
+          pathname.startsWith("/app/marketplace/providers/") ||
+          pathname.startsWith("/app/marketplace/models/"),
+      },
+      {
+        href: "/app/marketplace/compare",
+        label: "Model Comparison",
+        icon: <GitCompare size={16} />,
+        isActive: (pathname) => pathname === "/app/marketplace/compare",
+      },
     ],
   },
   {
-    title: "Developer",
+    title: "Build",
     items: [
-      { href: "/app/settings", label: "Settings", icon: <Settings size={16} /> },
-      { href: "/docs", label: "Docs", icon: <BookOpen size={16} /> },
+      {
+        href: "/app/workspace",
+        label: "Workflows",
+        icon: <Workflow size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/workspace" ||
+          (pathname.startsWith("/app/workspace/") &&
+            !pathname.startsWith("/app/workspace/new")),
+      },
+      {
+        href: "/app/workspace/new",
+        label: "New Workflow",
+        icon: <PlusSquare size={16} />,
+        isActive: (pathname) => pathname === "/app/workspace/new",
+      },
+      {
+        href: "/app/gateway/playground",
+        label: "Inference Playground",
+        icon: <Terminal size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/gateway/playground" ||
+          pathname === "/app/gateway" ||
+          pathname.startsWith("/app/gateway/"),
+      },
+    ],
+  },
+  {
+    title: "Solana",
+    items: [
+      {
+        href: "/app/settlement",
+        label: "USDC Settlement",
+        icon: <Coins size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/settlement" ||
+          pathname.startsWith("/app/settlement/payments/"),
+      },
+      {
+        href: "/app/settlement/history",
+        label: "Payment History",
+        icon: <History size={16} />,
+        isActive: (pathname) => pathname === "/app/settlement/history",
+      },
+    ],
+  },
+  {
+    title: "Monitor",
+    items: [
+      {
+        href: "/app/intelligence",
+        label: "Usage & Analytics",
+        icon: <BarChart3 size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/intelligence" || pathname.startsWith("/app/intelligence/"),
+      },
+      {
+        href: "/app/activity",
+        label: "Request History",
+        icon: <Activity size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/activity" || pathname.startsWith("/app/activity/"),
+      },
+    ],
+  },
+  {
+    title: "Developers",
+    items: [
+      {
+        href: "/app/settings/api-keys",
+        label: "API Keys",
+        icon: <KeyRound size={16} />,
+        isActive: (pathname) => pathname === "/app/settings/api-keys",
+      },
+      {
+        href: "/app/settings/mcp",
+        label: "MCP Integration",
+        icon: <Plug size={16} />,
+        isActive: (pathname) => pathname === "/app/settings/mcp",
+      },
+      {
+        href: "/docs",
+        label: "Documentation",
+        icon: <BookOpen size={16} />,
+        isActive: (pathname) => pathname === "/docs" || pathname.startsWith("/docs/"),
+      },
+      {
+        href: "/app/settings",
+        label: "Settings",
+        icon: <Settings size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/settings" ||
+          pathname === "/app/settings/account" ||
+          pathname === "/app/settings/wallet",
+      },
     ],
   },
 ];
@@ -76,24 +188,25 @@ function buildBreadcrumbs(pathname: string): Array<{ label: string; href: string
       continue;
     }
     const labelMap: Record<string, string> = {
-      workspace: "Workspace",
+      workspace: "Workflows",
       new: "New Workflow",
       runs: "Run",
-      marketplace: "Marketplace",
+      marketplace: "Provider Marketplace",
       providers: "Providers",
       models: "Models",
-      compare: "Compare",
+      compare: "Model Comparison",
       gateway: "Gateway",
-      playground: "Playground",
+      playground: "Inference Playground",
       requests: "Requests",
-      intelligence: "Intelligence",
-      settlement: "Settlement",
+      intelligence: "Usage & Analytics",
+      settlement: "USDC Settlement",
+      history: "Payment History",
       payments: "Payment",
-      activity: "Activity",
+      activity: "Request History",
       settings: "Settings",
       wallet: "Wallet",
       "api-keys": "API Keys",
-      mcp: "MCP",
+      mcp: "MCP Integration",
       account: "Account",
     };
     crumbs.push({
@@ -106,9 +219,11 @@ function buildBreadcrumbs(pathname: string): Array<{ label: string; href: string
 
 export function AppShell({
   user,
+  isAuthenticated = true,
   children,
 }: {
   user: PactlineUser;
+  isAuthenticated?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -192,13 +307,13 @@ export function AppShell({
           </div>
 
           <nav className="pa-nav-groups" aria-label="Control plane sections">
-            {NAV_GROUPS.map((group) => (
-              <div key={group.title}>
-                <div className="pa-nav-group-label">{group.title}</div>
+            {NAV_GROUPS.map((group, groupIdx) => (
+              <div key={group.title ?? `group-${groupIdx}`}>
+                {group.title ? <div className="pa-nav-group-label">{group.title}</div> : null}
                 <div className="pa-nav-list">
                   {group.items.map((item) => {
-                    const active = item.exact
-                      ? pathname === item.href
+                    const active = item.isActive
+                      ? item.isActive(pathname)
                       : pathname === item.href || pathname.startsWith(`${item.href}/`);
                     return (
                       <Link
@@ -223,21 +338,37 @@ export function AppShell({
           <div className="pa-user-pill">
             <span className="pa-user-avatar">{initials}</span>
             <div className="pa-user-meta">
-              <span className="pa-user-name">{user.name}</span>
-              <span className="pa-user-email">{user.email}</span>
+              <span className="pa-user-name">
+                {isAuthenticated ? user.name : "Demo Workspace"}
+              </span>
+              <span className="pa-user-email">
+                {isAuthenticated ? user.email : "No-auth workspace"}
+              </span>
             </div>
           </div>
 
-          <button
-            type="button"
-            className="pa-nav-item"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            title="Sign out"
-          >
-            <LogOut size={15} />
-            <span className="pa-nav-label">{signingOut ? "Signing out…" : "Sign out"}</span>
-          </button>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              className="pa-nav-item"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              title="Sign out"
+            >
+              <LogOut size={15} />
+              <span className="pa-nav-label">{signingOut ? "Signing out…" : "Sign out"}</span>
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="pa-nav-item"
+              onClick={() => setMobileOpen(false)}
+              title="Sign in"
+            >
+              <LogIn size={15} />
+              <span className="pa-nav-label">Sign in</span>
+            </Link>
+          )}
         </div>
       </aside>
 

@@ -191,7 +191,7 @@ export function MarketplaceExplorer({
                   <div className="provider-cell">
                     <Link
                       className="provider-name"
-                      href={`/app/marketplace/${provider.id}`}
+                      href={`/app/marketplace/providers/${encodeURIComponent(provider.id)}`}
                     >
                       {provider.name}
                     </Link>
@@ -250,13 +250,13 @@ export function MarketplaceExplorer({
                   <div className="row-actions">
                     <Link
                       className="btn btn-ghost btn-xs"
-                      href={`/app/marketplace/${provider.id}`}
+                      href={`/app/marketplace/providers/${encodeURIComponent(provider.id)}`}
                     >
                       Profile
                     </Link>
                     <Link
                       className="btn btn-primary btn-xs"
-                      href={`/app/playground?provider=${provider.id}&model=${encodeURIComponent(
+                      href={`/app/gateway/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(
                         provider.models[0]?.id ?? "",
                       )}`}
                     >

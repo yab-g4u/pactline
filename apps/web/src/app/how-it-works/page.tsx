@@ -13,10 +13,13 @@ export default function HowItWorksPage() {
             Solana USDC settlement into distinct verifiable stages.
           </p>
           <div className="hero-actions">
-            <Link className="button primary" href="/app/workspace/smart-inference-route">
-              Open Smart Inference Route →
+            <Link className="button primary" href="/app" prefetch={false}>
+              Launch App →
             </Link>
-            <Link className="button ghost" href="/docs/workflows">
+            <Link className="button ghost" href="/app/workspace/smart-inference-route" prefetch={false}>
+              Open Smart Inference Route
+            </Link>
+            <Link className="button ghost" href="/docs/visual-workflows/workflow-overview">
               Read workflow docs
             </Link>
           </div>

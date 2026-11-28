@@ -119,7 +119,7 @@ export function ActivityLog() {
         <EmptyState
           title="No activity recorded yet"
           action={
-            <Link className="btn btn-primary btn-sm" href="/app/playground">
+            <Link className="btn btn-primary btn-sm" href="/app/gateway/playground">
               Run an inference request
             </Link>
           }

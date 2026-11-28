@@ -1,10 +1,12 @@
 import { Connection, type ParsedTransactionWithMeta } from "@solana/web3.js";
+import { getServerSessionUser, isSameOriginRequest } from "@/lib/auth";
 import {
   DEFAULT_RPC_URL,
   DEFAULT_SETTLEMENT_FEE_USDC,
   DEVNET_USDC_MINT,
   usdcToBaseUnits,
 } from "@/lib/catalog";
+import { getPaymentReceipt, savePaymentReceipt } from "@/lib/payments/store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -14,13 +16,6 @@ interface VerifyBody {
   payer?: unknown;
 }
 
-interface Receipt {
-  amountBaseUnits: string;
-  slot: number;
-  blockTime: number | null;
-}
-
-const verifiedSignatures = new Map<string, Receipt>();
 const SIGNATURE_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
 
 function balanceFor(
@@ -34,6 +29,13 @@ function balanceFor(
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return Response.json(
+      { verified: false, error: "Cross-origin request rejected" },
+      { status: 403 },
+    );
+  }
+
   let body: VerifyBody;
   try {
     body = (await request.json()) as VerifyBody;
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
     return Response.json({ verified: false, error: "Request body must be JSON" }, { status: 400 });
   }
 
-  if (typeof body.signature !== "string" || !SIGNATURE_PATTERN.test(body.signature)) {
+  if (typeof body.signature !== "string" || !SIGNATURE_PATTERN.test(body.signature.trim())) {
     return Response.json(
       { verified: false, error: "A base58 transaction signature is required" },
       { status: 400 },
@@ -56,6 +58,7 @@ export async function POST(request: Request) {
     );
   }
 
+  const user = await getServerSessionUser();
   const mint = process.env.PACTLINE_USDC_MINT?.trim() || DEVNET_USDC_MINT;
   const rpcUrl = process.env.PACTLINE_RPC_URL?.trim() || DEFAULT_RPC_URL;
   const feeUsdc = Number(process.env.PACTLINE_SETTLEMENT_FEE_USDC ?? DEFAULT_SETTLEMENT_FEE_USDC);
@@ -63,17 +66,20 @@ export async function POST(request: Request) {
     Number.isFinite(feeUsdc) && feeUsdc >= 0 ? feeUsdc : DEFAULT_SETTLEMENT_FEE_USDC,
   );
 
-  const signature = body.signature;
-  const previous = verifiedSignatures.get(signature);
+  const signature = body.signature.trim();
+  const previous = getPaymentReceipt(signature);
   if (previous) {
     return Response.json({
       verified: true,
       duplicate: true,
       signature,
       amountBaseUnits: previous.amountBaseUnits,
+      amountUsdc: previous.amountUsdc,
       slot: previous.slot,
       blockTime: previous.blockTime,
-      explorerUrl: `https://explorer.solana.com/tx/${signature}?cluster=devnet`,
+      payer: previous.payer,
+      verifiedAt: previous.verifiedAt,
+      explorerUrl: previous.explorerUrl,
     });
   }
 
@@ -137,22 +143,36 @@ export async function POST(request: Request) {
     );
   }
 
-  const receipt: Receipt = {
+  const feePayerKey = transaction.transaction.message.accountKeys[0]?.pubkey?.toBase58?.() ?? null;
+  const payer =
+    typeof body.payer === "string" && body.payer.trim() ? body.payer.trim() : feePayerKey;
+  const explorerUrl = `https://explorer.solana.com/tx/${signature}?cluster=devnet`;
+
+  const saved = savePaymentReceipt({
+    signature,
+    payer,
+    treasury,
+    mint,
     amountBaseUnits: received.toString(),
+    amountUsdc: Number(received) / 1_000_000,
     slot: transaction.slot,
     blockTime: transaction.blockTime ?? null,
-  };
-  verifiedSignatures.set(signature, receipt);
+    verifiedAt: new Date().toISOString(),
+    explorerUrl,
+    userId: user?.id ?? null,
+  });
 
   return Response.json({
     verified: true,
     duplicate: false,
     signature,
-    amountBaseUnits: receipt.amountBaseUnits,
+    amountBaseUnits: saved.amountBaseUnits,
+    amountUsdc: saved.amountUsdc,
     expectedBaseUnits: expectedBaseUnits.toString(),
-    slot: receipt.slot,
-    blockTime: receipt.blockTime,
-    payer: typeof body.payer === "string" ? body.payer : null,
-    explorerUrl: `https://explorer.solana.com/tx/${signature}?cluster=devnet`,
+    slot: saved.slot,
+    blockTime: saved.blockTime,
+    payer: saved.payer,
+    verifiedAt: saved.verifiedAt,
+    explorerUrl: saved.explorerUrl,
   });
 }

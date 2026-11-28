@@ -7,26 +7,26 @@ export default defineDocs({
   theme: ledger({
     ui: {
       colors: {
-        primary: "#1f5c45",
-        primaryForeground: "#ffffff",
-        ring: "#1f5c45",
-        background: "#f4f2ec",
-        foreground: "#151612",
-        card: "#ffffff",
-        cardForeground: "#151612",
-        secondary: "#eeebe2",
-        secondaryForeground: "#151612",
-        muted: "#e8e4d9",
-        mutedForeground: "#5b5a52",
-        accent: "#e3ece5",
-        accentForeground: "#151612",
-        border: "#d8d4c7",
+        primary: "#7480ff",
+        primaryForeground: "#000000",
+        ring: "#7480ff",
+        background: "#000000",
+        foreground: "#ffffff",
+        card: "#0a0a0c",
+        cardForeground: "#ffffff",
+        secondary: "#121216",
+        secondaryForeground: "#d4d4d4",
+        muted: "#121216",
+        mutedForeground: "#8d8d8d",
+        accent: "#191c34",
+        accentForeground: "#ffffff",
+        border: "rgba(255, 255, 255, 0.12)",
       },
       typography: {
         font: {
           style: {
-            sans: "'IBM Plex Sans', 'Inter Tight', -apple-system, BlinkMacSystemFont, sans-serif",
-            mono: "'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace",
+            sans: "'Geist', 'Inter Tight', -apple-system, BlinkMacSystemFont, sans-serif",
+            mono: "'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
           },
         },
       },
@@ -42,6 +42,7 @@ export default defineDocs({
         header: {
           height: 60,
           sticky: true,
+          placement: "top",
         },
         skipLink: true,
       },
@@ -56,14 +57,19 @@ export default defineDocs({
       },
     },
   }),
+  themeToggle: {
+    enabled: false,
+    default: "dark",
+  },
   nav: {
     title: "Pactline Docs",
     url: "/docs/start-here/introduction",
     links: [
+      { label: "← Back to Home", href: "/" },
+      { label: "Marketplace", href: "/marketplace" },
       { label: "Workspace", href: "/app/workspace" },
       { label: "Settlement", href: "/app/settlement" },
-      { label: "Gateway", href: "/app/gateway/playground" },
-      { label: "OpenAPI", href: "/openapi.json" },
+      { label: "Launch App", href: "/app" },
     ],
   },
   sidebar: {

@@ -76,7 +76,11 @@ export default function ModelComparePage() {
                   </span>
                 </td>
                 <td>
-                  <Link href="/app/gateway/playground" className="mono small" style={{ color: "var(--accent)" }}>
+                  <Link
+                    href={`/app/gateway/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(model.id)}`}
+                    className="mono small"
+                    style={{ color: "var(--accent)" }}
+                  >
                     Test →
                   </Link>
                 </td>

@@ -2833,7 +2833,7 @@ export function WorkspaceShell({
     <div className={`pw2-root ${noInsp ? "noinsp" : ""}`}>
       {/* HEADER */}
       <header className="pw2-header">
-        <Link href="/app/workspace" className="brand" title="Back to Workflows">
+        <Link href="/app" className="brand" title="Back to Pactline Overview">
           <svg
             width="22"
             height="22"
@@ -2849,6 +2849,17 @@ export function WorkspaceShell({
           </svg>
           Pactline
         </Link>
+        <div className="pw2-nav-links" aria-label="Workspace navigation">
+          <Link href="/app" className="pw2-nav-link">
+            Overview
+          </Link>
+          <Link href="/app/workspace" className="pw2-nav-link">
+            Workflows
+          </Link>
+          <Link href="/app/settlement" className="pw2-nav-link">
+            Settlement
+          </Link>
+        </div>
         <span className="sep">/</span>
         <input
           className="pw2-wfn"

@@ -14,10 +14,13 @@ export default function DevelopersPage() {
             Server-Sent Events, and MCP-compatible tool schemas.
           </p>
           <div className="hero-actions">
-            <Link className="button primary" href="/app/workspace/smart-inference-route">
-              Launch Visual Workspace →
+            <Link className="button primary" href="/app" prefetch={false}>
+              Launch App →
             </Link>
-            <Link className="button ghost" href="/docs/gateway">
+            <Link className="button ghost" href="/app/settings/api-keys" prefetch={false}>
+              Manage API Keys
+            </Link>
+            <Link className="button ghost" href="/docs/inference/inference-gateway">
               API & MCP Reference
             </Link>
           </div>

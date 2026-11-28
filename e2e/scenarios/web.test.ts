@@ -10,14 +10,31 @@ function requireBaseUrl(): string {
   return baseUrl;
 }
 
-test("Pactline marketplace renders", { skip: !baseUrl }, async () => {
+test("Pactline landing page renders navigation, builder graph, and footer", { skip: !baseUrl }, async () => {
   const response = await fetch(requireBaseUrl());
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /Pactline/);
-  assert.match(html, /The trust and settlement layer/);
-  assert.match(html, /Providers, with evidence attached/);
-  assert.match(html, /Real inference/);
+  assert.match(html, /Compare providers by measured speed and price/);
+  assert.match(html, /Pipelines, run in parallel/);
+  assert.match(html, /Launch App/);
+  assert.match(html, /The inference marketplace for people and agents/);
+});
+
+test("Public marketplace, product, developers, docs, and split auth pages render", { skip: !baseUrl }, async () => {
+  for (const route of ["/marketplace", "/how-it-works", "/developers", "/login", "/signup"]) {
+    const response = await fetch(`${requireBaseUrl()}${route}`);
+    assert.equal(response.status, 200, `Expected 200 for ${route}`);
+  }
+  const docsResponse = await fetch(`${requireBaseUrl()}/docs`, { redirect: "follow" });
+  assert.equal(docsResponse.status, 200);
+});
+
+test("Launch App opens Demo Workspace directly without requiring authentication", { skip: !baseUrl }, async () => {
+  const response = await fetch(`${requireBaseUrl()}/app`, { redirect: "manual" });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /Demo Workspace/);
 });
 
 test("health API reports Devnet and inference providers", { skip: !baseUrl }, async () => {

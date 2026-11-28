@@ -130,6 +130,29 @@
   color: var(--ac);
 }
 
+.pw2-root .pw2-nav-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pw2-root .pw2-nav-link {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mu);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pw2-root .pw2-nav-link:hover {
+  background: #f0f1f5;
+  color: var(--tx);
+}
+
 .pw2-root .sep {
   color: var(--bd2);
 }

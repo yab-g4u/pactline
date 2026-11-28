@@ -341,7 +341,7 @@ export function isSameOriginRequest(request: Request): boolean {
   }
 }
 
-export function sanitizeRedirectPath(nextPath: string | null | undefined, fallback = "/app/workspace"): string {
+export function sanitizeRedirectPath(nextPath: string | null | undefined, fallback = "/app"): string {
   if (!nextPath) return fallback;
   const trimmed = nextPath.trim();
   if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
@@ -404,7 +404,7 @@ export function verifyWalletSignature(
   }
 }
 
-export async function setSessionCookie(session: Session): Promise<void> {
+export async function setSessionCookie(session: Session, request?: Request): Promise<string> {
   const user: PactlineUser =
     session.mode === "wallet" && session.address
       ? {
@@ -423,6 +423,9 @@ export async function setSessionCookie(session: Session): Promise<void> {
         };
 
   const token = signSessionToken(user);
+  if (request) {
+    return buildSessionCookieHeader(request, token);
+  }
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     path: "/",
@@ -430,4 +433,5 @@ export async function setSessionCookie(session: Session): Promise<void> {
     sameSite: "lax",
     maxAge: SESSION_TTL_SECONDS,
   });
+  return `${SESSION_COOKIE_NAME}=${token}; Path=/; Max-Age=${SESSION_TTL_SECONDS}; HttpOnly; SameSite=Lax`;
 }

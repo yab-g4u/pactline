@@ -35,7 +35,7 @@ const jsonLd = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <RootProvider>
+    <RootProvider theme={{ defaultTheme: "dark", forcedTheme: "dark", enableSystem: false }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

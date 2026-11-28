@@ -425,7 +425,7 @@ export function PaymentsPanel({ providers }: { providers: ProviderView[] }) {
                   ? "Record guarantee waiver"
                   : `Pay ${feeUsdc.toFixed(2)} USDC`}
             </button>
-            <Link className="btn btn-ghost" href="/app/playground">
+            <Link className="btn btn-ghost" href="/app/gateway/playground">
               Run a request first
             </Link>
           </div>

@@ -38,6 +38,12 @@ export default async function ModelDetailPage({
           <Link href="/app/marketplace" className="pa-btn">
             ← Marketplace
           </Link>
+          <Link
+            href={`/app/gateway/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(model.id)}`}
+            className="pa-btn"
+          >
+            Test in Playground →
+          </Link>
           <Link href="/app/workspace/smart-inference-route" className="pa-btn primary">
             Use in Visual Workspace →
           </Link>

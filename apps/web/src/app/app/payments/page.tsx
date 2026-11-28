@@ -1,9 +1,7 @@
-import { PaymentsPanel } from "@/components/payments-panel";
-import { getProviderViews } from "@/lib/provider-view";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default async function PaymentsPage() {
-  const { providers } = await getProviderViews();
-  return <PaymentsPanel providers={providers} />;
+export default function LegacyPaymentsRedirectPage() {
+  redirect("/app/settlement");
 }

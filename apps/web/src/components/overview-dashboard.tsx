@@ -89,7 +89,7 @@ export function OverviewDashboard({
             <Link className="btn btn-ghost btn-sm" href="/app/activity">
               View activity
             </Link>
-            <Link className="btn btn-primary btn-sm" href="/app/playground">
+            <Link className="btn btn-primary btn-sm" href="/app/gateway/playground">
               Open playground
             </Link>
           </>
@@ -138,7 +138,7 @@ export function OverviewDashboard({
             <EmptyState
               title="No activity in this workspace yet"
               action={
-                <Link className="btn btn-primary btn-sm" href="/app/playground">
+                <Link className="btn btn-primary btn-sm" href="/app/gateway/playground">
                   Run your first request
                 </Link>
               }
@@ -198,7 +198,7 @@ export function OverviewDashboard({
               <Link
                 className="availability-row"
                 key={provider.id}
-                href={`/app/marketplace/${provider.id}`}
+                href={`/app/marketplace/providers/${encodeURIComponent(provider.id)}`}
               >
                 <div>
                   <strong>{provider.name}</strong>
@@ -230,12 +230,12 @@ export function OverviewDashboard({
           <strong>Compare providers and models</strong>
           <span>Search the catalog, inspect live evidence, and open provider profiles.</span>
         </Link>
-        <Link className="quick-card" href="/app/playground">
+        <Link className="quick-card" href="/app/gateway/playground">
           <span className="micro">Test</span>
           <strong>Run a real inference request</strong>
           <span>Send a prompt through one gateway and inspect the measured response.</span>
         </Link>
-        <Link className="quick-card" href="/app/payments">
+        <Link className="quick-card" href="/app/settlement">
           <span className="micro">Manage</span>
           <strong>Review settlement and guarantees</strong>
           <span>Connect a wallet, settle in USDC, and configure the guarantee policy.</span>

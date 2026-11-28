@@ -152,7 +152,10 @@ export function MarketplaceClient({
               >
                 Provider Details →
               </Link>
-              <Link href="/app/gateway/playground" className="pa-btn">
+              <Link
+                href={`/app/gateway/playground?provider=${encodeURIComponent(provider.id)}&model=${encodeURIComponent(provider.models[0]?.id ?? "")}`}
+                className="pa-btn"
+              >
                 Playground
               </Link>
             </div>

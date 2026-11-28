@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { createDemoSessionUser, getServerSessionUser } from "@/lib/auth";
+import { createDemoSessionUser, getServerSessionUser, isSameOriginRequest } from "@/lib/auth";
 import { getProvider } from "@/lib/catalog";
 import { executeInference } from "@/lib/inference-service";
 import { recordUsageEntry } from "@/lib/mcp/store";
@@ -18,6 +18,9 @@ interface InferenceBody {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return Response.json({ error: "Cross-origin request rejected" }, { status: 403 });
+  }
   let body: InferenceBody;
   try {
     body = (await request.json()) as InferenceBody;

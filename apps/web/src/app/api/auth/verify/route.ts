@@ -1,4 +1,9 @@
-import { consumeNonce, setSessionCookie, verifyWalletSignature } from "@/lib/auth";
+import {
+  consumeNonce,
+  isSameOriginRequest,
+  setSessionCookie,
+  verifyWalletSignature,
+} from "@/lib/auth";
 import type { Session } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +16,9 @@ interface VerifyBody {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return Response.json({ error: "Cross-origin request rejected" }, { status: 403 });
+  }
   let body: VerifyBody;
   try {
     body = (await request.json()) as VerifyBody;
@@ -48,6 +56,11 @@ export async function POST(request: Request) {
     mode: "wallet",
     iat: Date.now(),
   };
-  await setSessionCookie(session);
-  return Response.json(session);
+  const cookieHeader = await setSessionCookie(session, request);
+  return Response.json(session, {
+    headers: {
+      "set-cookie": cookieHeader,
+      "cache-control": "no-store",
+    },
+  });
 }

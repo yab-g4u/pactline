@@ -9,7 +9,12 @@ export default async function AuthenticatedAppLayout({
 }: {
   children: ReactNode;
 }) {
-  const user = (await getServerSessionUser()) ?? createDemoSessionUser();
+  const sessionUser = await getServerSessionUser();
+  const user = sessionUser ?? createDemoSessionUser();
 
-  return <AppShell user={user}>{children}</AppShell>;
+  return (
+    <AppShell user={user} isAuthenticated={Boolean(sessionUser)}>
+      {children}
+    </AppShell>
+  );
 }

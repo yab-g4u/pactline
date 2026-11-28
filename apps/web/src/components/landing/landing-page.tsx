@@ -217,7 +217,11 @@ function parseCssColor(rootEl: HTMLElement | null, name: string): [number, numbe
       parseInt(m3[1][2] + m3[1][2], 16),
     ];
   }
-  return [116, 128, 255];
+  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(v);
+  if (rgb) {
+    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  }
+  return name === "--ac2" ? [220, 220, 232] : [116, 128, 255];
 }
 
 function renderCodeLine(line: string) {
@@ -266,6 +270,7 @@ export function LandingPage() {
 
   const [theme, setTheme] = useState<ThemeMode | null>(null);
   const [sysLight, setSysLight] = useState(false);
+  const [mobMenuOpen, setMobMenuOpen] = useState(false);
   const [curPm, setCurPm] = useState<PmKey>("pnpm");
   const [toastMsg, setToastMsg] = useState("Copied");
   const [toastOn, setToastOn] = useState(false);
@@ -495,63 +500,67 @@ export function LandingPage() {
 
   // Footer wordmark dithered canvas (#wm)
   const drawWordmark = useCallback(() => {
-    const cv = wmCanvasRef.current;
-    if (!cv) return;
-    const COLS = 212;
-    const ROWS = 36;
-    const off = document.createElement("canvas");
-    off.width = COLS;
-    off.height = ROWS;
-    const o = off.getContext("2d", { willReadFrequently: true });
-    if (!o) return;
-    o.clearRect(0, 0, COLS, ROWS);
-    const fs = ROWS / 0.72;
-    o.font = `600 ${fs}px Geist, Inter, "Helvetica Neue", Arial, sans-serif`;
-    o.textBaseline = "alphabetic";
-    o.fillStyle = "#000";
-    const txt = "PACTLINE";
-    const w0 = o.measureText(txt).width;
     try {
-      (o as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "0px";
-    } catch {
-      // ignore
-    }
-    const ls = (COLS - w0) / (txt.length - 1);
-    try {
-      (o as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ls}px`;
-      o.fillText(txt, 0, ROWS - 1);
-    } catch {
-      let x = 0;
-      for (let i = 0; i < txt.length; i++) {
-        o.fillText(txt[i], x, ROWS - 1);
-        x += o.measureText(txt[i]).width + ls;
+      const cv = wmCanvasRef.current;
+      if (!cv) return;
+      const COLS = 212;
+      const ROWS = 36;
+      const off = document.createElement("canvas");
+      off.width = COLS;
+      off.height = ROWS;
+      const o = off.getContext("2d", { willReadFrequently: true });
+      if (!o) return;
+      o.clearRect(0, 0, COLS, ROWS);
+
+      const txt = "PACTLINE";
+      let fs = ROWS / 0.72;
+      let widths: number[] = [];
+      let totalW = 0;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        o.font = `600 ${fs}px "Geist", "Inter", "Helvetica Neue", Arial, sans-serif`;
+        widths = Array.from(txt).map((ch) => o.measureText(ch).width);
+        totalW = widths.reduce((sum, w) => sum + w, 0);
+        if (totalW <= COLS - 10) break;
+        fs *= 0.93;
       }
-    }
-    const src = o.getImageData(0, 0, COLS, ROWS).data;
-    cv.width = COLS;
-    cv.height = ROWS;
-    const c = cv.getContext("2d");
-    if (!c) return;
-    const img = c.createImageData(COLS, ROWS);
-    const d = img.data;
-    const c1 = parseCssColor(rootRef.current, "--ac");
-    const c2 = parseCssColor(rootRef.current, "--ac2");
-    for (let y = 0; y < ROWS; y++) {
-      const t = y / (ROWS - 1);
-      const dens = t < 0.12 ? 1 : t < 0.58 ? 0.75 : 0.5;
-      for (let x = 0; x < COLS; x++) {
-        const i = (y * COLS + x) * 4;
-        if (src[i + 3] < 110) continue;
-        const th = [0, 0.5, 0.75, 0.25][(y & 1) * 2 + (x & 1)];
-        if (th < dens || dens >= 1) {
-          d[i] = c1[0] + (c2[0] - c1[0]) * t;
-          d[i + 1] = c1[1] + (c2[1] - c1[1]) * t;
-          d[i + 2] = c1[2] + (c2[2] - c1[2]) * t;
-          d[i + 3] = 255;
+
+      o.textBaseline = "alphabetic";
+      o.fillStyle = "#000";
+      const ls = (COLS - totalW) / (txt.length - 1);
+      let xCursor = 0;
+      for (let i = 0; i < txt.length; i++) {
+        o.fillText(txt[i], xCursor, ROWS - 1);
+        xCursor += (widths[i] ?? 0) + ls;
+      }
+
+      const src = o.getImageData(0, 0, COLS, ROWS).data;
+      cv.width = COLS;
+      cv.height = ROWS;
+      const c = cv.getContext("2d");
+      if (!c) return;
+      const img = c.createImageData(COLS, ROWS);
+      const d = img.data;
+      const c1 = parseCssColor(rootRef.current, "--ac");
+      const c2 = parseCssColor(rootRef.current, "--ac2");
+      for (let y = 0; y < ROWS; y++) {
+        const t = y / (ROWS - 1);
+        const dens = t < 0.12 ? 1 : t < 0.58 ? 0.75 : 0.5;
+        for (let x = 0; x < COLS; x++) {
+          const i = (y * COLS + x) * 4;
+          if (src[i + 3] < 90) continue;
+          const th = [0, 0.5, 0.75, 0.25][(y & 1) * 2 + (x & 1)];
+          if (th < dens || dens >= 1) {
+            d[i] = c1[0] + (c2[0] - c1[0]) * t;
+            d[i + 1] = c1[1] + (c2[1] - c1[1]) * t;
+            d[i + 2] = c1[2] + (c2[2] - c1[2]) * t;
+            d[i + 3] = 255;
+          }
         }
       }
+      c.putImageData(img, 0, 0);
+    } catch {
+      // Keep canvas clean if font or 2d context is temporarily unavailable
     }
-    c.putImageData(img, 0, 0);
   }, []);
 
   useEffect(() => {
@@ -561,12 +570,27 @@ export function LandingPage() {
     };
     paint();
     const raf = requestAnimationFrame(paint);
+    const t1 = setTimeout(paint, 120);
+    const t2 = setTimeout(paint, 500);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(paint);
+    }
+    let io: IntersectionObserver | null = null;
+    if (wmCanvasRef.current && typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries[0]?.isIntersecting) paint();
+        },
+        { threshold: 0.05 },
+      );
+      io.observe(wmCanvasRef.current);
     }
     return () => {
       active = false;
       cancelAnimationFrame(raf);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      io?.disconnect();
     };
   }, [drawWordmark, effectiveTheme]);
 
@@ -768,8 +792,14 @@ export function LandingPage() {
     const wrap = nedWrapRef.current;
     const ned = nedRef.current;
     if (!wrap || !ned) return;
+    let raf = 0;
     const fit = () => {
-      const scale = wrap.clientWidth / 1000;
+      const width = wrap.clientWidth || wrap.getBoundingClientRect().width;
+      if (width <= 0) {
+        raf = requestAnimationFrame(fit);
+        return;
+      }
+      const scale = width / 1000;
       scaleRef.current = scale;
       ned.style.transform = `scale(${scale})`;
       wrap.style.height = `${470 * scale}px`;
@@ -779,6 +809,7 @@ export function LandingPage() {
     const ro = new ResizeObserver(fit);
     ro.observe(wrap);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("resize", fit);
       ro.disconnect();
     };
@@ -1111,7 +1142,7 @@ export function LandingPage() {
         </div>
 
         <header className="nav">
-          <a className="logo" href="#top">
+          <Link className="logo" href="/">
             <svg className="mark">
               <use href="#logo" />
             </svg>
@@ -1119,68 +1150,38 @@ export function LandingPage() {
             <span>
               pactline<span>/inference</span>
             </span>
-          </a>
+          </Link>
           <div className="items">
-            <a href="#features">
+            <Link href="/how-it-works">
               <i>01 /</i>
+              <svg fill="none">
+                <use href="#i-flow" />
+              </svg>
+              Product
+            </Link>
+            <Link href="/marketplace">
+              <i>02 /</i>
               <svg fill="none">
                 <use href="#i-book" />
               </svg>
               Marketplace
-            </a>
-            <a href="#builder">
-              <i>02 /</i>
-              <svg fill="none">
-                <use href="#i-flow" />
-              </svg>
-              Builder
-            </a>
-            <a href="#settlement">
+            </Link>
+            <Link href="/developers">
               <i>03 /</i>
               <svg fill="none">
-                <use href="#i-coin" />
+                <use href="#i-term" />
               </svg>
-              Settlement
-            </a>
-            <a href="#providers">
+              Developers
+            </Link>
+            <Link href="/docs">
               <i>04 /</i>
               <svg fill="none">
                 <use href="#i-plug" />
               </svg>
-              Providers
-            </a>
+              Documentation
+            </Link>
           </div>
           <div className="grow" />
-          <div
-            className="search"
-            role="button"
-            tabIndex={0}
-            onClick={() => router.push("/app/marketplace")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                router.push("/app/marketplace");
-              }
-            }}
-          >
-            <svg fill="none">
-              <use href="#i-search" />
-            </svg>
-            Search providers…
-            <kbd>⌘K</kbd>
-          </div>
-          <a
-            className="gh"
-            href="https://github.com/yab-g4u/pactline"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="GitHub"
-            style={{ color: "var(--fg)", marginRight: "16px" }}
-          >
-            <svg width="18" height="18">
-              <use href="#i-gh" />
-            </svg>
-          </a>
           <button
             type="button"
             className="tg"
@@ -1192,13 +1193,54 @@ export function LandingPage() {
           >
             {themeIcon}
           </button>
-          <a className="btn w" href="#quickstart">
-            Get started{" "}
+          <Link className="btn o nav-signin" href="/login">
+            Sign In
+          </Link>
+          <Link className="btn w nav-cta" href="/app" prefetch={false}>
+            Launch App{" "}
             <svg fill="none">
               <use href="#i-arrow" />
             </svg>
-          </a>
+          </Link>
+          <button
+            type="button"
+            className="nav-mob-btn"
+            onClick={() => setMobMenuOpen((prev) => !prev)}
+            aria-expanded={mobMenuOpen}
+            aria-label={mobMenuOpen ? "Close menu" : "Open menu"}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+              {mobMenuOpen ? (
+                <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+              ) : (
+                <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+              )}
+            </svg>
+          </button>
         </header>
+
+        <div className={`mob-drawer${mobMenuOpen ? " open" : ""}`}>
+          <Link href="/how-it-works" onClick={() => setMobMenuOpen(false)}>
+            Product
+          </Link>
+          <Link href="/marketplace" onClick={() => setMobMenuOpen(false)}>
+            Marketplace
+          </Link>
+          <Link href="/developers" onClick={() => setMobMenuOpen(false)}>
+            Developers
+          </Link>
+          <Link href="/docs" onClick={() => setMobMenuOpen(false)}>
+            Documentation
+          </Link>
+          <div className="mob-drawer-actions">
+            <Link className="btn o" href="/login" onClick={() => setMobMenuOpen(false)}>
+              Sign In
+            </Link>
+            <Link className="btn w" href="/app" prefetch={false} onClick={() => setMobMenuOpen(false)}>
+              Launch App
+            </Link>
+          </div>
+        </div>
 
         <section className="hero" id="top">
           <canvas className="dcv" id="hd" ref={heroCanvasRef} aria-hidden="true" />
@@ -1386,7 +1428,7 @@ export function LandingPage() {
                       </svg>
                       Marketplace
                     </Link>
-                    <Link href="/app/playground">
+                    <Link href="/app/gateway/playground">
                       <svg fill="none">
                         <use href="#i-spark" />
                       </svg>
@@ -1862,7 +1904,14 @@ export function LandingPage() {
                 <div className="nedwrap" id="nedwrap" ref={nedWrapRef}>
                   <div className="insp">Inspector «</div>
                   <div className="ned" id="ned" ref={nedRef}>
-                    <svg className="wires" id="wires" ref={wiresSvgRef} width="1000" height="470">
+                    <svg
+                      className="wires"
+                      id="wires"
+                      ref={wiresSvgRef}
+                      width="1000"
+                      height="470"
+                      viewBox="0 0 1000 470"
+                    >
                       <defs>
                         <marker
                           id="ah"
@@ -2229,7 +2278,7 @@ export function LandingPage() {
                   </b>
                   <p>Every settlement, verified on-chain.</p>
                 </Link>
-                <Link href="/app/activity">
+                <Link href="/app/intelligence" prefetch={false}>
                   <b>
                     Usage analytics{" "}
                     <svg fill="none">
@@ -2238,7 +2287,7 @@ export function LandingPage() {
                   </b>
                   <p>Tokens, latency, and spend per key.</p>
                 </Link>
-                <Link href="/app/workspace">
+                <Link href="/app/workspace" prefetch={false}>
                   <b>
                     Execution replay{" "}
                     <svg fill="none">
@@ -2247,7 +2296,7 @@ export function LandingPage() {
                   </b>
                   <p>Re-run any saved pipeline run.</p>
                 </Link>
-                <Link href="/app/settings">
+                <Link href="/app/settings/api-keys" prefetch={false}>
                   <b>
                     API keys{" "}
                     <svg fill="none">
@@ -2729,7 +2778,7 @@ export function LandingPage() {
         <footer>
           <div className="foot">
             <div>
-              <div className="brand">
+              <Link className="brand" href="/">
                 <svg className="mark">
                   <use href="#logo" />
                 </svg>
@@ -2737,26 +2786,34 @@ export function LandingPage() {
                 <span>
                   pactline<span>/inference</span>
                 </span>
-              </div>
+              </Link>
               <p className="about">The inference marketplace for people and agents. Settled in USDC on Solana.</p>
             </div>
             <div>
               <h4>Platform</h4>
               <ul>
                 <li>
-                  <Link href="/app/marketplace">Marketplace</Link>
+                  <Link href="/marketplace">Marketplace</Link>
                 </li>
                 <li>
-                  <Link href="/app/playground">Playground</Link>
+                  <Link href="/app/gateway/playground" prefetch={false}>
+                    Playground
+                  </Link>
                 </li>
                 <li>
-                  <Link href="/app/gateway">Gateway</Link>
+                  <Link href="/app/workspace" prefetch={false}>
+                    Workflows
+                  </Link>
                 </li>
                 <li>
-                  <Link href="/app/workspace">Pipelines</Link>
+                  <Link href="/app/settlement" prefetch={false}>
+                    USDC Settlement
+                  </Link>
                 </li>
                 <li>
-                  <Link href="/app/settlement">Settlement</Link>
+                  <Link href="/app/settlement/history" prefetch={false}>
+                    Payment History
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -2764,45 +2821,61 @@ export function LandingPage() {
               <h4>Agents</h4>
               <ul>
                 <li>
-                  <Link href="/docs/agent-integration/mcp-overview">MCP server</Link>
+                  <Link href="/docs/agent-integration/mcp-overview">MCP Server</Link>
                 </li>
                 <li>
                   <a href="/llms.txt">llms.txt</a>
                 </li>
                 <li>
-                  <Link href="/app/workspace">Execution replay</Link>
+                  <Link href="/app/settings/mcp" prefetch={false}>
+                    MCP Integration
+                  </Link>
                 </li>
                 <li>
-                  <Link href="/app/settings">API keys</Link>
+                  <Link href="/app/settings/api-keys" prefetch={false}>
+                    API Keys
+                  </Link>
                 </li>
                 <li>
-                  <Link href="/app/activity">Usage</Link>
+                  <Link href="/app/intelligence" prefetch={false}>
+                    Usage & Analytics
+                  </Link>
                 </li>
               </ul>
             </div>
             <div>
-              <h4>Providers</h4>
+              <h4>Resources</h4>
               <ul>
                 <li>
-                  <Link href="/app/marketplace">Register a model</Link>
+                  <Link href="/how-it-works">Product</Link>
+                </li>
+                <li>
+                  <Link href="/developers">Developers</Link>
                 </li>
                 <li>
                   <Link href="/pricing">Pricing</Link>
                 </li>
                 <li>
-                  <Link href="/app/marketplace/compare">Benchmarks</Link>
+                  <Link href="/app/marketplace/compare" prefetch={false}>
+                    Model Comparison
+                  </Link>
                 </li>
                 <li>
-                  <Link href="/docs/reference/api-reference">API reference</Link>
-                </li>
-                <li>
-                  <Link href="/docs/reference/changelog">Changelog</Link>
+                  <Link href="/docs">Documentation</Link>
                 </li>
               </ul>
             </div>
             <div>
               <h4>Pactline</h4>
               <ul>
+                <li>
+                  <Link href="/app" prefetch={false}>
+                    Launch App
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login">Sign In</Link>
+                </li>
                 <li>
                   <a href="https://github.com/yab-g4u/pactline" target="_blank" rel="noreferrer">
                     GitHub{" "}
@@ -2812,7 +2885,7 @@ export function LandingPage() {
                   </a>
                 </li>
                 <li>
-                  <a href="https://explorer.solana.com" target="_blank" rel="noreferrer">
+                  <a href="https://explorer.solana.com/?cluster=devnet" target="_blank" rel="noreferrer">
                     Solana Explorer{" "}
                     <svg fill="none">
                       <use href="#i-ext" />
@@ -2820,24 +2893,8 @@ export function LandingPage() {
                   </a>
                 </li>
                 <li>
-                  <a href="https://x.com" target="_blank" rel="noreferrer">
-                    X{" "}
-                    <svg fill="none">
-                      <use href="#i-ext" />
-                    </svg>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://discord.com" target="_blank" rel="noreferrer">
-                    Discord{" "}
-                    <svg fill="none">
-                      <use href="#i-ext" />
-                    </svg>
-                  </a>
-                </li>
-                <li>
                   <Link href="/api/health">
-                    status.pactline.dev{" "}
+                    API Health{" "}
                     <svg fill="none">
                       <use href="#i-ext" />
                     </svg>

@@ -16,8 +16,9 @@ export async function DELETE(
     return Response.json({ error: "Cross-origin request rejected" }, { status: 403 });
   }
 
-  const { keyId } = await context.params;
   const user = (await getServerSessionUser()) ?? createDemoSessionUser();
+
+  const { keyId } = await context.params;
   const revoked = revokeApiKeyForUser(user.id, decodeURIComponent(keyId));
   if (!revoked) {
     return Response.json({ error: "API key not found" }, { status: 404 });

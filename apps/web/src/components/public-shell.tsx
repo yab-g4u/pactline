@@ -7,10 +7,10 @@ import { Menu, X } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 
 const PUBLIC_NAV = [
-  { href: "/how-it-works", label: "How it works" },
+  { href: "/how-it-works", label: "Product" },
+  { href: "/marketplace", label: "Marketplace" },
   { href: "/developers", label: "Developers" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/docs", label: "Docs" },
+  { href: "/docs", label: "Documentation" },
 ];
 
 export function PublicHeader() {
@@ -22,7 +22,7 @@ export function PublicHeader() {
       <div className="announcement">
         <span>Devnet demo</span>
         <span>Visual workflow orchestration · parallel inference · USDC settlement</span>
-        <Link href="/app/workspace" prefetch={false}>Open Workspace →</Link>
+        <Link href="/app" prefetch={false}>Launch App →</Link>
       </div>
 
       <header className="site-header">
@@ -55,10 +55,10 @@ export function PublicHeader() {
               Devnet
             </span>
             <Link className="button ghost small hide-mobile" href="/login">
-              Log in
+              Sign In
             </Link>
-            <Link className="button primary small" href="/app/workspace" prefetch={false}>
-              Open workspace
+            <Link className="button primary small" href="/app" prefetch={false}>
+              Launch App
             </Link>
             <button
               type="button"
@@ -78,7 +78,7 @@ export function PublicHeader() {
             className={pathname === "/" ? "active" : undefined}
             onClick={() => setMenuOpen(false)}
           >
-            Overview
+            Home
           </Link>
           {PUBLIC_NAV.map((item) => {
             const active =
@@ -100,14 +100,15 @@ export function PublicHeader() {
               href="/login"
               onClick={() => setMenuOpen(false)}
             >
-              Log in
+              Sign In
             </Link>
             <Link
               className="button primary small"
-              href="/app/workspace" prefetch={false}
+              href="/app"
+              prefetch={false}
               onClick={() => setMenuOpen(false)}
             >
-              Workspace →
+              Launch App →
             </Link>
           </div>
         </div>
@@ -125,12 +126,13 @@ export function PublicFooter() {
       </div>
       <p>AI inference control plane · evidence first · devnet only</p>
       <div className="footer-links">
-        <Link href="/how-it-works">How it works</Link>
+        <Link href="/how-it-works">Product</Link>
+        <Link href="/marketplace">Marketplace</Link>
         <Link href="/developers">Developers</Link>
         <Link href="/pricing">Pricing</Link>
-        <Link href="/docs">Docs</Link>
-        <Link href="/login">Log in</Link>
-        <Link href="/app/workspace" prefetch={false}>Workspace</Link>
+        <Link href="/docs">Documentation</Link>
+        <Link href="/login">Sign In</Link>
+        <Link href="/app" prefetch={false}>Launch App</Link>
       </div>
     </footer>
   );

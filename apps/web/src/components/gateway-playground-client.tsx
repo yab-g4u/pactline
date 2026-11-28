@@ -48,10 +48,16 @@ const INITIAL_PROVIDERS: ProviderView[] = PROVIDERS.map((p) => ({
   },
 }));
 
-export function GatewayPlaygroundClient() {
+export function GatewayPlaygroundClient({
+  initialProviderId = "pollinations",
+  initialModelId = "openai-fast",
+}: {
+  initialProviderId?: ProviderId;
+  initialModelId?: string;
+} = {}) {
   const [providers, setProviders] = useState<ProviderView[]>(INITIAL_PROVIDERS);
-  const [selectedId, setSelectedId] = useState<ProviderId>("pollinations");
-  const [selectedModelId, setSelectedModelId] = useState("openai-fast");
+  const [selectedId, setSelectedId] = useState<ProviderId>(initialProviderId);
+  const [selectedModelId, setSelectedModelId] = useState(initialModelId);
   const [prompt, setPrompt] = useState(
     "Explain in two concise sentences why an AI inference gateway needs verifiable latency and cost metrics.",
   );
