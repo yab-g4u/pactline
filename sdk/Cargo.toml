@@ -1,0 +1,13 @@
+[package]
+name = "pactline-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+pactline-errors = { workspace = true }
+pactline-network = { workspace = true }
+pactline-solana = { workspace = true }
+pactline-types = { workspace = true }
+solana-pubkey = { workspace = true }

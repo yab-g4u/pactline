@@ -1,0 +1,208 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Probe Commit — Don’t ask if they’d buy. Make them commit.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Pixelify+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--ink:#0c0e0d;--ink-2:#121514;--ink-3:#1a1e1c;--fg:#ece7dc;--mut:#a09f96;--dim:#6c6d66;--line:rgba(236,231,220,.14);--line-2:rgba(236,231,220,.08);--bone:#ece7dc;--bone-ink:#16140f;--bone-mut:#5d5a50;--bone-line:rgba(22,20,15,.18);--accent:#5663ff;--accent-2:#8f98ff;--ok:#3fd68f;--warn:#f2b43c;--bad:#ff5a4d;
+--display:'Inter Tight','Helvetica Neue',Arial,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--pixel:'Pixelify Sans','JetBrains Mono',monospace}
+html{scroll-behavior:smooth;scroll-padding-top:80px}*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--fg);font-family:var(--display);-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.4}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--ink);z-index:39}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px}
+.frame{position:relative;max-width:1480px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.wrap{padding:0 max(24px,env(safe-area-inset-left,0px))}
+.mono{font-family:var(--mono)}
+.plus{position:absolute;width:11px;height:11px;transform:translate(-50%,-50%);pointer-events:none}.plus:before,.plus:after{content:"";position:absolute;background:rgba(236,231,220,.6)}.plus:before{left:5px;width:1px;height:11px}.plus:after{top:5px;height:1px;width:11px}
+.paper .plus:before,.paper .plus:after{background:rgba(22,20,15,.6)}
+.ann{background:var(--accent);color:#fff;font:12px var(--mono);letter-spacing:.04em;text-transform:uppercase;text-align:center;padding:9px 16px}.ann a{text-decoration:underline;text-underline-offset:3px;margin-left:10px}
+header{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:40;margin:12px auto 0;max-width:1180px;width:calc(100% - 32px);background:rgba(18,21,20,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 40px rgba(0,0,0,.35)}header .btn{border-radius:999px;height:38px}.hd{padding:0 14px 0 22px!important}
+.hd{height:68px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;font-weight:600;font-size:21px;letter-spacing:-.03em}.brand svg{width:26px;height:26px}
+nav{display:flex;gap:34px;font:13px var(--mono);text-transform:uppercase}nav a{opacity:.86;transition:.2s}nav a:hover{opacity:1;color:var(--accent-2)}
+.btn{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 20px;font:500 12.5px var(--mono);text-transform:uppercase;letter-spacing:.03em;border:1px solid var(--line);transition:transform .2s,background .2s;white-space:nowrap}.btn:hover{transform:translateY(-2px)}
+.btn.solid{background:var(--fg);color:var(--ink);border-color:var(--fg)}.btn.blue{background:var(--accent);border-color:var(--accent);color:#fff}.btn.lg{height:54px;padding:0 28px;font-size:14px}
+.hero{position:relative;overflow:hidden;padding-top:72px}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.5}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--ink) 0,rgba(12,14,13,.72) 42%,rgba(12,14,13,.1)),linear-gradient(0deg,var(--ink),transparent 30%);pointer-events:none}
+.hero .grid{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:56px;align-items:center;padding-bottom:84px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font:12.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);border:1px solid var(--line);padding:7px 12px 6px}.eyebrow i{width:7px;height:7px;background:var(--ok);animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.25}}
+h1{font-weight:500;font-size:clamp(42px,6.3vw,96px);line-height:.98;letter-spacing:-.05em;margin-top:30px;text-wrap:balance}h1 span{color:var(--mut)}
+.sub{font-size:clamp(18px,1.6vw,22px);line-height:1.5;color:var(--mut);max-width:33em;margin-top:28px;letter-spacing:-.015em}
+.actions{display:flex;gap:12px;margin-top:38px;flex-wrap:wrap}
+.card{background:rgba(18,21,20,.92);border:1px solid var(--line);position:relative;backdrop-filter:blur(6px);padding:22px}
+.lab{font:11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);display:flex;justify-content:space-between;gap:10px}
+.big{font:500 54px/1 var(--display);letter-spacing:-.05em;margin:18px 0 4px}.big small{font-size:20px;color:var(--mut);letter-spacing:0}
+.cells{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin:18px 0}.cells i{aspect-ratio:1;background:var(--ink-3);border:1px solid var(--line-2);transition:.25s}.cells i.on{background:var(--accent);border-color:var(--accent-2);box-shadow:0 0 10px rgba(86,99,255,.6)}
+.cells.pass i.on{background:var(--ok);border-color:var(--ok);box-shadow:0 0 10px rgba(63,214,143,.5)}
+.row{display:flex;justify-content:space-between;font:12.5px var(--mono);padding:10px 0;border-top:1px solid var(--line-2);color:var(--mut)}.row b{color:var(--fg);font-weight:500}
+.tag{font:11px var(--mono);text-transform:uppercase;padding:3px 8px;border:1px solid currentColor;letter-spacing:.04em}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.acc{color:var(--accent-2)}
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;font:12.5px var(--mono);text-transform:uppercase;color:var(--mut);padding:18px 0}
+.strip div{display:inline-block;animation:mq 40s linear infinite}.strip span{margin:0 34px}.strip span:before{content:"▪";color:var(--accent-2);margin-right:14px}@keyframes mq{to{transform:translateX(-50%)}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr)}.stats div{padding:44px 28px;border-right:1px solid var(--line)}.stats div:last-child{border:0}
+.stats b{display:block;font:500 clamp(40px,5vw,72px)/1 var(--display);letter-spacing:-.05em}.stats b em{color:var(--accent);font-style:normal}.stats span{font:12.5px var(--mono);text-transform:uppercase;color:var(--mut);display:block;margin-top:14px}
+section{position:relative;border-top:1px solid var(--line);padding-top:110px;padding-bottom:110px}
+.kick{font:12.5px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--mut)}
+h2{font-weight:500;font-size:clamp(36px,5vw,76px);line-height:1;letter-spacing:-.045em;margin-top:20px;text-wrap:balance;max-width:15em}h2 span{color:var(--mut)}
+.lede{font-size:20px;color:var(--mut);max-width:36em;margin-top:22px;line-height:1.5}
+.paper{background:var(--bone);color:var(--bone-ink);--fg:var(--bone-ink);--mut:var(--bone-mut);--line:var(--bone-line);--line-2:var(--bone-line)}
+/* graph */
+.gwrap{margin-top:56px;border:1px solid var(--line);background:var(--ink-2);position:relative}
+.gbar{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{font:12px var(--mono);padding:8px 12px;color:var(--mut);border:1px solid transparent}.tabs button.a{color:var(--fg);border-color:var(--line);background:var(--ink-3)}.tabs button:hover{color:var(--fg)}
+.gv{position:relative;height:660px;overflow:hidden;background-image:radial-gradient(rgba(236,231,220,.09) 1px,transparent 1px);background-size:22px 22px;touch-action:none}
+.stage{position:absolute;left:50%;top:0;margin-left:-500px;width:1000px;height:620px;transform-origin:50% 0}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.edge{fill:none;stroke-width:1.6;stroke-dasharray:5 5;animation:flow 1.2s linear infinite}@keyframes flow{to{stroke-dashoffset:-10}}
+.n{position:absolute;background:var(--ink);border:1px solid var(--line);padding:14px 16px;cursor:grab;user-select:none;transition:opacity .3s,border-color .2s,box-shadow .2s;width:290px}
+.n:hover{border-color:var(--accent-2)}.n.drag{cursor:grabbing;box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:5}.n.dim{opacity:.22}
+.n h4{font:600 14px var(--display);display:flex;align-items:center;gap:8px}.n h4 i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 10px var(--mono);font-style:normal;color:#0c0e0d}
+.n h4 .tag{margin-left:auto}.n p{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.45}.n small{display:block;margin-top:10px;font:11px var(--mono);color:var(--dim)}
+.n.idea{width:250px;border-color:var(--fg);text-align:center;background:var(--ink-2);padding:20px}.n.idea .lab{justify-content:center}.n.idea h4{font-size:18px;justify-content:center;margin-top:10px;line-height:1.2;letter-spacing:-.02em}
+.n.vault{border-color:var(--accent);width:250px}.n.vault .cells{margin:12px 0 0;grid-template-columns:repeat(10,1fr)}
+.n.s{border-left:3px solid var(--ok)}.n.c{border-left:3px solid var(--bad)}.n.u{border:1px dashed var(--warn);width:250px}
+.zoom{position:absolute;left:14px;bottom:14px;display:flex;flex-direction:column;border:1px solid var(--line);background:var(--ink)}.zoom button{width:34px;height:34px;text-align:center;font:16px var(--mono)}.zoom button+button{border-top:1px solid var(--line)}
+.legend{position:absolute;right:14px;bottom:14px;font:11px var(--mono);color:var(--mut);background:var(--ink);border:1px solid var(--line);padding:8px 12px;display:flex;gap:14px}.legend i{display:inline-block;width:8px;height:8px;margin-right:6px}
+/* flow */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);margin-top:60px;border:1px solid var(--line)}.step{padding:28px 22px 32px;border-right:1px solid var(--line);min-height:250px}.step:last-child{border:0}
+.step .num{font:500 44px var(--pixel);color:var(--accent)}.step h3{font:500 22px var(--display);letter-spacing:-.03em;margin:46px 0 10px}.step p{font-size:15px;color:var(--mut);line-height:1.5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-top:56px}
+.sim .btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.sim button.btn{background:var(--ink-3)}
+.out{margin-top:16px;padding:14px;border:1px solid currentColor;font:13px/1.5 var(--mono)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:56px;border:1px solid var(--line)}.grid3>div{padding:32px;border-right:1px solid var(--line)}.grid3>div:last-child{border:0}.grid3 h3{font:500 26px var(--display);letter-spacing:-.03em;margin:22px 0 10px}.grid3 p{color:var(--mut);line-height:1.5}
+.cta{text-align:center}.cta h2{margin:20px auto 0;max-width:12em}.cta .actions{justify-content:center}
+details{border-bottom:1px solid var(--line);padding:24px 4px}summary{cursor:pointer;font:500 22px var(--display);letter-spacing:-.02em;list-style:none;display:flex;justify-content:space-between}summary::after{content:"+";font-family:var(--mono);color:var(--accent-2)}details[open] summary::after{content:"−"}details p{color:var(--mut);margin-top:14px;max-width:44em;line-height:1.5;font-size:17px}
+footer{border-top:1px solid var(--line);padding:34px 0;font:12px var(--mono);color:var(--mut);text-transform:uppercase;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#pre{position:fixed;inset:0;z-index:100;overflow:hidden}
+.pp{position:absolute;left:0;right:0;height:50.5%;background:var(--ink);transition:transform .95s cubic-bezier(.77,0,.18,1)}.pp.t{top:0}.pp.b{bottom:0}
+.pp:after{content:"";position:absolute;left:0;right:0;height:1px;background:var(--line)}.pp.t:after{bottom:0}.pp.b:after{top:0}
+#pre.out .pp.t{transform:translateY(-101%)}#pre.out .pp.b{transform:translateY(101%)}
+.pc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;pointer-events:none}
+.pl{width:104px;height:104px;transition:transform .95s cubic-bezier(.77,0,.18,1);overflow:visible}
+.pl .fr{fill:none;stroke:#ece7dc;stroke-width:1;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s .1s cubic-bezier(.6,0,.2,1) forwards}
+.pl .q{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:pop .6s cubic-bezier(.2,.9,.3,1.3) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes pop{to{transform:scale(1)}}
+.meta{display:flex;flex-direction:column;align-items:center;gap:14px;font:12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);transition:opacity .35s}
+.meta b{font:500 56px/1 var(--display);letter-spacing:-.05em;color:var(--fg);font-variant-numeric:tabular-nums}.meta b small{font:500 18px var(--mono);color:var(--accent-2);margin-left:4px}
+.bar{width:240px;height:2px;background:var(--line);position:relative;overflow:hidden}.bar i{position:absolute;inset:0;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+.corner{position:absolute;font:11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--dim);transition:opacity .35s}.corner.tl{left:28px;top:26px}.corner.tr{right:28px;top:26px}.corner.bl{left:28px;bottom:26px}.corner.br{right:28px;bottom:26px}
+#pre.fly .corner{opacity:0}#pre.fly .meta{opacity:0}
+.brand svg{opacity:0}body.ready .brand svg{opacity:1}
+.rv{opacity:0;transform:translateY(30px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}body.ready .rv{opacity:1;transform:none}
+header.rv,body.ready header.rv{transform:none}
+@media(prefers-reduced-motion:reduce){.rv{transition:none}.pl .fr,.pl .q{animation-duration:.01s}}
+@media(max-width:980px){nav{display:none}.hero .grid,.two{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr}.grid3>div{border-right:0;border-bottom:1px solid var(--line)}.step{border-bottom:1px solid var(--line)}.legend{display:none}.gv{height:420px}}
+</style></head><body>
+<div id="pre" aria-hidden="true"><div class="pp t"></div><div class="pp b"></div>
+<span class="corner tl">Probe Commit</span><span class="corner tr">Devnet · Practice money</span><span class="corner bl" id="pst">Initialising</span><span class="corner br">Solana · Escrow protocol</span>
+<div class="pc"><svg class="pl" id="plogo" viewBox="0 0 26 26" fill="none"><rect class="fr" pathLength="1" x="1" y="1" width="24" height="24"/><rect class="q" style="animation-delay:.5s" x="6" y="6" width="6" height="6" fill="#5663ff"/><rect class="q" style="animation-delay:.65s" x="14" y="6" width="6" height="6" fill="#5663ff" opacity=".5"/><rect class="q" style="animation-delay:.8s" x="6" y="14" width="6" height="6" fill="#5663ff" opacity=".5"/><rect class="q" style="animation-delay:.95s" x="14" y="14" width="6" height="6" fill="#ece7dc"/></svg>
+<div class="meta"><b><span id="pn">0</span><small>%</small></b><div class="bar"><i id="pb"></i></div></div></div></div>
+<div class="ann">Devnet build live · Practice money only <a href="#sim">Try the simulator →</a></div>
+<header><div class="hd" style="max-width:none;display:flex"><a class="brand" href="#"><svg viewBox="0 0 26 26" fill="none"><rect x="1" y="1" width="24" height="24" stroke="#ece7dc"/><rect x="6" y="6" width="6" height="6" fill="#5663ff"/><rect x="14" y="6" width="6" height="6" fill="#5663ff" opacity=".5"/><rect x="6" y="14" width="6" height="6" fill="#5663ff" opacity=".5"/><rect x="14" y="14" width="6" height="6" fill="#ece7dc"/></svg>Probe Commit</a>
+<nav><a href="#graph">Evidence Graph</a><a href="#how">How it works</a><a href="#sim">Simulator</a><a href="#brief">Build brief</a><a href="#solana">Why Solana</a><a href="#faq">FAQ</a></nav><a class="btn solid" href="#cta">Launch a test ↗</a></div></header>
+
+<div class="frame">
+<div class="hero"><canvas id="bg"></canvas><div class="wrap grid">
+<div><span class="eyebrow"><i></i>Pre-build demand validation</span>
+<h1>People say they’d buy. <span>Make them put money down.</span></h1>
+<p class="sub">Probe finds what the internet says about your idea. Probe Commit proves whether they mean it, with locked, on-chain pledges and a result nobody can edit.</p>
+<div class="actions"><a class="btn blue lg" href="#cta">Start a commit test →</a><a class="btn lg" href="#graph">Inspect the evidence graph</a></div></div>
+<div class="card sim-mini"><div class="lab"><span>Commit #0142 · Study app</span><span class="tag acc" id="hs">Locked</span></div>
+<div class="big" id="hn">14<small> / 20 pledges</small></div><div class="cells" id="hc"></div>
+<div class="row"><span>Pledge each</span><b>5 USDC (devnet)</b></div><div class="row"><span>Deadline</span><b>2d 21h 08m</b></div><div class="row"><span>Goal hash</span><b>7Qx9…c41f · immutable</b></div><div class="row"><span>Escrow</span><b>$70 locked</b></div></div>
+</div></div>
+<div class="strip"><div><span>Reddit</span><span>Hacker News</span><span>X</span><span>GitHub</span><span>G2</span><span>LinkedIn</span><span>Product Hunt</span><span>YouTube</span><span>Google</span><span>Reddit</span><span>Hacker News</span><span>X</span><span>GitHub</span><span>G2</span><span>LinkedIn</span><span>Product Hunt</span><span>YouTube</span><span>Google</span></div></div>
+<div class="stats"><div><b>10<em>+</em></b><span>Research sources</span></div><div><b>1000s</b><span>Real conversations</span></div><div><b>0</b><span>Trusted middlemen</span></div><div><b>1<em>.</em></b><span>Immutable result</span></div></div>
+
+<section id="graph"><div class="wrap"><span class="kick">The killer feature</span><h2>Living Evidence Graph. <span>Drag the truth around.</span></h2><p class="lede">Every claim about your idea becomes a node. Signals that support it, signals that contradict it, and the blind spots nobody has answered. Then the on-chain commit vault plugs in as the final proof.</p>
+<div class="gwrap"><div class="gbar"><div><div class="lab" style="gap:12px"><span>Evidence reasoning space · <span class="ok">● 1 investigator</span></span></div></div><div class="tabs" id="tabs"></div></div>
+<div class="gv" id="gv"><div class="stage" id="st"><svg id="svg"></svg></div>
+<div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div><div class="legend"><span><i style="background:var(--ok)"></i>Supporting</span><span><i style="background:var(--bad)"></i>Challenging</span><span><i style="background:var(--warn)"></i>Blind spot</span></div></div></div></div></section>
+
+<section id="how" class="paper"><i class="plus" style="left:0;top:0"></i><div class="wrap"><span class="kick">The protocol</span><h2>Five steps. <span>No trust required.</span></h2>
+<div class="steps"><div class="step"><div class="num">01</div><h3>Set the goal</h3><p>“20 people must each put in $5 within 3 days.”</p></div><div class="step"><div class="num">02</div><h3>Lock it</h3><p>The goal is hashed on-chain. Nobody can change it, not even you.</p></div><div class="step"><div class="num">03</div><h3>Pledge</h3><p>Buyers deposit $5. The funds sit in escrow and you can’t touch them.</p></div><div class="step"><div class="num">04</div><h3>Auto result</h3><p>Under 20: refunds open. 20 or more: the test passes.</p></div><div class="step"><div class="num">05</div><h3>Permanent record</h3><p>Pass or fail, the outcome stays public forever.</p></div></div></div></section>
+
+<section id="sim"><div class="wrap"><span class="kick">Interactive</span><h2>Run a commit test. <span>Watch it settle.</span></h2>
+<div class="two"><div><p class="lede" style="margin:0">Goal: 20 pledges of 5 USDC. Add pledges and watch the contract decide. When the deadline hits, the program resolves the outcome itself.</p></div>
+<div class="card sim"><div class="lab"><span>Escrow simulator</span><span id="sd" class="tag acc">Open</span></div><div class="big" id="sn">0<small> / 20 pledges</small></div><div class="cells" id="sc"></div>
+<div class="row"><span>Locked in escrow</span><b id="sv">$0</b></div>
+<div class="btns"><button class="btn" id="pl">+ Pledge $5</button><button class="btn" id="p5">+5 pledges</button><button class="btn solid" id="dl">Deadline hits →</button><button class="btn" id="rs">Reset</button></div><div class="out" id="so" hidden></div></div></div></div></section>
+
+<section id="brief"><div class="wrap"><span class="kick">After research · After commit</span><h2>From evidence <span>to a funded build.</span></h2>
+<div class="grid3"><div><span class="tag acc">01 Probe</span><h3>Find the signal</h3><p>Probe scans Reddit, X, GitHub, reviews and papers, then maps what supports and what contradicts your idea.</p></div><div><span class="tag ok">02 Commit</span><h3>Prove the intent</h3><p>Turn the riskiest assumption into a locked pledge goal. Real behaviour replaces polite opinions.</p></div><div><span class="tag warn">03 Build</span><h3>Ship with proof</h3><p>Generate an evidence-backed build brief. Delivery unlocks escrow, a missed date refunds every buyer.</p></div></div>
+<div class="card" style="margin-top:40px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding:32px"><div><div class="lab"><span class="ok">● Test passed · 23 / 20</span></div><h3 style="font:500 28px var(--display);letter-spacing:-.03em;margin:12px 0 6px">What should you build from this?</h3><p style="color:var(--mut);max-width:38em;line-height:1.5">Convert evidence and paid commitments into an exact MVP scope and a BUILD.md for Claude Code, Cursor or Codex.</p></div><a class="btn blue lg" href="#cta">Generate build brief →</a></div></div></section>
+<section id="solana" class="paper"><i class="plus" style="left:0;top:0"></i><div class="wrap"><span class="kick">Why Solana</span><h2>A neutral referee. <span>Not us, not you.</span></h2>
+<div class="grid3"><div><span class="tag">Holds</span><h3>The money</h3><p>Escrow lives in a program account. The founder can’t reach it until delivery is proven.</p></div><div><span class="tag">Counts</span><h3>The people</h3><p>Every pledge is a signed transaction. Threshold checks are automatic and public.</p></div><div><span class="tag">Remembers</span><h3>The result</h3><p>Failures stay on the record too. Honest demand data, forever.</p></div></div>
+<div class="two" style="margin-top:40px"><div><span class="tag warn">Honest weakness</span><h3 style="font:500 30px var(--display);letter-spacing:-.03em;margin-top:18px">Fake buyers are possible.</h3></div><p style="font-size:18px;color:var(--mut);line-height:1.5">A founder could pledge from several wallets with their own money. We can’t fully stop it, but we make it cost something: fees, wallet-age signals and public pledge graphs.</p></div></div></section>
+
+<section id="faq"><div class="wrap"><span class="kick">FAQ</span><h2>Questions <span>founders ask.</span></h2><div style="margin-top:48px;border-top:1px solid var(--line)">
+<details><summary>Is this real money?</summary><p>No. The hackathon build runs on Solana devnet with practice tokens only.</p></details>
+<details><summary>Can I change the goal after it is locked?</summary><p>No. The goal, pledge size and deadline are hashed on-chain at launch. Nobody can edit them, including the founder and Probe.</p></details>
+<details><summary>What if fewer people pledge than the goal?</summary><p>The test fails automatically and every buyer can reclaim their pledge. The failed result stays on record.</p></details>
+<details><summary>Can founders fake demand?</summary><p>They can pledge from several wallets with their own money. We make it costly with fees and wallet-age signals, but it can’t be fully prevented.</p></details>
+<details><summary>Where does Probe fit?</summary><p>Probe researches what people say online. Probe Commit tests whether they will actually pay.</p></details></div></div></section>
+<section class="cta" id="cta"><div class="wrap"><span class="kick">Devnet · Practice money</span><h2>People can say they’ll buy. <span>We check whether they’ll pay.</span></h2><div class="actions"><a class="btn blue lg" href="#sim">Launch a commit test →</a><a class="btn lg" href="#graph">Probe an idea first</a></div></div></section>
+<footer class="wrap"><span>© 2026 Probe Commit</span><span><a href="#graph">Graph</a> · <a href="#how">Protocol</a> · <a href="#faq">FAQ</a></span><span>Built on Solana · Devnet only · No real funds</span></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+/* dither hero */
+(()=>{const c=$('bg'),x=c.getContext('2d');function d(){const w=c.width=Math.ceil(c.clientWidth/6),h=c.height=Math.ceil(c.clientHeight/6);const i=x.createImageData(w,h);for(let y=0;y<h;y++)for(let a=0;a<w;a++){const v=(Math.sin(a*.09)+Math.cos(y*.12+a*.03))*.25+.5,t=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5][(y%4)*4+a%4]/16,o=(y*w+a)*4,on=v*(a/w)>t*.9;i.data.set(on?[86,99,255,200]:[0,0,0,0],o)}x.putImageData(i,0,0)}d();addEventListener('resize',d)})();
+/* cells */
+function cells(el,n,total,cls){el.className='cells '+(cls||'');el.innerHTML='';for(let i=0;i<total;i++){const e=document.createElement('i');if(i<n)e.className='on';el.appendChild(e)}}
+cells($('hc'),14,20);
+/* simulator */
+let p=0,done=0;const G=20;
+function sim(){cells($('sc'),Math.min(p,G),G,p>=G?'pass':'');$('sn').innerHTML=p+'<small> / 20 pledges</small>';$('sv').textContent='$'+p*5;const o=$('so'),d=$('sd');
+if(!done){d.textContent=p>=G?'Goal reached':'Open';d.className='tag '+(p>=G?'ok':'acc');o.hidden=true}
+else if(p>=G){d.textContent='Passed';d.className='tag ok';o.hidden=false;o.className='out ok';o.textContent='✔ TEST PASSED. '+p+' buyers committed. Each pledge releases on delivery or refunds if the delivery date is missed. Result recorded on-chain.'}
+else{d.textContent='Failed';d.className='tag bad';o.hidden=false;o.className='out bad';o.textContent='✖ TEST FAILED. Only '+p+' of 20. Every wallet can refund its $5. The failure stays on record.'}
+['pl','p5'].forEach(k=>$(k).disabled=!!done)}
+$('pl').onclick=()=>{p++;sim()};$('p5').onclick=()=>{p+=5;sim()};$('dl').onclick=()=>{done=1;sim()};$('rs').onclick=()=>{p=0;done=0;sim()};sim();
+/* evidence graph */
+const N=[
+{id:'idea',cls:'idea',x:375,y:250,h:'<div class="lab"><span>Idea</span></div><h4>20 people will pay $5 for a study app within 3 days</h4>',g:[1]},
+{id:'vault',cls:'vault',x:375,y:30,h:'<div class="lab"><span>On-chain vault</span><span class="tag ok">Locked</span></div><h4 style="margin-top:10px">Commit #0142</h4><div class="cells" data-v="14"></div><small>14 / 20 · $70 escrowed · 2d left</small>',g:[5],e:'ok',a:['b','t']},
+{id:'r',cls:'s',x:20,y:40,c:'#ff4500',l:'R',t:'Reddit',tg:'Support',tc:'ok',p:'“Students keep asking for something simpler than Notion for exam prep.”',s:'r/studytips · 12h ago',g:[2],e:'ok',a:['r','l']},
+{id:'g',cls:'s',x:20,y:240,c:'#ece7dc',l:'G',t:'GitHub',tg:'Support',tc:'ok',p:'Study-tool repos with spaced repetition gained 3x stars this quarter.',s:'1d ago',g:[2],e:'ok',a:['r','l']},
+{id:'w',cls:'s',x:20,y:440,c:'#8f98ff',l:'W',t:'Google / Web',tg:'Support',tc:'ok',p:'Edtech blogs report rising paid adoption among university students.',s:'2d ago',g:[2],e:'ok',a:['r','l']},
+{id:'x',cls:'c',x:690,y:40,c:'#ece7dc',l:'X',t:'X',tg:'Challenges',tc:'bad',p:'Most students just use free tools and won’t pay for another app.',s:'18h ago',g:[3],e:'bad',a:['l','r']},
+{id:'pr',cls:'c',x:690,y:240,c:'#f2b43c',l:'★',t:'Product Reviews',tg:'Challenges',tc:'bad',p:'Competitors get one-star reviews about subscription fatigue.',s:'1d ago',g:[3],e:'bad',a:['l','r']},
+{id:'pa',cls:'c',x:690,y:440,c:'#ff5a4d',l:'P',t:'Research Papers',tg:'Challenges',tc:'bad',p:'Willingness-to-pay studies show weak intent among students under 22.',s:'3d ago',g:[3],e:'bad',a:['l','r']},
+{id:'u',cls:'u',x:375,y:470,c:'#f2b43c',l:'?',t:'Unknown',tg:'Blind spot',tc:'warn',p:'Will intent survive when a card is actually required?',s:'Needs a commit test',g:[4],e:'warn',a:['t','b']}];
+const tabs=['1. Idea','2. Evidence (3)','3. Contradictions (3)','4. Blind spots (1)','5. Commit (1)'];
+const st=$('st'),svg=$('svg'),gv=$('gv');let sc=1,tab=0;
+N.forEach(n=>{const d=document.createElement('div');d.className='n '+n.cls;d.style.left=n.x+'px';d.style.top=n.y+'px';
+d.innerHTML=n.h||`<h4><i style="background:${n.c}">${n.l}</i>${n.t}<span class="tag ${n.tc}">${n.tg}</span></h4><p>${n.p}</p><small>${n.s}</small>`;st.appendChild(d);n.el=d;
+const cv=d.querySelector('[data-v]');if(cv)cells(cv,14,20);
+let sx,sy,ox,oy;d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);d.classList.add('drag');sx=e.clientX;sy=e.clientY;ox=n.x;oy=n.y};
+d.onpointermove=e=>{if(!d.classList.contains('drag'))return;n.x=ox+(e.clientX-sx)/sc;n.y=oy+(e.clientY-sy)/sc;d.style.left=n.x+'px';d.style.top=n.y+'px';edges()};
+d.onpointerup=()=>d.classList.remove('drag')});
+const col={ok:'#3fd68f',bad:'#ff5a4d',warn:'#f2b43c'};
+function pt(n,s){const w=n.el.offsetWidth,h=n.el.offsetHeight;return s=='l'?[n.x,n.y+h/2,-1,0]:s=='r'?[n.x+w,n.y+h/2,1,0]:s=='t'?[n.x+w/2,n.y,0,-1]:[n.x+w/2,n.y+h,0,1]}
+function edges(){const I=N[0];svg.innerHTML=N.filter(n=>n.e).map(n=>{const a=pt(n,n.a[0]),b=pt(I,n.a[1]),k=70;
+const dim=tab&&!n.g.includes(tab+1)&&tab!=0?.15:1;
+return`<path class="edge" opacity="${dim}" stroke="${col[n.e]}" d="M${a[0]},${a[1]} C${a[0]+a[2]*k},${a[1]+a[3]*k} ${b[0]+b[2]*k},${b[1]+b[3]*k} ${b[0]},${b[1]}"/><circle cx="${a[0]}" cy="${a[1]}" r="4" fill="${col[n.e]}" opacity="${dim}"/>`}).join('')}
+function setTab(t){tab=t;N.forEach(n=>n.el.classList.toggle('dim',t>0&&!n.g.includes(t+1)&&n.id!='idea'));document.querySelectorAll('#tabs button').forEach((b,i)=>b.classList.toggle('a',i==t));edges()}
+tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>setTab(i);$('tabs').appendChild(b)});
+function fit(){sc=Math.min(1.15,(gv.clientWidth-20)/1000);st.style.transform='scale('+sc+')';gv.style.height=Math.max(380,640*sc+30)+'px';edges()}
+$('zi').onclick=()=>{sc=Math.min(1.4,sc+.1);st.style.transform='scale('+sc+')'};$('zo').onclick=()=>{sc=Math.max(.4,sc-.1);st.style.transform='scale('+sc+')'};
+addEventListener('resize',fit);setTab(0);fit();document.fonts&&document.fonts.ready.then(edges);
+/* preloader: build, count, then morph logo into the header and split-reveal the page */
+(()=>{const pre=$('pre'),de=document.documentElement;de.style.overflow='hidden';
+const rv=[['header',0],['.hero .eyebrow',.35],['.hero h1',.45],['.hero .sub',.55],['.hero .actions',.65],['.sim-mini',.6],['.strip',.8]];
+rv.forEach(([q,d])=>{const e=document.querySelector(q);if(e){e.classList.add('rv');e.style.transitionDelay=d+'s'}});
+const msgs=['Initialising','Indexing sources','Locking goal hash','Opening escrow','Ready'];
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function finish(){document.body.classList.add('ready');pre.remove();de.style.overflow=''}
+if(reduce){finish();return}
+const T=2400,t0=performance.now();let fontsOk=false;document.fonts&&document.fonts.ready.then(()=>fontsOk=true);
+function tick(now){let k=Math.min(1,(now-t0)/T);const e=1-Math.pow(1-k,2.2);let v=Math.round(e*100);if(k<1&&!fontsOk&&v>92)v=92;
+$('pn').textContent=v;$('pb').style.transform='scaleX('+v/100+')';$('pst').textContent=msgs[Math.min(4,Math.floor(v/25))];
+if(v<100||(k<1))requestAnimationFrame(tick);else morph()}
+function morph(){const lg=$('plogo'),tg=document.querySelector('.brand svg'),a=lg.getBoundingClientRect(),b=tg.getBoundingClientRect();
+pre.classList.add('fly');
+lg.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top+b.height/2-a.top-a.height/2)+'px) scale('+b.width/a.width+')';
+setTimeout(()=>{pre.classList.add('out');document.body.classList.add('ready')},700);
+setTimeout(finish,1750)}
+requestAnimationFrame(tick)})();
+</script></body></html>

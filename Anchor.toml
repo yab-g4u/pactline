@@ -1,0 +1,16 @@
+[toolchain]
+anchor_version = "0.32.3"
+
+[features]
+seeds = false
+skip-lint-errors = false
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[programs.devnet]
+pactline = "Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF"
+
+[scripts]
+test = "cargo test --workspace --all-targets"

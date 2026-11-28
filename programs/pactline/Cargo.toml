@@ -1,0 +1,27 @@
+[package]
+name = "pactline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+name = "pactline"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anchor-lang = { workspace = true, features = ["init-if-needed"] }
+
+[features]
+default = []
+no-entrypoint = []
+no-idl = []
+cpi = []
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = [
+    'cfg(target_os, values("solana"))',
+    'cfg(feature, values("custom-heap", "custom-panic", "anchor-debug", "no-log-ix-name"))',
+]

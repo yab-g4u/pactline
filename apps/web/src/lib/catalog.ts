@@ -1,0 +1,167 @@
+export const DEVNET_USDC_MINT = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+export const DEFAULT_RPC_URL = "https://api.devnet.solana.com";
+export const DEFAULT_SETTLEMENT_FEE_USDC = 0.05;
+export const USDC_DECIMALS = 6;
+
+export type ProviderId = "pollinations" | "openai" | "groq";
+
+export type EvidenceKind = "measured" | "catalog" | "unconfigured";
+
+export interface ModelCatalogEntry {
+  id: string;
+  label: string;
+  inputPerMillionUsd: number;
+  outputPerMillionUsd: number;
+}
+
+export interface ProviderCatalogEntry {
+  id: ProviderId;
+  name: string;
+  description: string;
+  inferenceEndpoint: string;
+  modelsEndpoint: string;
+  envKey: string | null;
+  keyless: boolean;
+  models: ModelCatalogEntry[];
+  pricingSourceUrl: string;
+  docsUrl: string;
+}
+
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
+export interface ProviderProbe {
+  providerId: ProviderId;
+  configured: boolean;
+  measured: boolean;
+  status: "ok" | "degraded" | "unconfigured" | "error";
+  latencyMs: number | null;
+  checkedAt: string | null;
+  error: string | null;
+}
+
+export interface ProviderSnapshot {
+  provider: ProviderCatalogEntry;
+  probe: ProviderProbe;
+}
+
+export const PROVIDERS: readonly ProviderCatalogEntry[] = [
+  {
+    id: "pollinations",
+    name: "Pollinations",
+    description: "Keyless community gateway for live demo inference.",
+    inferenceEndpoint: "https://text.pollinations.ai/openai",
+    modelsEndpoint: "https://text.pollinations.ai/models",
+    envKey: null,
+    keyless: true,
+    models: [
+      {
+        id: "openai-fast",
+        label: "openai-fast",
+        inputPerMillionUsd: 0,
+        outputPerMillionUsd: 0,
+      },
+    ],
+    pricingSourceUrl: "https://pollinations.ai",
+    docsUrl: "https://github.com/pollinations/pollinations",
+  },
+  {
+    id: "openai",
+    name: "OpenAI",
+    description: "Direct Chat Completions API. Requires a server-side key.",
+    inferenceEndpoint: "https://api.openai.com/v1/chat/completions",
+    modelsEndpoint: "https://api.openai.com/v1/models",
+    envKey: "OPENAI_API_KEY",
+    keyless: false,
+    models: [
+      {
+        id: "gpt-4.1-mini",
+        label: "gpt-4.1-mini",
+        inputPerMillionUsd: 0.4,
+        outputPerMillionUsd: 1.6,
+      },
+      {
+        id: "gpt-4.1",
+        label: "gpt-4.1",
+        inputPerMillionUsd: 2,
+        outputPerMillionUsd: 8,
+      },
+    ],
+    pricingSourceUrl: "https://openai.com/api/pricing/",
+    docsUrl: "https://platform.openai.com/docs/api-reference/chat",
+  },
+  {
+    id: "groq",
+    name: "Groq",
+    description: "Low-latency OpenAI-compatible inference. Requires a server-side key.",
+    inferenceEndpoint: "https://api.groq.com/openai/v1/chat/completions",
+    modelsEndpoint: "https://api.groq.com/openai/v1/models",
+    envKey: "GROQ_API_KEY",
+    keyless: false,
+    models: [
+      {
+        id: "llama-3.3-70b-versatile",
+        label: "llama-3.3-70b-versatile",
+        inputPerMillionUsd: 0.59,
+        outputPerMillionUsd: 0.79,
+      },
+      {
+        id: "llama-3.1-8b-instant",
+        label: "llama-3.1-8b-instant",
+        inputPerMillionUsd: 0.05,
+        outputPerMillionUsd: 0.08,
+      },
+    ],
+    pricingSourceUrl: "https://groq.com/pricing/",
+    docsUrl: "https://console.groq.com/docs/openai",
+  },
+] as const;
+
+export function getProvider(providerId: string): ProviderCatalogEntry | undefined {
+  return PROVIDERS.find((provider) => provider.id === providerId);
+}
+
+export function getModel(
+  provider: ProviderCatalogEntry,
+  modelId: string,
+): ModelCatalogEntry | undefined {
+  return provider.models.find((model) => model.id === modelId);
+}
+
+export function estimateCostUsd(
+  provider: ProviderCatalogEntry,
+  modelId: string,
+  usage: TokenUsage,
+): { inputUsd: number; outputUsd: number; totalUsd: number } {
+  const model = getModel(provider, modelId);
+  if (!model) {
+    return { inputUsd: 0, outputUsd: 0, totalUsd: 0 };
+  }
+  const inputUsd = (usage.promptTokens / 1_000_000) * model.inputPerMillionUsd;
+  const outputUsd = (usage.completionTokens / 1_000_000) * model.outputPerMillionUsd;
+  return { inputUsd, outputUsd, totalUsd: inputUsd + outputUsd };
+}
+
+export function usdcToBaseUnits(amount: number): bigint {
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new Error("USDC amount must be a non-negative finite number");
+  }
+  return BigInt(Math.round(amount * 10 ** USDC_DECIMALS));
+}
+
+export function formatUsd(amount: number): string {
+  if (amount === 0) {
+    return "$0.00";
+  }
+  if (amount < 0.01) {
+    return `$${amount.toFixed(6)}`;
+  }
+  return `$${amount.toFixed(2)}`;
+}
+
+export function formatLatency(latencyMs: number | null): string {
+  return latencyMs === null ? "—" : `${latencyMs} ms`;
+}

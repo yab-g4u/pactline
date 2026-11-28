@@ -1,0 +1,40 @@
+[workspace]
+members = [
+    "lib/types",
+    "lib/errors",
+    "lib/config",
+    "network",
+    "sdk",
+    "solana",
+    "store",
+    "programs/pactline",
+    "test",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Pactline contributors"]
+
+[workspace.dependencies]
+anchor-lang = "=0.32.3"
+borsh = "0.10.3"
+pactline-config = { path = "lib/config" }
+pactline-errors = { path = "lib/errors" }
+pactline-network = { path = "network" }
+pactline-solana = { path = "solana" }
+pactline-types = { path = "lib/types" }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+solana-commitment-config = "2.2"
+solana-hash = "2.2"
+solana-instruction = "2.2"
+solana-message = "2.2"
+solana-pubkey = { version = "2.2", features = ["borsh"] }
+solana-rpc-client = { version = "2.2", default-features = false }
+solana-signature = "2.2"
+solana-transaction = { version = "2.2", default-features = false }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "macros", "migrate"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

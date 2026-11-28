@@ -1,0 +1,25 @@
+{
+  "name": "pactline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter pactline-web --filter pactline-monitor dev",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r typecheck",
+    "test": "tsx --test test/*.test.ts && pnpm -r test",
+    "test:e2e": "tsx --test e2e/scenarios/*.test.ts",
+    "seed:providers": "tsx scripts/seed-providers.ts",
+    "simulate:outage": "tsx scripts/simulate-outage.ts",
+    "build": "pnpm -r build",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
