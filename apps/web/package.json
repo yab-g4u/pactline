@@ -9,11 +9,22 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@farming-labs/docs": "^0.2.152",
+    "@farming-labs/next": "^0.2.152",
+    "@farming-labs/theme": "^0.2.152",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@solana/spl-token": "0.4.14",
     "@solana/web3.js": "1.98.4",
+    "@xyflow/react": "^13.0.3",
+    "lucide-react": "^1.83.0",
     "next": "16.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "remark-frontmatter": "^5.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-mdx-frontmatter": "^5.0.0",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
