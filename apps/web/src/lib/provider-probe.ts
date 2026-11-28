@@ -1,15 +1,12 @@
 import {
   PROVIDERS,
-  type ProbePoint,
   type ProviderCatalogEntry,
-  type ProviderId,
   type ProviderProbe,
   type ProviderSnapshot,
 } from "./catalog";
 
 const PROBE_TIMEOUT_MS = 5_000;
 const CACHE_TTL_MS = 20_000;
-const HISTORY_LIMIT = 20;
 
 interface ProbeCache {
   checkedAt: number;
@@ -17,29 +14,13 @@ interface ProbeCache {
 }
 
 let cache: ProbeCache | null = null;
-const historyByProvider = new Map<ProviderId, ProbePoint[]>();
 
 export function providerKey(provider: ProviderCatalogEntry): string | null {
-  const keyName = provider.authEnvKey ?? provider.envKey;
-  return keyName ? process.env[keyName]?.trim() || null : null;
+  return provider.envKey ? process.env[provider.envKey]?.trim() || null : null;
 }
 
 export function isProviderConfigured(provider: ProviderCatalogEntry): boolean {
   return provider.keyless || providerKey(provider) !== null;
-}
-
-function withHistory(probe: ProviderProbe): ProviderProbe {
-  if (!probe.measured || !probe.checkedAt) {
-    return { ...probe, history: [] };
-  }
-  const point: ProbePoint = {
-    checkedAt: probe.checkedAt,
-    status: probe.status,
-    latencyMs: probe.latencyMs,
-  };
-  const next = [...(historyByProvider.get(probe.providerId) ?? []), point].slice(-HISTORY_LIMIT);
-  historyByProvider.set(probe.providerId, next);
-  return { ...probe, history: next };
 }
 
 async function probeProvider(provider: ProviderCatalogEntry): Promise<ProviderSnapshot> {
@@ -54,7 +35,6 @@ async function probeProvider(provider: ProviderCatalogEntry): Promise<ProviderSn
         latencyMs: null,
         checkedAt: null,
         error: provider.envKey ? `${provider.envKey} is not set` : "Provider is not configured",
-        history: [],
       },
     };
   }
@@ -79,7 +59,7 @@ async function probeProvider(provider: ProviderCatalogEntry): Promise<ProviderSn
       const body = (await response.text()).slice(0, 240);
       return {
         provider,
-        probe: withHistory({
+        probe: {
           providerId: provider.id,
           configured: true,
           measured: true,
@@ -87,14 +67,13 @@ async function probeProvider(provider: ProviderCatalogEntry): Promise<ProviderSn
           latencyMs,
           checkedAt,
           error: `HTTP ${response.status}${body ? `: ${body}` : ""}`,
-          history: [],
-        }),
+        },
       };
     }
     await response.body?.cancel();
     return {
       provider,
-      probe: withHistory({
+      probe: {
         providerId: provider.id,
         configured: true,
         measured: true,
@@ -102,13 +81,12 @@ async function probeProvider(provider: ProviderCatalogEntry): Promise<ProviderSn
         latencyMs,
         checkedAt,
         error: null,
-        history: [],
-      }),
+      },
     };
   } catch (cause) {
     return {
       provider,
-      probe: withHistory({
+      probe: {
         providerId: provider.id,
         configured: true,
         measured: true,
@@ -116,8 +94,7 @@ async function probeProvider(provider: ProviderCatalogEntry): Promise<ProviderSn
         latencyMs: Math.round(performance.now() - startedAt),
         checkedAt,
         error: cause instanceof Error ? cause.message : String(cause),
-        history: [],
-      }),
+      },
     };
   }
 }
@@ -141,8 +118,4 @@ export async function getProviderSnapshots(refresh = false): Promise<{
 
 export function resetProbeCache(): void {
   cache = null;
-}
-
-export function resetProbeHistory(): void {
-  historyByProvider.clear();
 }

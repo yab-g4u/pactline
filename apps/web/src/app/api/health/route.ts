@@ -11,11 +11,7 @@ export function GET() {
     inferenceProviders: PROVIDERS.map((provider) => ({
       id: provider.id,
       keyless: provider.keyless,
-      configured:
-        provider.keyless ||
-        Boolean(
-          process.env[provider.authEnvKey ?? provider.envKey ?? ""]?.trim(),
-        ),
+      configured: provider.keyless || Boolean(provider.envKey && process.env[provider.envKey]),
     })),
     settlementConfigured: Boolean(process.env.PACTLINE_TREASURY),
     timestamp: new Date().toISOString(),

@@ -1,11 +1,11 @@
 CARGO ?= cargo
-PNPM ?= pnpm
+NPM ?= npm
 ANCHOR ?= anchor
 
 .PHONY: bootstrap rust-check ts-check test anchor-check anchor-build anchor-test dev dev-web dev-monitor check clean
 
 bootstrap:
-	$(PNPM) install
+	$(NPM) install
 	$(CARGO) fetch
 
 rust-check:
@@ -14,13 +14,13 @@ rust-check:
 	$(CARGO) test --workspace --all-targets
 
 ts-check:
-	$(PNPM) typecheck
-	$(PNPM) test
-	$(PNPM) build
+	$(NPM) run typecheck
+	$(NPM) test
+	$(NPM) run build
 
 test:
 	$(CARGO) test --workspace --all-targets
-	$(PNPM) test
+	$(NPM) test
 
 anchor-check:
 	$(ANCHOR) --version
@@ -33,13 +33,13 @@ anchor-test:
 	$(ANCHOR) test
 
 dev:
-	$(PNPM) dev
+	$(NPM) run dev
 
 dev-web:
-	$(PNPM) --filter pactline-web dev
+	$(NPM) run dev --workspace=apps/web
 
 dev-monitor:
-	$(PNPM) --filter pactline-monitor dev
+	$(NPM) run dev --workspace=apps/monitor
 
 check:
 	$(MAKE) rust-check
@@ -48,4 +48,4 @@ check:
 
 clean:
 	$(CARGO) clean
-	$(PNPM) -r exec rm -rf dist .next
+	rm -rf apps/*/dist apps/*/.next

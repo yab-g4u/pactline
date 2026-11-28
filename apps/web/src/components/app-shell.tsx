@@ -1,191 +1,281 @@
 "use client";
 
+import "./app-shell.css";
+
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { BrandMark } from "@/components/brand-mark";
-import { SessionProvider } from "@/components/session-context";
-import { sessionScope, type Session } from "@/lib/session";
-import { truncateMiddle } from "@/lib/format";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import {
+  Activity,
+  BarChart3,
+  BookOpen,
+  ChevronRight,
+  Compass,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Server,
+  Settings,
+  Workflow,
+  X,
+} from "lucide-react";
+import type { PactlineUser } from "@/lib/auth";
+import { BrandMark } from "./brand-mark";
 
 interface NavItem {
   href: string;
   label: string;
   icon: ReactNode;
+  exact?: boolean;
 }
 
-const NAV: NavItem[] = [
+const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
   {
-    href: "/app",
-    label: "Overview",
-    icon: (
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="2" y="2" width="5" height="5" stroke="currentColor" />
-        <rect x="9" y="2" width="5" height="5" stroke="currentColor" />
-        <rect x="2" y="9" width="5" height="5" stroke="currentColor" />
-        <rect x="9" y="9" width="5" height="5" stroke="currentColor" />
-      </svg>
-    ),
+    title: "Platform",
+    items: [
+      { href: "/app", label: "Overview", icon: <LayoutDashboard size={16} />, exact: true },
+      { href: "/app/workspace", label: "Workspace", icon: <Workflow size={16} /> },
+      { href: "/app/marketplace", label: "Marketplace", icon: <Compass size={16} /> },
+      { href: "/app/gateway", label: "Gateway", icon: <Server size={16} /> },
+      { href: "/app/intelligence", label: "Intelligence", icon: <BarChart3 size={16} /> },
+    ],
   },
   {
-    href: "/app/marketplace",
-    label: "Marketplace",
-    icon: (
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M2 5h12M2 5l1 9h10l1-9M2 5l2-3h8l2 3" stroke="currentColor" />
-        <path d="M6 8v3M10 8v3" stroke="currentColor" />
-      </svg>
-    ),
+    title: "Financials",
+    items: [
+      { href: "/app/settlement", label: "Settlement", icon: <CreditCard size={16} /> },
+      { href: "/app/activity", label: "Activity", icon: <Activity size={16} /> },
+    ],
   },
   {
-    href: "/app/playground",
-    label: "Playground",
-    icon: (
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M5 4 1.5 8 5 12M11 4l3.5 4L11 12" stroke="currentColor" />
-        <path d="M9 2.5 7 13.5" stroke="currentColor" />
-      </svg>
-    ),
-  },
-  {
-    href: "/app/payments",
-    label: "Payments & Guarantees",
-    icon: (
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="1.5" y="4" width="13" height="9" stroke="currentColor" />
-        <path d="M1.5 7h13M4 10.5h3" stroke="currentColor" />
-      </svg>
-    ),
-  },
-  {
-    href: "/app/activity",
-    label: "Activity",
-    icon: (
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M1.5 8h3l2-5 3 10 2-5h3" stroke="currentColor" />
-      </svg>
-    ),
+    title: "Developer",
+    items: [
+      { href: "/app/settings", label: "Settings", icon: <Settings size={16} /> },
+      { href: "/docs", label: "Docs", icon: <BookOpen size={16} /> },
+    ],
   },
 ];
 
-function isActive(pathname: string, href: string): boolean {
-  if (href === "/app") {
-    return pathname === "/app";
+function buildBreadcrumbs(pathname: string): Array<{ label: string; href: string }> {
+  const clean = pathname.replace(/\/+$/, "");
+  const parts = clean.split("/").filter(Boolean);
+  if (parts.length <= 1) {
+    return [{ label: "Overview", href: "/app" }];
   }
-  return pathname === href || pathname.startsWith(`${href}/`);
+
+  const crumbs: Array<{ label: string; href: string }> = [];
+  let acc = "";
+  for (let i = 0; i < parts.length; i++) {
+    const seg = parts[i]!;
+    acc += `/${seg}`;
+    if (i === 0 && seg === "app") {
+      continue;
+    }
+    const labelMap: Record<string, string> = {
+      workspace: "Workspace",
+      new: "New Workflow",
+      runs: "Run",
+      marketplace: "Marketplace",
+      providers: "Providers",
+      models: "Models",
+      compare: "Compare",
+      gateway: "Gateway",
+      playground: "Playground",
+      requests: "Requests",
+      intelligence: "Intelligence",
+      settlement: "Settlement",
+      payments: "Payment",
+      activity: "Activity",
+      settings: "Settings",
+      wallet: "Wallet",
+      "api-keys": "API Keys",
+      mcp: "MCP",
+      account: "Account",
+    };
+    crumbs.push({
+      label: labelMap[seg] ?? decodeURIComponent(seg),
+      href: acc,
+    });
+  }
+  return crumbs;
 }
 
 export function AppShell({
-  session,
+  user,
   children,
 }: {
-  session: Session;
+  user: PactlineUser;
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [navOpen, setNavOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
-  useEffect(() => {
-    setNavOpen(false);
-  }, [pathname]);
+  // Detect visual editor route (/app/workspace/:workflowId excluding /new and /runs/:runId)
+  const pathSegments = pathname.split("/").filter(Boolean);
+  const isCanvasEditor =
+    pathSegments[0] === "app" &&
+    pathSegments[1] === "workspace" &&
+    pathSegments.length === 3 &&
+    pathSegments[2] !== "new";
 
-  async function signOut() {
-    setBusy(true);
+  const breadcrumbs = buildBreadcrumbs(pathname);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-      router.refresh();
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      window.location.assign("/login");
     } finally {
-      setBusy(false);
+      setSigningOut(false);
     }
   }
 
-  const scope = sessionScope(session);
-  const accountLabel =
-    session.mode === "wallet" && session.address
-      ? truncateMiddle(session.address, 4, 4)
-      : "Guest workspace";
+  const initials = (user.name || user.email || "P")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
 
   return (
-    <SessionProvider session={session} scope={scope}>
-      <div className="app-shell">
-        <header className="mobile-bar">
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="Open navigation"
-            aria-expanded={navOpen}
-            onClick={() => setNavOpen((open) => !open)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
-          <Link className="brand compact" href="/app">
-            <BrandMark />
-            <span>Pactline</span>
-          </Link>
-          <span className="tag tag-muted">{session.mode === "guest" ? "Guest" : "Wallet"}</span>
-        </header>
+    <div className="pa-shell">
+      <div
+        className={`pa-drawer-backdrop ${mobileOpen ? "open" : ""}`}
+        onClick={() => setMobileOpen(false)}
+        aria-hidden="true"
+      />
 
-        {navOpen ? (
-          <button
-            className="nav-scrim"
-            type="button"
-            aria-label="Close navigation"
-            onClick={() => setNavOpen(false)}
-          />
-        ) : null}
+      <aside
+        className={`pa-sidebar ${collapsed ? "collapsed" : ""} ${mobileOpen ? "mobile-open" : ""}`}
+        aria-label="Application sidebar"
+      >
+        <div className="pa-sidebar-top">
+          <div className="pa-sidebar-brand-row">
+            <Link href="/" className="pa-brand-link" title="Pactline Public Site">
+              <BrandMark />
+              {!collapsed ? <span>Pactline</span> : null}
+            </Link>
 
-        <aside className={`sidebar ${navOpen ? "open" : ""}`}>
-          <Link className="brand sidebar-brand" href="/app">
-            <BrandMark />
-            <span>Pactline</span>
-          </Link>
+            <button
+              type="button"
+              className="pa-collapse-btn pa-hide-sm"
+              onClick={() => setCollapsed((v) => !v)}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {collapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
+            </button>
 
-          <nav className="side-nav" aria-label="Workspace">
-            <span className="side-label">Workspace</span>
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`side-link ${isActive(pathname, item.href) ? "active" : ""}`}
-                aria-current={isActive(pathname, item.href) ? "page" : undefined}
-              >
-                <span className="side-icon">{item.icon}</span>
-                {item.label}
-              </Link>
+            <button
+              type="button"
+              className="pa-collapse-btn"
+              style={{ display: mobileOpen ? "inline-flex" : "none" }}
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close sidebar"
+            >
+              <X size={14} />
+            </button>
+          </div>
+
+          <nav className="pa-nav-groups" aria-label="Control plane sections">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.title}>
+                <div className="pa-nav-group-label">{group.title}</div>
+                <div className="pa-nav-list">
+                  {group.items.map((item) => {
+                    const active = item.exact
+                      ? pathname === item.href
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`pa-nav-item ${active ? "active" : ""}`}
+                        onClick={() => setMobileOpen(false)}
+                        title={collapsed ? item.label : undefined}
+                      >
+                        {item.icon}
+                        <span className="pa-nav-label">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
             ))}
           </nav>
+        </div>
 
-          <div className="side-foot">
-            <div className="side-account">
-              <span className="side-label">Signed in</span>
-              <strong>{accountLabel}</strong>
-              <span className="side-account-meta">
-                {session.mode === "wallet" ? "Wallet signature session" : "Browser-local demo session"}
-              </span>
-            </div>
-            <div className="side-actions">
-              <Link className="side-link quiet" href="/">
-                Back to site
-              </Link>
-              <button
-                className="side-link quiet"
-                type="button"
-                onClick={signOut}
-                disabled={busy}
-              >
-                {busy ? "Signing out…" : "Sign out"}
-              </button>
+        <div className="pa-sidebar-footer">
+          <div className="pa-user-pill">
+            <span className="pa-user-avatar">{initials}</span>
+            <div className="pa-user-meta">
+              <span className="pa-user-name">{user.name}</span>
+              <span className="pa-user-email">{user.email}</span>
             </div>
           </div>
-        </aside>
 
-        <main className="app-main">{children}</main>
+          <button
+            type="button"
+            className="pa-nav-item"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            title="Sign out"
+          >
+            <LogOut size={15} />
+            <span className="pa-nav-label">{signingOut ? "Signing out…" : "Sign out"}</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="pa-main-col">
+        <header className="pa-topbar">
+          <div className="pa-topbar-left">
+            <button
+              type="button"
+              className="pa-mobile-toggle"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              <Menu size={17} />
+            </button>
+
+            <nav className="pa-breadcrumbs" aria-label="Breadcrumb">
+              <Link href="/app">Pactline</Link>
+              {breadcrumbs.map((crumb, idx) => (
+                <span key={crumb.href} style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                  <ChevronRight size={12} style={{ flexShrink: 0 }} />
+                  {idx === breadcrumbs.length - 1 ? (
+                    <span className="pa-breadcrumb-current">{crumb.label}</span>
+                  ) : (
+                    <Link href={crumb.href}>{crumb.label}</Link>
+                  )}
+                </span>
+              ))}
+            </nav>
+          </div>
+
+          <div className="pa-topbar-actions">
+            <span className="network-pill pa-hide-sm">
+              <i />
+              Devnet
+            </span>
+            <Link href="/app/workspace/new" className="pa-btn primary">
+              <Plus size={14} />
+              <span className="pa-hide-sm">New Workflow</span>
+            </Link>
+          </div>
+        </header>
+
+        <main className={isCanvasEditor ? "pa-content--canvas" : "pa-content"}>
+          {children}
+        </main>
       </div>
-    </SessionProvider>
+    </div>
   );
 }

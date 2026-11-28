@@ -22,9 +22,9 @@ export function GET() {
       usdcMint,
       usdcDecimals: USDC_DECIMALS,
       treasury,
-      feeUsdc: Number.isFinite(feeUsdc) && feeUsdc > 0 ? feeUsdc : DEFAULT_SETTLEMENT_FEE_USDC,
+      feeUsdc: Number.isFinite(feeUsdc) && feeUsdc >= 0 ? feeUsdc : DEFAULT_SETTLEMENT_FEE_USDC,
       feeBaseUnits: usdcToBaseUnits(
-        Number.isFinite(feeUsdc) && feeUsdc > 0 ? feeUsdc : DEFAULT_SETTLEMENT_FEE_USDC,
+        Number.isFinite(feeUsdc) && feeUsdc >= 0 ? feeUsdc : DEFAULT_SETTLEMENT_FEE_USDC,
       ).toString(),
       configured: Boolean(treasury),
       explorerBase: "https://explorer.solana.com",
