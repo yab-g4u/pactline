@@ -12,6 +12,7 @@ export interface ModelCatalogEntry {
   label: string;
   inputPerMillionUsd: number;
   outputPerMillionUsd: number;
+  capabilities: readonly string[];
 }
 
 export interface ProviderCatalogEntry {
@@ -63,6 +64,7 @@ export const PROVIDERS: readonly ProviderCatalogEntry[] = [
         label: "openai-fast",
         inputPerMillionUsd: 0,
         outputPerMillionUsd: 0,
+        capabilities: ["chat", "fast", "keyless", "free-tier"],
       },
     ],
     pricingSourceUrl: "https://pollinations.ai",
@@ -82,12 +84,14 @@ export const PROVIDERS: readonly ProviderCatalogEntry[] = [
         label: "gpt-4.1-mini",
         inputPerMillionUsd: 0.4,
         outputPerMillionUsd: 1.6,
+        capabilities: ["chat", "coding", "structured-text", "cost-efficient"],
       },
       {
         id: "gpt-4.1",
         label: "gpt-4.1",
         inputPerMillionUsd: 2,
         outputPerMillionUsd: 8,
+        capabilities: ["chat", "coding", "reasoning", "structured-text"],
       },
     ],
     pricingSourceUrl: "https://openai.com/api/pricing/",
@@ -107,12 +111,14 @@ export const PROVIDERS: readonly ProviderCatalogEntry[] = [
         label: "llama-3.3-70b-versatile",
         inputPerMillionUsd: 0.59,
         outputPerMillionUsd: 0.79,
+        capabilities: ["chat", "coding", "reasoning", "low-latency"],
       },
       {
         id: "llama-3.1-8b-instant",
         label: "llama-3.1-8b-instant",
         inputPerMillionUsd: 0.05,
         outputPerMillionUsd: 0.08,
+        capabilities: ["chat", "low-latency", "cost-efficient"],
       },
     ],
     pricingSourceUrl: "https://groq.com/pricing/",
@@ -129,6 +135,40 @@ export function getModel(
   modelId: string,
 ): ModelCatalogEntry | undefined {
   return provider.models.find((model) => model.id === modelId);
+}
+
+export function findCatalogModel(
+  modelIdOrPrefixed: string,
+  preferredProviderId?: string,
+): { provider: ProviderCatalogEntry; model: ModelCatalogEntry } | null {
+  const trimmed = modelIdOrPrefixed.trim();
+  if (!trimmed) return null;
+
+  let providerHint = preferredProviderId?.trim().toLowerCase();
+  let targetModelId = trimmed;
+  if (trimmed.includes("/") && !providerHint) {
+    const slashIdx = trimmed.indexOf("/");
+    const prefix = trimmed.slice(0, slashIdx).toLowerCase();
+    if (getProvider(prefix)) {
+      providerHint = prefix;
+      targetModelId = trimmed.slice(slashIdx + 1);
+    }
+  }
+
+  if (providerHint) {
+    const provider = getProvider(providerHint);
+    if (!provider) return null;
+    const model = getModel(provider, targetModelId);
+    return model ? { provider, model } : null;
+  }
+
+  for (const provider of PROVIDERS) {
+    const model = getModel(provider, targetModelId);
+    if (model) {
+      return { provider, model };
+    }
+  }
+  return null;
 }
 
 export function estimateCostUsd(

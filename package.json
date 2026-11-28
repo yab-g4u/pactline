@@ -24,7 +24,11 @@
   },
   "workspaces": ["apps/*"],
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/three": "^0.187.0",
     "@xyflow/react": "^13.0.3",
-    "lucide-react": "^1.83.0"
+    "lucide-react": "^1.83.0",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   }
 }

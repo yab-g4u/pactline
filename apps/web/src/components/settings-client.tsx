@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { connectWallet, disconnectWallet, restoreWallet } from "@/lib/wallet";
-import { PACTLINE_MCP_WORKFLOW_TOOLS } from "@/lib/mcp/tool-specs";
+import { McpSettingsPanel } from "./mcp-settings-panel";
 
 export type SettingsTab = "account" | "wallet" | "api-keys" | "mcp";
 
@@ -177,35 +177,7 @@ export function SettingsClient({
         </section>
       ) : null}
 
-      {activeTab === "mcp" ? (
-        <section className="pa-card">
-          <span className="micro">External MCP Interface</span>
-          <h2 style={{ fontSize: 19, fontWeight: 500 }}>Workflow MCP Tools</h2>
-          <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.6 }}>
-            Pactline exposes workflow discovery, validation, execution, and run inspection through a
-            shared backend module (<code>apps/web/src/lib/mcp/workflow-tools.ts</code>) so external
-            MCP clients invoke the exact same gateway and DAG engine.
-          </p>
-          <div className="table-wrap" style={{ marginTop: 4 }}>
-            <table className="market-table">
-              <thead>
-                <tr>
-                  <th>Tool Name</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PACTLINE_MCP_WORKFLOW_TOOLS.map((tool) => (
-                  <tr key={tool.name} style={{ cursor: "default" }}>
-                    <td className="mono">{tool.name}</td>
-                    <td>{tool.description}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
+      {activeTab === "mcp" ? <McpSettingsPanel user={user} /> : null}
     </div>
   );
 }

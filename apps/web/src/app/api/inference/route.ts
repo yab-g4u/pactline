@@ -1,4 +1,8 @@
+import crypto from "node:crypto";
+import { createDemoSessionUser, getServerSessionUser } from "@/lib/auth";
+import { getProvider } from "@/lib/catalog";
 import { executeInference } from "@/lib/inference-service";
+import { recordUsageEntry } from "@/lib/mcp/store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -8,6 +12,9 @@ interface InferenceBody {
   providerId?: unknown;
   modelId?: unknown;
   prompt?: unknown;
+  systemPrompt?: unknown;
+  temperature?: unknown;
+  maxTokens?: unknown;
 }
 
 export async function POST(request: Request) {
@@ -28,15 +35,43 @@ export async function POST(request: Request) {
     return Response.json({ error: "prompt must be at most 4000 characters" }, { status: 400 });
   }
 
+  const user = (await getServerSessionUser()) ?? createDemoSessionUser();
+  const requestId = `req_${crypto.randomUUID().slice(0, 12)}`;
+
   const outcome = await executeInference({
     providerId: body.providerId,
     modelId: body.modelId,
     prompt: body.prompt,
+    systemPrompt: typeof body.systemPrompt === "string" ? body.systemPrompt : undefined,
+    temperature: typeof body.temperature === "number" ? body.temperature : undefined,
+    maxTokens: typeof body.maxTokens === "number" ? body.maxTokens : undefined,
   });
 
   if (!outcome.ok) {
+    const provider = outcome.providerId ? getProvider(outcome.providerId) : undefined;
+    if (provider && outcome.modelId) {
+      recordUsageEntry({
+        requestId,
+        userId: user.id,
+        apiKeyId: null,
+        source: "gateway",
+        providerId: provider.id,
+        providerName: provider.name,
+        modelId: outcome.modelId,
+        upstreamModel: null,
+        status: "failed",
+        error: outcome.error,
+        latencyMs: outcome.latencyMs,
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        costUsd: 0,
+        createdAt: new Date().toISOString(),
+      });
+    }
     return Response.json(
       {
+        requestId,
         error: outcome.error,
         code: outcome.code,
         envKey: outcome.envKey,
@@ -50,8 +85,28 @@ export async function POST(request: Request) {
     );
   }
 
+  recordUsageEntry({
+    requestId,
+    userId: user.id,
+    apiKeyId: null,
+    source: "gateway",
+    providerId: outcome.providerId,
+    providerName: outcome.providerName,
+    modelId: outcome.modelId,
+    upstreamModel: outcome.upstreamModel,
+    status: "completed",
+    error: null,
+    latencyMs: outcome.latencyMs,
+    promptTokens: outcome.usage.promptTokens,
+    completionTokens: outcome.usage.completionTokens,
+    totalTokens: outcome.usage.totalTokens,
+    costUsd: outcome.cost.totalUsd,
+    createdAt: outcome.receivedAt,
+  });
+
   return Response.json(
     {
+      requestId,
       providerId: outcome.providerId,
       providerName: outcome.providerName,
       modelId: outcome.modelId,
