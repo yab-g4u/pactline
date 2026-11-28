@@ -2,8 +2,97 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Braces,
+  ChevronDown,
+  Coins,
+  Compass,
+  Plug,
+  ShieldCheck,
+  Terminal,
+  Workflow,
+  Zap,
+} from "lucide-react";
 import "./landing.css";
+
+type NavMenuKey = "product" | "developers";
+
+interface NavMenuItem {
+  label: string;
+  description: string;
+  href: string;
+  prefetch?: boolean;
+  icon: ReactNode;
+}
+
+const PRODUCT_MENU_ITEMS: NavMenuItem[] = [
+  {
+    label: "Visual Workflows",
+    description: "Compose parallel AI pipelines on an interactive DAG canvas.",
+    href: "/app/workspace",
+    prefetch: false,
+    icon: <Workflow size={15} />,
+  },
+  {
+    label: "Inference Gateway",
+    description: "Route prompts across configured providers via one HTTP endpoint.",
+    href: "/app/gateway",
+    prefetch: false,
+    icon: <Terminal size={15} />,
+  },
+  {
+    label: "Marketplace",
+    description: "Compare measured probe latencies and catalog USD rates live.",
+    href: "/app/marketplace",
+    prefetch: false,
+    icon: <Compass size={15} />,
+  },
+  {
+    label: "Solana Settlement",
+    description: "Verify devnet USDC transfers and on-chain balance deltas.",
+    href: "/app/settlement",
+    prefetch: false,
+    icon: <Coins size={15} />,
+  },
+];
+
+const DEVELOPER_MENU_ITEMS: NavMenuItem[] = [
+  {
+    label: "Documentation",
+    description: "Architecture guides, core concepts, and workflow node specs.",
+    href: "/docs",
+    icon: <BookOpen size={15} />,
+  },
+  {
+    label: "API Reference",
+    description: "Gateway HTTP contracts, SSE streams, and error schemas.",
+    href: "/docs/reference/api-reference",
+    icon: <Braces size={15} />,
+  },
+  {
+    label: "MCP Integration",
+    description: "Connect Claude, Cursor, and Windsurf over Streamable HTTP.",
+    href: "/app/settings/mcp",
+    prefetch: false,
+    icon: <Plug size={15} />,
+  },
+  {
+    label: "Solana Integration",
+    description: "Devnet wallet signing, SPL transfers, and tx verification.",
+    href: "/docs/solana-payments/solana-integration-overview",
+    icon: <ShieldCheck size={15} />,
+  },
+  {
+    label: "Quickstart",
+    description: "Execute your first routed inference call in under two minutes.",
+    href: "/docs/start-here/quickstart",
+    icon: <Zap size={15} />,
+  },
+];
 
 type PmKey = "pnpm" | "npm" | "yarn" | "bun";
 type ThemeMode = "light" | "dark";
@@ -271,10 +360,25 @@ export function LandingPage() {
   const [theme, setTheme] = useState<ThemeMode | null>(null);
   const [sysLight, setSysLight] = useState(false);
   const [mobMenuOpen, setMobMenuOpen] = useState(false);
+  const [mobSubmenu, setMobSubmenu] = useState<NavMenuKey | null>("product");
+  const [openNavMenu, setOpenNavMenu] = useState<NavMenuKey | null>(null);
+  const navItemsRef = useRef<HTMLDivElement>(null);
+  const productTriggerRef = useRef<HTMLButtonElement>(null);
+  const devTriggerRef = useRef<HTMLButtonElement>(null);
+  const megaPanelRef = useRef<HTMLDivElement>(null);
+  const closeMenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [curPm, setCurPm] = useState<PmKey>("pnpm");
   const [toastMsg, setToastMsg] = useState("Copied");
   const [toastOn, setToastOn] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [morphPortal, setMorphPortal] = useState<{
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+    expanded: boolean;
+  } | null>(null);
+  const morphTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [mkIdx, setMkIdx] = useState(0);
   const [ddHoverIdx, setDdHoverIdx] = useState(1);
@@ -370,17 +474,151 @@ export function LandingPage() {
     }
   }, [effectiveTheme]);
 
-  // Global Cmd+K / Ctrl+K shortcut for search bar
+  // Global Cmd+K / Ctrl+K shortcut, dropdown dismissal & prefetch /app for morph transition
   useEffect(() => {
+    router.prefetch("/app");
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         router.push("/app/marketplace");
+      } else if (e.key === "Escape" && openNavMenu) {
+        const prev = openNavMenu;
+        setOpenNavMenu(null);
+        requestAnimationFrame(() => {
+          if (prev === "product") productTriggerRef.current?.focus();
+          else devTriggerRef.current?.focus();
+        });
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (!openNavMenu) return;
+      const target = e.target as Node | null;
+      if (navItemsRef.current && target && !navItemsRef.current.contains(target)) {
+        setOpenNavMenu(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [router]);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      if (morphTimerRef.current) clearTimeout(morphTimerRef.current);
+      if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current);
+    };
+  }, [router, openNavMenu]);
+
+  const cancelCloseNavMenu = useCallback(() => {
+    if (closeMenuTimerRef.current) {
+      clearTimeout(closeMenuTimerRef.current);
+      closeMenuTimerRef.current = null;
+    }
+  }, []);
+
+  const openDropdownMenu = useCallback(
+    (menu: NavMenuKey) => {
+      cancelCloseNavMenu();
+      setOpenNavMenu(menu);
+    },
+    [cancelCloseNavMenu],
+  );
+
+  const scheduleCloseNavMenu = useCallback(() => {
+    cancelCloseNavMenu();
+    closeMenuTimerRef.current = setTimeout(() => {
+      setOpenNavMenu(null);
+    }, 150);
+  }, [cancelCloseNavMenu]);
+
+  const handleNavTriggerKeyDown = useCallback(
+    (menu: NavMenuKey, e: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+        if (e.key === "ArrowDown" || openNavMenu !== menu) {
+          e.preventDefault();
+          openDropdownMenu(menu);
+          requestAnimationFrame(() => {
+            const firstLink = megaPanelRef.current?.querySelector<HTMLAnchorElement>("a[href]");
+            firstLink?.focus();
+          });
+        }
+      } else if (e.key === "ArrowRight") {
+        if (menu === "product" && openNavMenu === "product") {
+          setOpenNavMenu("developers");
+          devTriggerRef.current?.focus();
+        }
+      } else if (e.key === "ArrowLeft") {
+        if (menu === "developers" && openNavMenu === "developers") {
+          setOpenNavMenu("product");
+          productTriggerRef.current?.focus();
+        }
+      }
+    },
+    [openDropdownMenu, openNavMenu],
+  );
+
+  const handleMegaPanelKeyDown = useCallback(
+    (menu: NavMenuKey, e: React.KeyboardEvent<HTMLDivElement>) => {
+      const links = Array.from(
+        megaPanelRef.current?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [],
+      );
+      if (links.length === 0) return;
+      const idx = links.indexOf(document.activeElement as HTMLAnchorElement);
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        links[(idx + 1 + links.length) % links.length]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        links[(idx - 1 + links.length) % links.length]?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        links[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        links[links.length - 1]?.focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        setOpenNavMenu(null);
+        if (menu === "product") productTriggerRef.current?.focus();
+        else devTriggerRef.current?.focus();
+      }
+    },
+    [],
+  );
+
+  const handleLaunchMorph = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>, targetHref = "/app") => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+      if (reduce || morphPortal) {
+        return;
+      }
+      e.preventDefault();
+      setMobMenuOpen(false);
+      const rect = e.currentTarget.getBoundingClientRect();
+      setMorphPortal({
+        top: Math.max(0, rect.top),
+        right: Math.max(0, window.innerWidth - rect.right),
+        bottom: Math.max(0, window.innerHeight - rect.bottom),
+        left: Math.max(0, rect.left),
+        expanded: false,
+      });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setMorphPortal((prev) => (prev ? { ...prev, expanded: true } : prev));
+        });
+      });
+      try {
+        sessionStorage.setItem("pl-morph-enter", "1");
+      } catch {
+        // ignore
+      }
+      morphTimerRef.current = setTimeout(() => {
+        router.push(targetHref);
+      }, 340);
+    },
+    [morphPortal, router],
+  );
 
   // Dither canvas setup for Hero (#hd) and CTA (#cd)
   useEffect(() => {
@@ -1151,35 +1389,212 @@ export function LandingPage() {
               pactline<span>/inference</span>
             </span>
           </Link>
-          <div className="items">
-            <Link href="/how-it-works">
-              <i>01 /</i>
-              <svg fill="none">
-                <use href="#i-flow" />
-              </svg>
-              Product
-            </Link>
-            <Link href="/marketplace">
+          <div
+            className="items"
+            ref={navItemsRef}
+            onMouseLeave={scheduleCloseNavMenu}
+            onMouseEnter={cancelCloseNavMenu}
+          >
+            <div className="nav-dd" onMouseEnter={() => openDropdownMenu("product")}>
+              <button
+                ref={productTriggerRef}
+                type="button"
+                className="nav-dd-trigger"
+                aria-expanded={openNavMenu === "product"}
+                aria-haspopup="true"
+                aria-controls="nav-mega-product"
+                onClick={() =>
+                  setOpenNavMenu((cur) => (cur === "product" ? null : "product"))
+                }
+                onKeyDown={(e) => handleNavTriggerKeyDown("product", e)}
+              >
+                <i>01 /</i>
+                <svg fill="none">
+                  <use href="#i-flow" />
+                </svg>
+                Product
+                <ChevronDown className="nav-dd-chev" aria-hidden="true" />
+              </button>
+            </div>
+
+            <Link
+              href="/app/marketplace"
+              prefetch={false}
+              onMouseEnter={() => setOpenNavMenu(null)}
+            >
               <i>02 /</i>
               <svg fill="none">
                 <use href="#i-book" />
               </svg>
               Marketplace
             </Link>
-            <Link href="/developers">
-              <i>03 /</i>
-              <svg fill="none">
-                <use href="#i-term" />
-              </svg>
-              Developers
-            </Link>
-            <Link href="/docs">
+
+            <div className="nav-dd" onMouseEnter={() => openDropdownMenu("developers")}>
+              <button
+                ref={devTriggerRef}
+                type="button"
+                className="nav-dd-trigger"
+                aria-expanded={openNavMenu === "developers"}
+                aria-haspopup="true"
+                aria-controls="nav-mega-developers"
+                onClick={() =>
+                  setOpenNavMenu((cur) => (cur === "developers" ? null : "developers"))
+                }
+                onKeyDown={(e) => handleNavTriggerKeyDown("developers", e)}
+              >
+                <i>03 /</i>
+                <svg fill="none">
+                  <use href="#i-term" />
+                </svg>
+                Developers
+                <ChevronDown className="nav-dd-chev" aria-hidden="true" />
+              </button>
+            </div>
+
+            <Link href="/docs" onMouseEnter={() => setOpenNavMenu(null)}>
               <i>04 /</i>
               <svg fill="none">
                 <use href="#i-plug" />
               </svg>
               Documentation
             </Link>
+
+            {openNavMenu === "product" ? (
+              <div
+                id="nav-mega-product"
+                ref={megaPanelRef}
+                className="nav-mega"
+                role="region"
+                aria-label="Product navigation"
+                onMouseEnter={cancelCloseNavMenu}
+                onKeyDown={(e) => handleMegaPanelKeyDown("product", e)}
+              >
+                <div className="nav-mega-col">
+                  <div className="nav-mega-label">
+                    <span>Product Suite</span>
+                    <span>4 Modules</span>
+                  </div>
+                  <div className="nav-mega-grid">
+                    {PRODUCT_MENU_ITEMS.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        prefetch={item.prefetch}
+                        className="nav-mega-item"
+                        onClick={() => setOpenNavMenu(null)}
+                      >
+                        <span className="nav-mega-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span className="nav-mega-copy">
+                          <span className="nav-mega-title-row">
+                            <span className="nav-mega-title">{item.label}</span>
+                            <ArrowUpRight size={13} className="nav-mega-arrow" aria-hidden="true" />
+                          </span>
+                          <span className="nav-mega-desc">{item.description}</span>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="nav-mega-spotlight">
+                  <div className="nav-mega-spot-top">
+                    <span className="nav-mega-spot-kicker">Control Plane</span>
+                    <div className="nav-mega-spot-title">
+                      Visual orchestration from prompt to settlement.
+                    </div>
+                    <p className="nav-mega-spot-desc">
+                      Fan out identical prompts concurrently, score measured latency, and verify
+                      devnet USDC deltas.
+                    </p>
+                  </div>
+                  <div className="nav-mega-spot-preview">
+                    <div>
+                      <b>DAG</b> Prompt → Parallel → Router
+                    </div>
+                    <div>
+                      <b>SLA</b> Verified on Solana Devnet
+                    </div>
+                  </div>
+                  <Link
+                    href="/app/workspace/smart-inference-route"
+                    prefetch={false}
+                    className="nav-mega-spot-cta"
+                    onClick={() => setOpenNavMenu(null)}
+                  >
+                    <span>Open Smart Route</span>
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+
+            {openNavMenu === "developers" ? (
+              <div
+                id="nav-mega-developers"
+                ref={megaPanelRef}
+                className="nav-mega is-dev"
+                role="region"
+                aria-label="Developers navigation"
+                onMouseEnter={cancelCloseNavMenu}
+                onKeyDown={(e) => handleMegaPanelKeyDown("developers", e)}
+              >
+                <div className="nav-mega-col">
+                  <div className="nav-mega-label">
+                    <span>Developer Surface</span>
+                    <span>Docs · SDK · MCP</span>
+                  </div>
+                  <div className="nav-mega-grid">
+                    {DEVELOPER_MENU_ITEMS.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        prefetch={item.prefetch}
+                        className="nav-mega-item"
+                        onClick={() => setOpenNavMenu(null)}
+                      >
+                        <span className="nav-mega-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span className="nav-mega-copy">
+                          <span className="nav-mega-title-row">
+                            <span className="nav-mega-title">{item.label}</span>
+                            <ArrowUpRight size={13} className="nav-mega-arrow" aria-hidden="true" />
+                          </span>
+                          <span className="nav-mega-desc">{item.description}</span>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="nav-mega-spotlight">
+                  <div className="nav-mega-spot-top">
+                    <span className="nav-mega-spot-kicker">Streamable HTTP</span>
+                    <div className="nav-mega-spot-title">Pactline MCP Server</div>
+                    <p className="nav-mega-spot-desc">
+                      Connect Claude, Cursor, Windsurf, or Claude Code with scoped bearer API keys.
+                    </p>
+                  </div>
+                  <div className="nav-mega-spot-preview">
+                    <div>
+                      <b>POST</b> /api/mcp
+                    </div>
+                    <div>search_providers · run_inference</div>
+                  </div>
+                  <Link
+                    href="/app/settings/mcp"
+                    prefetch={false}
+                    className="nav-mega-spot-cta"
+                    onClick={() => setOpenNavMenu(null)}
+                  >
+                    <span>Open MCP Console</span>
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            ) : null}
           </div>
           <div className="grow" />
           <button
@@ -1196,7 +1611,12 @@ export function LandingPage() {
           <Link className="btn o nav-signin" href="/login">
             Sign In
           </Link>
-          <Link className="btn w nav-cta" href="/app" prefetch={false}>
+          <Link
+            className="btn w nav-cta"
+            href="/app"
+            prefetch={false}
+            onClick={(e) => handleLaunchMorph(e, "/app")}
+          >
             Launch App{" "}
             <svg fill="none">
               <use href="#i-arrow" />
@@ -1220,15 +1640,80 @@ export function LandingPage() {
         </header>
 
         <div className={`mob-drawer${mobMenuOpen ? " open" : ""}`}>
-          <Link href="/how-it-works" onClick={() => setMobMenuOpen(false)}>
-            Product
-          </Link>
-          <Link href="/marketplace" onClick={() => setMobMenuOpen(false)}>
+          <button
+            type="button"
+            className="mob-dd-btn"
+            aria-expanded={mobSubmenu === "product"}
+            onClick={() =>
+              setMobSubmenu((cur) => (cur === "product" ? null : "product"))
+            }
+          >
+            <span>Product</span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+          {mobSubmenu === "product" ? (
+            <div className="mob-dd-panel">
+              {PRODUCT_MENU_ITEMS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={item.prefetch}
+                  className="mob-dd-item"
+                  onClick={() => setMobMenuOpen(false)}
+                >
+                  <span className="mob-dd-item-icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span>
+                    <div className="mob-dd-item-title">{item.label}</div>
+                    <div className="mob-dd-item-desc">{item.description}</div>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : null}
+
+          <Link
+            href="/app/marketplace"
+            prefetch={false}
+            onClick={() => setMobMenuOpen(false)}
+          >
             Marketplace
           </Link>
-          <Link href="/developers" onClick={() => setMobMenuOpen(false)}>
-            Developers
-          </Link>
+
+          <button
+            type="button"
+            className="mob-dd-btn"
+            aria-expanded={mobSubmenu === "developers"}
+            onClick={() =>
+              setMobSubmenu((cur) => (cur === "developers" ? null : "developers"))
+            }
+          >
+            <span>Developers</span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+          {mobSubmenu === "developers" ? (
+            <div className="mob-dd-panel">
+              {DEVELOPER_MENU_ITEMS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={item.prefetch}
+                  className="mob-dd-item"
+                  onClick={() => setMobMenuOpen(false)}
+                >
+                  <span className="mob-dd-item-icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span>
+                    <div className="mob-dd-item-title">{item.label}</div>
+                    <div className="mob-dd-item-desc">{item.description}</div>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : null}
+
           <Link href="/docs" onClick={() => setMobMenuOpen(false)}>
             Documentation
           </Link>
@@ -1236,7 +1721,12 @@ export function LandingPage() {
             <Link className="btn o" href="/login" onClick={() => setMobMenuOpen(false)}>
               Sign In
             </Link>
-            <Link className="btn w" href="/app" prefetch={false} onClick={() => setMobMenuOpen(false)}>
+            <Link
+              className="btn w"
+              href="/app"
+              prefetch={false}
+              onClick={(e) => handleLaunchMorph(e, "/app")}
+            >
               Launch App
             </Link>
           </div>
@@ -2793,7 +3283,9 @@ export function LandingPage() {
               <h4>Platform</h4>
               <ul>
                 <li>
-                  <Link href="/marketplace">Marketplace</Link>
+                  <Link href="/app/marketplace" prefetch={false}>
+                    Marketplace
+                  </Link>
                 </li>
                 <li>
                   <Link href="/app/gateway/playground" prefetch={false}>
@@ -2847,13 +3339,13 @@ export function LandingPage() {
               <h4>Resources</h4>
               <ul>
                 <li>
-                  <Link href="/how-it-works">Product</Link>
+                  <Link href="/docs/start-here/pactline-architecture">Architecture</Link>
                 </li>
                 <li>
-                  <Link href="/developers">Developers</Link>
+                  <Link href="/docs/reference/api-reference">API Reference</Link>
                 </li>
                 <li>
-                  <Link href="/pricing">Pricing</Link>
+                  <Link href="/docs/start-here/quickstart">Quickstart</Link>
                 </li>
                 <li>
                   <Link href="/app/marketplace/compare" prefetch={false}>
@@ -2869,7 +3361,11 @@ export function LandingPage() {
               <h4>Pactline</h4>
               <ul>
                 <li>
-                  <Link href="/app" prefetch={false}>
+                  <Link
+                    href="/app"
+                    prefetch={false}
+                    onClick={(e) => handleLaunchMorph(e, "/app")}
+                  >
                     Launch App
                   </Link>
                 </li>
@@ -2935,6 +3431,31 @@ export function LandingPage() {
       <div className={`toast${toastOn ? " on" : ""}`} id="toast">
         {toastMsg}
       </div>
+
+      {morphPortal ? (
+        <div
+          className={`pl-morph-portal${morphPortal.expanded ? " expanded" : ""}`}
+          aria-hidden="true"
+          style={{
+            clipPath: morphPortal.expanded
+              ? "inset(0px 0px 0px 0px round 0px)"
+              : `inset(${morphPortal.top}px ${morphPortal.right}px ${morphPortal.bottom}px ${morphPortal.left}px round 4px)`,
+          }}
+        >
+          <div className="pl-morph-frame">
+            <div className="pl-morph-line" />
+            <div className="pl-morph-mark">
+              <svg width="24" height="24" viewBox="0 0 20 20" fill="currentColor">
+                <rect x="1" y="2" width="18" height="3.4" rx=".6" />
+                <rect x="1" y="8.3" width="11" height="3.4" rx=".6" />
+                <rect x="14" y="8.3" width="5" height="3.4" rx=".6" />
+                <rect x="1" y="14.6" width="18" height="3.4" rx=".6" opacity=".55" />
+              </svg>
+              <span>pactline / control-plane</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

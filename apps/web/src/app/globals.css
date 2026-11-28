@@ -29,21 +29,24 @@
     margin: 0;
     padding: 0;
   }
+}
 
-  html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 96px;
-  }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
 
-  body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--display);
-    font-size: 15px;
-    line-height: 1.45;
-    -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-  }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+@layer base {
 
   a {
     color: inherit;

@@ -53,6 +53,10 @@ export function SettingsClient({
     { id: "mcp", label: "MCP Configuration", href: "/app/settings/mcp" },
   ];
 
+  if (activeTab === "mcp") {
+    return <McpSettingsPanel user={user} />;
+  }
+
   return (
     <div>
       <div className="pa-page-head">
@@ -176,8 +180,6 @@ export function SettingsClient({
           </div>
         </section>
       ) : null}
-
-      {activeTab === "mcp" ? <McpSettingsPanel user={user} /> : null}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import {
   Activity,
   BarChart3,
   BookOpen,
-  ChevronDown,
+  ChevronRight,
   Coins,
   Compass,
   GitCompare,
@@ -19,7 +19,10 @@ import {
   LogIn,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
+  PlusSquare,
   Plug,
   Settings,
   Terminal,
@@ -36,67 +39,183 @@ interface NavItem {
   isActive?: (pathname: string) => boolean;
 }
 
-const TOP_NAV_ITEMS: NavItem[] = [
+const NAV_GROUPS: Array<{ title: string | null; items: NavItem[] }> = [
   {
-    href: "/app",
-    label: "Overview",
-    icon: <LayoutDashboard size={14} />,
-    isActive: (pathname) => pathname === "/app",
+    title: null,
+    items: [
+      {
+        href: "/app",
+        label: "Overview",
+        icon: <LayoutDashboard size={16} />,
+        isActive: (pathname) => pathname === "/app",
+      },
+    ],
   },
   {
-    href: "/app/marketplace",
-    label: "Marketplace",
-    icon: <Compass size={14} />,
-    isActive: (pathname) =>
-      pathname === "/app/marketplace" ||
-      pathname.startsWith("/app/marketplace/providers/") ||
-      pathname.startsWith("/app/marketplace/models/") ||
-      pathname === "/app/marketplace/compare",
+    title: "Discover",
+    items: [
+      {
+        href: "/app/marketplace",
+        label: "Provider Marketplace",
+        icon: <Compass size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/marketplace" ||
+          pathname.startsWith("/app/marketplace/providers/") ||
+          pathname.startsWith("/app/marketplace/models/"),
+      },
+      {
+        href: "/app/marketplace/compare",
+        label: "Model Comparison",
+        icon: <GitCompare size={16} />,
+        isActive: (pathname) => pathname === "/app/marketplace/compare",
+      },
+    ],
   },
   {
-    href: "/app/workspace",
-    label: "Workflows",
-    icon: <Workflow size={14} />,
-    isActive: (pathname) =>
-      pathname === "/app/workspace" ||
-      pathname.startsWith("/app/workspace/"),
+    title: "Build",
+    items: [
+      {
+        href: "/app/workspace",
+        label: "Workflows",
+        icon: <Workflow size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/workspace" ||
+          (pathname.startsWith("/app/workspace/") &&
+            !pathname.startsWith("/app/workspace/new")),
+      },
+      {
+        href: "/app/workspace/new",
+        label: "New Workflow",
+        icon: <PlusSquare size={16} />,
+        isActive: (pathname) => pathname === "/app/workspace/new",
+      },
+      {
+        href: "/app/gateway/playground",
+        label: "Inference Playground",
+        icon: <Terminal size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/gateway/playground" ||
+          pathname === "/app/gateway" ||
+          pathname.startsWith("/app/gateway/"),
+      },
+    ],
   },
   {
-    href: "/app/gateway/playground",
-    label: "Playground",
-    icon: <Terminal size={14} />,
-    isActive: (pathname) =>
-      pathname === "/app/gateway/playground" ||
-      pathname === "/app/gateway" ||
-      pathname.startsWith("/app/gateway/"),
+    title: "Solana",
+    items: [
+      {
+        href: "/app/settlement",
+        label: "USDC Settlement",
+        icon: <Coins size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/settlement" ||
+          pathname.startsWith("/app/settlement/payments/"),
+      },
+      {
+        href: "/app/settlement/history",
+        label: "Payment History",
+        icon: <History size={16} />,
+        isActive: (pathname) => pathname === "/app/settlement/history",
+      },
+    ],
   },
   {
-    href: "/app/settlement",
-    label: "Settlement",
-    icon: <Coins size={14} />,
-    isActive: (pathname) =>
-      pathname === "/app/settlement" ||
-      pathname.startsWith("/app/settlement/"),
+    title: "Monitor",
+    items: [
+      {
+        href: "/app/intelligence",
+        label: "Usage & Analytics",
+        icon: <BarChart3 size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/intelligence" || pathname.startsWith("/app/intelligence/"),
+      },
+      {
+        href: "/app/activity",
+        label: "Request History",
+        icon: <Activity size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/activity" || pathname.startsWith("/app/activity/"),
+      },
+    ],
   },
   {
-    href: "/app/mcp",
-    label: "MCP Integration",
-    icon: <Plug size={14} />,
-    isActive: (pathname) => pathname === "/app/mcp" || pathname === "/app/settings/mcp",
-  },
-  {
-    href: "/app/intelligence",
-    label: "Analytics",
-    icon: <BarChart3 size={14} />,
-    isActive: (pathname) => pathname === "/app/intelligence",
-  },
-  {
-    href: "/app/settings",
-    label: "Settings",
-    icon: <Settings size={14} />,
-    isActive: (pathname) => pathname.startsWith("/app/settings"),
+    title: "Developers",
+    items: [
+      {
+        href: "/app/settings/api-keys",
+        label: "API Keys",
+        icon: <KeyRound size={16} />,
+        isActive: (pathname) => pathname === "/app/settings/api-keys",
+      },
+      {
+        href: "/app/settings/mcp",
+        label: "MCP Integration",
+        icon: <Plug size={16} />,
+        isActive: (pathname) => pathname === "/app/settings/mcp",
+      },
+      {
+        href: "/docs",
+        label: "Documentation",
+        icon: <BookOpen size={16} />,
+        isActive: (pathname) => pathname === "/docs" || pathname.startsWith("/docs/"),
+      },
+      {
+        href: "/app/settings",
+        label: "Settings",
+        icon: <Settings size={16} />,
+        isActive: (pathname) =>
+          pathname === "/app/settings" ||
+          pathname === "/app/settings/account" ||
+          pathname === "/app/settings/wallet",
+      },
+    ],
   },
 ];
+
+function buildBreadcrumbs(pathname: string): Array<{ label: string; href: string }> {
+  const clean = pathname.replace(/\/+$/, "");
+  const parts = clean.split("/").filter(Boolean);
+  if (parts.length <= 1) {
+    return [{ label: "Overview", href: "/app" }];
+  }
+
+  const crumbs: Array<{ label: string; href: string }> = [];
+  let acc = "";
+  for (let i = 0; i < parts.length; i++) {
+    const seg = parts[i]!;
+    acc += `/${seg}`;
+    if (i === 0 && seg === "app") {
+      continue;
+    }
+    const labelMap: Record<string, string> = {
+      workspace: "Workflows",
+      new: "New Workflow",
+      runs: "Run",
+      marketplace: "Provider Marketplace",
+      providers: "Providers",
+      models: "Models",
+      compare: "Model Comparison",
+      gateway: "Gateway",
+      playground: "Inference Playground",
+      requests: "Requests",
+      intelligence: "Usage & Analytics",
+      settlement: "USDC Settlement",
+      history: "Payment History",
+      payments: "Payment",
+      activity: "Request History",
+      settings: "Settings",
+      wallet: "Wallet",
+      "api-keys": "API Keys",
+      mcp: "MCP Integration",
+      account: "Account",
+    };
+    crumbs.push({
+      label: labelMap[seg] ?? decodeURIComponent(seg),
+      href: acc,
+    });
+  }
+  return crumbs;
+}
 
 export function AppShell({
   user,
@@ -108,10 +227,11 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
+  // Detect visual editor route (/app/workspace/:workflowId excluding /new and /runs/:runId)
   const pathSegments = pathname.split("/").filter(Boolean);
   const isCanvasEditor =
     pathSegments[0] === "app" &&
@@ -119,9 +239,22 @@ export function AppShell({
     pathSegments.length === 3 &&
     pathSegments[2] !== "new";
 
-  if (isCanvasEditor) {
+  const cleanPath = pathname.replace(/\/+$/, "");
+  const isLaunchpad = cleanPath === "/app";
+  const isDarkConsole =
+    cleanPath === "/app/settings/mcp" || cleanPath === "/app/mcp";
+
+  const breadcrumbs = buildBreadcrumbs(pathname);
+
+  if (isCanvasEditor || isLaunchpad) {
     return (
-      <div style={{ height: "100dvh", width: "100%", overflow: "hidden" }}>
+      <div
+        style={
+          isLaunchpad
+            ? { minHeight: "100dvh", width: "100%", background: "#000" }
+            : { height: "100dvh", width: "100%", overflow: "hidden" }
+        }
+      >
         {children}
       </div>
     );
@@ -145,335 +278,154 @@ export function AppShell({
     .join("");
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--paper)" }}>
-      {/* Top Navigation Header (Sidebar completely removed) */}
-      <header
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 50,
-          background: "rgba(244, 242, 236, 0.9)",
-          backdropFilter: "blur(14px)",
-          WebkitBackdropFilter: "blur(14px)",
-          borderBottom: "1px solid var(--line)",
-          height: 64,
-        }}
+    <div className={`pa-shell${isDarkConsole ? " pa-shell--dark" : ""}`}>
+      <div
+        className={`pa-drawer-backdrop ${mobileOpen ? "open" : ""}`}
+        onClick={() => setMobileOpen(false)}
+        aria-hidden="true"
+      />
+
+      <aside
+        className={`pa-sidebar ${collapsed ? "collapsed" : ""} ${mobileOpen ? "mobile-open" : ""}`}
+        aria-label="Application sidebar"
       >
-        <div
-          style={{
-            maxWidth: "var(--max)",
-            margin: "0 auto",
-            height: "100%",
-            padding: "0 28px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 20,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-            <Link
-              href="/app"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 10,
-                fontSize: 18,
-                fontWeight: 600,
-                letterSpacing: "-0.035em",
-                color: "var(--ink)",
-              }}
-            >
+        <div className="pa-sidebar-top">
+          <div className="pa-sidebar-brand-row">
+            <Link href="/" className="pa-brand-link" title="Pactline Public Site">
               <BrandMark />
-              <span>Pactline</span>
+              {!collapsed ? <span>Pactline</span> : null}
             </Link>
-
-            <nav
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-                overflowX: "auto",
-              }}
-              className="pa-hide-sm"
-            >
-              {TOP_NAV_ITEMS.map((item) => {
-                const active = item.isActive
-                  ? item.isActive(pathname)
-                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      padding: "6px 12px",
-                      borderRadius: 6,
-                      fontFamily: "var(--mono)",
-                      fontSize: 11.5,
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: active ? "var(--ink)" : "var(--muted)",
-                      background: active ? "var(--paper-3)" : "transparent",
-                      fontWeight: active ? 600 : 400,
-                      transition: "color 0.15s, background 0.15s",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {item.icon}
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span
-              className="network-pill pa-hide-sm"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "3px 10px",
-                borderRadius: 20,
-                border: "1px solid var(--line)",
-                fontFamily: "var(--mono)",
-                fontSize: 10.5,
-                textTransform: "uppercase",
-                background: "var(--paper-2)",
-                color: "var(--muted)",
-              }}
-            >
-              <i style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--ok)", display: "inline-block" }} />
-              Devnet
-            </span>
-
-            <Link
-              href="/app/workspace/new"
-              className="pa-btn primary"
-              style={{ height: 34, padding: "0 14px", fontSize: 13 }}
-            >
-              <Plus size={14} />
-              <span className="pa-hide-sm">New Workflow</span>
-            </Link>
-
-            {/* User Profile / Auth Control */}
-            <div style={{ position: "relative" }}>
-              <button
-                type="button"
-                onClick={() => setUserDropdownOpen((v) => !v)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "4px 8px",
-                  borderRadius: 6,
-                  border: "1px solid var(--line)",
-                  background: "var(--paper-2)",
-                  cursor: "pointer",
-                }}
-              >
-                <span
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: "50%",
-                    background: "var(--accent)",
-                    color: "var(--paper)",
-                    display: "grid",
-                    placeItems: "center",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    fontFamily: "var(--mono)",
-                  }}
-                >
-                  {initials}
-                </span>
-                <span className="pa-hide-sm" style={{ fontSize: 13, fontWeight: 500 }}>
-                  {isAuthenticated ? user.name : "Demo User"}
-                </span>
-                <ChevronDown size={13} style={{ color: "var(--muted)" }} />
-              </button>
-
-              {userDropdownOpen ? (
-                <div
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: "calc(100% + 8px)",
-                    width: 220,
-                    background: "var(--paper)",
-                    border: "1px solid var(--line-strong)",
-                    borderRadius: 8,
-                    boxShadow: "0 10px 30px rgba(0,0,0,0.12)",
-                    padding: 8,
-                    zIndex: 60,
-                  }}
-                >
-                  <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--line)", marginBottom: 6 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>
-                      {isAuthenticated ? user.name : "Demo Workspace"}
-                    </div>
-                    <div className="mono small" style={{ color: "var(--muted)", wordBreak: "break-all" }}>
-                      {isAuthenticated ? user.email : "guest@pactline.dev"}
-                    </div>
-                  </div>
-
-                  <Link
-                    href="/app/settings/account"
-                    onClick={() => setUserDropdownOpen(false)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      fontSize: 13,
-                      color: "var(--ink)",
-                    }}
-                  >
-                    <Settings size={14} /> Account Settings
-                  </Link>
-
-                  <Link
-                    href="/app/settings/api-keys"
-                    onClick={() => setUserDropdownOpen(false)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      fontSize: 13,
-                      color: "var(--ink)",
-                    }}
-                  >
-                    <KeyRound size={14} /> API Keys
-                  </Link>
-
-                  <div style={{ borderTop: "1px solid var(--line)", marginTop: 6, paddingTop: 6 }}>
-                    {isAuthenticated ? (
-                      <button
-                        type="button"
-                        onClick={handleSignOut}
-                        disabled={signingOut}
-                        style={{
-                          width: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                          padding: "8px 12px",
-                          borderRadius: 6,
-                          fontSize: 13,
-                          color: "var(--bad)",
-                          background: "none",
-                          border: 0,
-                          cursor: "pointer",
-                          textAlign: "left",
-                        }}
-                      >
-                        <LogOut size={14} />
-                        {signingOut ? "Signing out…" : "Sign out"}
-                      </button>
-                    ) : (
-                      <Link
-                        href="/login"
-                        onClick={() => setUserDropdownOpen(false)}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                          padding: "8px 12px",
-                          borderRadius: 6,
-                          fontSize: 13,
-                          color: "var(--accent)",
-                        }}
-                      >
-                        <LogIn size={14} /> Sign in
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              ) : null}
-            </div>
 
             <button
               type="button"
-              className="pa-hide-lg"
-              onClick={() => setMobileOpen((v) => !v)}
-              style={{
-                background: "none",
-                border: "1px solid var(--line)",
-                padding: 6,
-                borderRadius: 6,
-                cursor: "pointer",
-              }}
-              aria-label="Toggle menu"
+              className="pa-collapse-btn pa-hide-sm"
+              onClick={() => setCollapsed((v) => !v)}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
-              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+              {collapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
+            </button>
+
+            <button
+              type="button"
+              className="pa-collapse-btn"
+              style={{ display: mobileOpen ? "inline-flex" : "none" }}
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close sidebar"
+            >
+              <X size={14} />
             </button>
           </div>
+
+          <nav className="pa-nav-groups" aria-label="Control plane sections">
+            {NAV_GROUPS.map((group, groupIdx) => (
+              <div key={group.title ?? `group-${groupIdx}`}>
+                {group.title ? <div className="pa-nav-group-label">{group.title}</div> : null}
+                <div className="pa-nav-list">
+                  {group.items.map((item) => {
+                    const active = item.isActive
+                      ? item.isActive(pathname)
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`pa-nav-item ${active ? "active" : ""}`}
+                        onClick={() => setMobileOpen(false)}
+                        title={collapsed ? item.label : undefined}
+                      >
+                        {item.icon}
+                        <span className="pa-nav-label">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
         </div>
 
-        {/* Mobile Navigation Drawer */}
-        {mobileOpen ? (
-          <div
-            style={{
-              position: "absolute",
-              top: 64,
-              left: 0,
-              right: 0,
-              background: "var(--paper)",
-              borderBottom: "1px solid var(--line)",
-              padding: "16px 24px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-              boxShadow: "0 10px 30px rgba(0,0,0,0.1)",
-              zIndex: 49,
-            }}
-          >
-            {TOP_NAV_ITEMS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  padding: "10px 12px",
-                  borderRadius: 6,
-                  fontFamily: "var(--mono)",
-                  fontSize: 12.5,
-                  textTransform: "uppercase",
-                  color: "var(--ink)",
-                  background: "var(--paper-2)",
-                }}
-              >
-                {item.icon}
-                {item.label}
-              </Link>
-            ))}
+        <div className="pa-sidebar-footer">
+          <div className="pa-user-pill">
+            <span className="pa-user-avatar">{initials}</span>
+            <div className="pa-user-meta">
+              <span className="pa-user-name">
+                {isAuthenticated ? user.name : "Demo Workspace"}
+              </span>
+              <span className="pa-user-email">
+                {isAuthenticated ? user.email : "No-auth workspace"}
+              </span>
+            </div>
           </div>
-        ) : null}
-      </header>
 
-      {/* Main Content Area */}
-      <main
-        style={{
-          flex: 1,
-          maxWidth: "var(--max)",
-          width: "100%",
-          margin: "0 auto",
-          padding: "32px 28px 64px",
-        }}
-      >
-        {children}
-      </main>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              className="pa-nav-item"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              title="Sign out"
+            >
+              <LogOut size={15} />
+              <span className="pa-nav-label">{signingOut ? "Signing out…" : "Sign out"}</span>
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="pa-nav-item"
+              onClick={() => setMobileOpen(false)}
+              title="Sign in"
+            >
+              <LogIn size={15} />
+              <span className="pa-nav-label">Sign in</span>
+            </Link>
+          )}
+        </div>
+      </aside>
+
+      <div className="pa-main-col">
+        <header className="pa-topbar">
+          <div className="pa-topbar-left">
+            <button
+              type="button"
+              className="pa-mobile-toggle"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              <Menu size={17} />
+            </button>
+
+            <nav className="pa-breadcrumbs" aria-label="Breadcrumb">
+              <Link href="/app">Pactline</Link>
+              {breadcrumbs.map((crumb, idx) => (
+                <span key={crumb.href} style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                  <ChevronRight size={12} style={{ flexShrink: 0 }} />
+                  {idx === breadcrumbs.length - 1 ? (
+                    <span className="pa-breadcrumb-current">{crumb.label}</span>
+                  ) : (
+                    <Link href={crumb.href}>{crumb.label}</Link>
+                  )}
+                </span>
+              ))}
+            </nav>
+          </div>
+
+          <div className="pa-topbar-actions">
+            <span className="network-pill pa-hide-sm">
+              <i />
+              Devnet
+            </span>
+            <Link href="/app/workspace/new" className="pa-btn primary">
+              <Plus size={14} />
+              <span className="pa-hide-sm">New Workflow</span>
+            </Link>
+          </div>
+        </header>
+
+        <main className={isCanvasEditor ? "pa-content--canvas" : "pa-content"}>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
