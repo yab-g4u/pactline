@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pactline Inference Workspace</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f8;--pn:#fff;--bd:#e1e4ea;--bd2:#cdd2dc;--tx:#1b2030;--mu:#667085;--ac:#5a4be0;--acs:#eeecfd;--ok:#1b9c6a;--oks:#e5f6ee;--er:#d6384e;--ers:#fdecef;--am:#b7791f;--ams:#fdf3e1;--blue:#2f6fed;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--pn)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--pn);color:var(--tx);font:13px/1.45 'IBM Plex Sans',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--pn);border:1px solid var(--bd2);border-radius:7px;padding:5px 11px;cursor:pointer}button:hover{background:#f0f1f5}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.node:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:500}button.pri:hover{background:#4a3bd0}button.pri.stop{background:var(--er);border-color:var(--er)}button.dng:hover{color:var(--er);border-color:var(--er)}
+button.sm{padding:3px 9px;font-size:12px}button:disabled{opacity:.5;cursor:not-allowed}
+#app{height:100%;display:grid;grid-template-columns:216px 1fr 320px;grid-template-rows:54px 1fr}#app.noinsp{grid-template-columns:216px 1fr 0}
+header{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--bd);background:var(--pn);min-width:0}
+.brand{display:flex;gap:8px;align-items:center;font-weight:600}.sep{color:var(--bd2)}
+#wfn{border:1px solid transparent;border-radius:6px;padding:5px 8px;font-weight:500;width:230px;min-width:90px;background:transparent}#wfn:hover,#wfn:focus{border-color:var(--bd2);background:var(--pn)}
+#dirty{font-size:12px;color:var(--am);opacity:0}#dirty.on{opacity:1}
+.grow{flex:1}.pill{padding:3px 11px;border-radius:99px;background:var(--bg);color:var(--mu);white-space:nowrap;font-weight:500}
+.pill.running{background:#e8f0fe;color:var(--blue)}.pill.ok{background:var(--oks);color:var(--ok)}.pill.failed,.pill.invalid{background:var(--ers);color:var(--er)}.pill.wait{background:var(--ams);color:var(--am)}
+.chip{font-weight:500;font-size:11.5px;color:var(--am);background:var(--ams);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.zg{display:flex}.zg button{border-radius:0;margin-left:-1px;padding:5px 9px}.zg button:first-child{border-radius:7px 0 0 7px;margin:0}.zg button:last-child{border-radius:0 7px 7px 0}
+#lib{border-right:1px solid var(--bd);background:var(--pn);display:flex;flex-direction:column;min-height:0}
+.sh{padding:12px}.sh input{width:100%;border:1px solid var(--bd2);border-radius:7px;padding:6px 9px;background:var(--bg)}
+.scroll{overflow:auto;flex:1;padding:4px 12px 12px;min-height:0}
+.li{display:flex;gap:10px;align-items:center;padding:8px 9px;margin-bottom:7px;border:1px solid var(--bd);border-radius:9px;cursor:grab;width:100%;text-align:left;background:var(--pn)}.li:hover{border-color:var(--ac);background:var(--acs)}.li b{display:block;font-weight:500}.li small{color:var(--mu);font-size:11.5px;line-height:1.3;display:block}
+.ni{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;flex:none;background:var(--acs);color:var(--ac)}.ni svg{width:16px;height:16px}
+.t-input .ni,.ni.t-input{background:#eef0f4;color:#475066}.t-compare .ni,.ni.t-compare{background:#e3f4f7;color:#0d7f93}.t-output .ni,.ni.t-output{background:var(--oks);color:var(--ok)}
+.tip{border-top:1px solid var(--bd);padding:12px;color:var(--mu);font-size:12px;line-height:1.5}.tip b{color:var(--tx);font-weight:500}
+#mid{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+#cv{position:relative;flex:1;overflow:hidden;background-image:radial-gradient(#cfd3dc 1px,transparent 1.2px);background-size:24px 24px;cursor:grab;touch-action:none}
+#cv.pan{cursor:grabbing}#world{position:absolute;left:0;top:0;transform-origin:0 0}#eg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+.e{fill:none;stroke:#aab1c0;stroke-width:2}.e.done{stroke:var(--ok)}.e.flow{stroke:var(--blue);stroke-dasharray:7 6;animation:dash .7s linear infinite}.e.err{stroke:var(--er);stroke-dasharray:3 5}.e.sel{stroke:var(--ac);stroke-width:3}.e.tmp{stroke:var(--ac);stroke-dasharray:6 5}
+.eh{fill:none;stroke:transparent;stroke-width:18;cursor:pointer}.ex{cursor:pointer}.ex circle{fill:#fff;stroke:var(--er);stroke-width:1.5}.ex path{stroke:var(--er);stroke-width:1.8}
+@keyframes dash{to{stroke-dashoffset:-13}}
+.node{position:absolute;width:220px;height:84px;background:var(--pn);border:1px solid var(--bd2);border-radius:12px;padding:10px 14px 0;cursor:grab;user-select:none;box-shadow:0 1px 2px rgba(20,25,40,.06)}
+.node:hover{border-color:#aab1c0}.node.sel{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.node.running{border-color:var(--blue)}.node.ok{border-color:#8fd3b6}.node.failed{border-color:var(--er)}.node.waiting{border-color:#e6c27a}
+.node.sel.ok,.node.sel.failed,.node.sel.running,.node.sel.waiting{box-shadow:0 0 0 3px var(--acs)}
+.nh{display:flex;align-items:center;gap:9px;height:30px}.nh b{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns{color:var(--mu);font-size:12px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm{font-size:11.5px;margin-top:2px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ok .nm{color:var(--ok)}.failed .nm{color:var(--er)}.running .nm{color:var(--blue)}.waiting .nm{color:var(--am)}
+.dot{width:10px;height:10px;border-radius:50%;background:#cdd2dc;flex:none}.running .dot{background:var(--blue);animation:pulse 1s ease-in-out infinite}.ok .dot{background:var(--ok)}.failed .dot{background:var(--er)}.waiting .dot{background:var(--am)}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(47,111,237,.18);opacity:.65}}
+.vw{width:16px;height:16px;border-radius:50%;background:var(--ams);color:var(--am);font-weight:700;font-size:11px;display:grid;place-items:center}.vw.error{background:var(--ers);color:var(--er)}
+.h{position:absolute;top:34px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--ac);z-index:2;cursor:crosshair;transition:transform .12s}
+.h::after{content:"";position:absolute;inset:-9px;border-radius:50%}.h:hover{transform:scale(1.35);background:var(--ac)}.h-in{left:-8px}.h-out{right:-8px}
+.connecting .node.ok-t{border-color:var(--ac);box-shadow:0 0 0 4px var(--acs)}.connecting .node.no-t{opacity:.4}.connecting .node.ok-t .h{background:var(--ac)}
+#banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--ac);color:#fff;border-radius:99px;padding:5px 16px;font-weight:500;pointer-events:none;box-shadow:0 4px 14px rgba(90,75,224,.35)}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);color:var(--mu);font-size:12px;background:rgba(255,255,255,.92);border:1px solid var(--bd);border-radius:99px;padding:4px 14px;pointer-events:none;white-space:nowrap}
+#binsp{position:absolute;right:12px;top:12px;z-index:3}
+#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mu)}#empty>div{max-width:300px}
+#bp{border-top:1px solid var(--bd);background:var(--pn);height:260px;display:flex;flex-direction:column;flex:none}#bp.min{height:42px}
+.bh{display:flex;align-items:center;gap:6px;padding:0 12px;height:42px;flex:none;border-bottom:1px solid var(--bd)}#bp.min .bh{border:0}
+.tab{border:0;background:none;color:var(--mu);padding:10px 10px;border-radius:0;border-bottom:2px solid transparent;font-weight:500}.tab:hover{background:none;color:var(--tx)}.tab.on{color:var(--tx);border-color:var(--ac)}
+.stat{color:var(--mu);font-size:12px;margin-left:10px}.stat b{color:var(--tx);font-weight:500;font-family:'IBM Plex Mono',monospace}
+.bb{flex:1;overflow:auto;padding:10px 14px;min-height:0}#bp.min .bb{display:none}
+.ln{display:flex;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:12px;padding:1.5px 0}.ln .t{color:#98a0b3;flex:none}.ln .n{color:var(--mu);flex:none;min-width:96px}.ln.error .m{color:var(--er)}.ln.ok .m{color:var(--ok)}.ln.warn .m{color:var(--am)}
+.empt{color:var(--mu);padding:6px 0}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.rc{border:1px solid var(--bd);border-radius:10px;padding:11px 13px;min-width:0;background:var(--pn)}.rc.win{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}.rc.fail{border-color:#f0b4be;background:var(--ers)}
+.rc h5{margin:0 0 6px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tag{font-size:11px;padding:1px 8px;border-radius:99px;background:var(--bg);color:var(--mu);font-weight:500}.tag.g{background:var(--oks);color:var(--ok)}.tag.p{background:var(--acs);color:var(--ac)}.tag.r{background:var(--ers);color:var(--er)}
+.rc p{margin:6px 0;white-space:pre-wrap;font-size:12.5px;line-height:1.55}mark{background:#fff0b8;border-radius:3px;color:inherit;padding:0 1px}
+.mt{display:flex;gap:12px;font-size:12px;color:var(--mu);font-family:'IBM Plex Mono',monospace;flex-wrap:wrap;margin:6px 0}.rc.fail .mt{color:var(--er)}
+.ih{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--bd)}.ih b{font-size:14px}.ih small{color:var(--mu);display:block}
+#insp{border-left:1px solid var(--bd);background:var(--pn);display:flex;flex-direction:column;min-height:0;overflow:hidden}.noinsp #insp{display:none}
+.f{margin-bottom:13px}.f label{display:block;color:var(--mu);font-size:12px;margin-bottom:4px;font-weight:500}.f input[type=text],.f input[type=number],.f select,.f textarea{width:100%;border:1px solid var(--bd2);border-radius:7px;padding:6px 8px;background:var(--pn)}.f textarea{min-height:96px;resize:vertical}.f textarea.s{min-height:60px}
+.f .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hintx{color:var(--mu);font-size:12px;margin-top:4px}
+.note{background:var(--bg);border-radius:8px;padding:9px 11px;color:var(--mu);font-size:12px;margin-bottom:13px}
+.vl{margin:0 0 13px;padding:0;list-style:none}.vl li{padding:6px 10px;border-radius:7px;margin-bottom:4px;font-size:12px;background:var(--ams);color:var(--am)}.vl li.error{background:var(--ers);color:var(--er)}.vl li.good{background:var(--oks);color:var(--ok)}
+h4{margin:14px 0 6px;font-size:12px;color:var(--mu);font-weight:600}h4:first-child{margin-top:0}
+.acts{display:flex;gap:8px;padding:11px 14px;border-top:1px solid var(--bd)}.acts button{flex:1}
+.hist{display:flex;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--bd);border-radius:9px;margin-bottom:7px;font-size:12px}.hist.cur{border-color:var(--ac);background:var(--acs)}.hist span{color:var(--mu)}.hist b{font-weight:500}
+#menu{position:fixed;z-index:20;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:6px;width:290px;box-shadow:0 12px 36px rgba(20,25,40,.18)}
+#menu .mi{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;background:none;text-align:left;padding:7px 9px}#menu .mi:hover{background:var(--bg)}#menu hr{border:0;border-top:1px solid var(--bd);margin:5px 0}#menu small{color:var(--mu)}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--tx);color:#fff;border-radius:8px;padding:7px 14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+#sv{font-size:12px;display:flex;align-items:center;gap:6px;color:var(--mu);white-space:nowrap}#sv i{width:7px;height:7px;border-radius:50%;background:#cdd2dc}#sv.saved{color:var(--ok)}#sv.saved i{background:var(--ok)}#sv.dirty{color:var(--am)}#sv.dirty i{background:var(--am)}
+.seg{display:flex;border:1px solid var(--bd2);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:4px 11px;background:var(--pn)}.seg button.on{background:var(--tx);color:#fff}.seg button[aria-disabled=true]{color:#a3aab8;cursor:not-allowed}
+.tag.am{background:var(--ams);color:var(--am)}
+#vbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--tx);color:#fff;border-radius:99px;padding:5px 8px 5px 16px;display:flex;gap:12px;align-items:center;z-index:4;white-space:nowrap}#vbar button{background:#fff;color:var(--tx);border:0;border-radius:99px;padding:3px 12px}
+#bp.tall{height:58vh}
+.rg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.rg2 .rc{display:flex;flex-direction:column}.rg2 .rc p{flex:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12px;margin:8px 0}.kv span:nth-child(odd){color:var(--mu)}.kv span:nth-child(even){font-family:'IBM Plex Mono',monospace;word-break:break-all}
+[hidden]{display:none!important}
+@media (max-width:1000px){#app{grid-template-columns:180px 1fr 260px}#wfn{width:130px}.chip{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+<header>
+ <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5a4be0" stroke-width="2"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 11l6-4M9 13l6 4"/></svg>Pactline</div><span class="sep">/</span>
+ <input id="wfn" aria-label="Workflow name"><span id="sv"><i></i><span id="svt">Not saved yet</span></span>
+ <span class="grow"></span>
+ <span class="chip" id="demochip" title="Demo data is generated locally. It is never a real provider response.">Demo data: responses are simulated</span>
+ <div class="seg" role="group" aria-label="Data source"><button id="mdemo" class="on" title="Local demo data">Demo</button><button id="mlive" aria-disabled="true" title="No inference gateway connected yet">Gateway</button></div>
+ <span id="pill" class="pill">Idle</span>
+ <div class="zg"><button id="zo" title="Zoom out" aria-label="Zoom out">−</button><button id="zr" title="Reset to 100%">100%</button><button id="zi" title="Zoom in" aria-label="Zoom in">+</button><button id="zf" title="Fit to screen">Fit</button></div>
+ <button id="bopen">Open ▾</button><button id="bsave" title="Ctrl+S">Save</button><button id="brun" class="pri" title="Ctrl+Enter">▶ Run</button>
+</header>
+<aside id="lib"><div class="sh"><input id="q" type="search" placeholder="Search nodes" aria-label="Search nodes"></div><div class="scroll" id="ll"></div>
+ <div class="tip"><b>Connect nodes</b><br>Drag from a dot to a highlighted node, or click a dot, then click a node. Selecting a node and adding the next one connects them for you.</div></aside>
+<main id="mid">
+ <div id="cv"><div id="world"><svg id="eg"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1l8 4-8 4z" fill="#aab1c0"/></marker></defs><g id="el"></g></svg><div id="nl"></div></div>
+  <div id="vbar" hidden><span id="vtxt"></span><button id="vexit">Return to editing</button></div><button id="binsp" class="sm" title="Show or hide the inspector">Inspector »</button><div id="banner" hidden></div>
+  <div id="empty" hidden><div><p><b style="color:var(--tx)">This canvas is empty</b></p><p>Drag a node from the library, or start from the working example.</p><button id="bex" class="pri">Load the example workflow</button></div></div>
+  <div id="hint">Scroll to zoom · Drag the background to pan · Del removes the selection</div></div>
+ <section id="bp"><div class="bh"><button class="tab on" data-t="logs">Logs</button><button class="tab" data-t="res">Results</button><button class="tab" data-t="hist">History</button><span class="grow"></span>
+  <span class="stat">Wall time <b id="sT">–</b></span><span class="stat">Tokens <b id="sK">–</b></span><span class="stat">Cost <b id="sC">–</b></span>
+  <button class="sm" id="bclr" title="Clear logs and results from the screen">Clear</button><button class="sm" id="bexp" title="Make the panel taller" aria-label="Expand panel">⤢</button><button class="sm" id="bmin" title="Collapse or expand" aria-label="Toggle panel">▾</button></div>
+  <div class="bb" id="logs"></div><div class="bb" id="res" hidden></div><div class="bb" id="hist" hidden></div></section>
+</main>
+<aside id="insp"></aside>
+</div>
+<div id="menu" hidden></div><div id="toast" role="status"></div>
+<script>
+/* =====================================================================
+ * PACTLINE WORKSPACE: INTEGRATION SEAMS
+ * The UI never calls a provider or computes cost itself. It talks to two small interfaces.
+ *
+ * 1. Gateway (inference). Register yours with registerGateway(g) or window.PACTLINE_GATEWAY = g.
+ *    g.listModels()          -> Promise<[{provider, providerName, model}]>   (the real registry)
+ *    g.infer(req, {signal})  -> Promise<{requestId, text, latencyMs, inputTokens, outputTokens, costUsd}>
+ *       req = {provider, model, system, prompt, temperature, maxTokens, runId, nodeId}
+ *    Failures: throw {code:'timeout'|'rate_limit'|'auth'|'api_error', message, retryAfterMs?}
+ *    Missing metrics are shown as "–". The UI never estimates them.
+ *
+ * 2. storage (persistence). Workflows hold configuration only; runs hold results and a graph snapshot.
+ *    All methods return Promises, so swapping localStorage for your API is a drop-in change.
+ * ===================================================================== */
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),uid=p=>p+'_'+Math.random().toString(36).slice(2,9),num=v=>typeof v==='number'&&isFinite(v);
+const money=c=>num(c)?'$'+c.toFixed(c<.01?5:4):'–',secs=ms=>num(ms)?(ms/1000).toFixed(2)+' s':'–';
+const TIMEOUT=30000;
+/* ---- demo gateway: local, labelled, never real ---- */
+const demoGateway=(()=>{const D={openai:{n:'OpenAI',m:{'gpt-4.1':[2,8,1],'gpt-4.1-mini':[.4,1.6,.6]}},anthropic:{n:'Anthropic',m:{'claude-sonnet':[3,15,1.2],'claude-haiku':[.8,4,.5]}},google:{n:'Google',m:{'gemini-pro':[1.25,10,1.1],'gemini-flash':[.3,2.5,.45]}},mistral:{n:'Mistral',m:{'mistral-large':[2,6,.9]}}};
+const POOL=['Prefer REST when your clients need simple, cacheable endpoints.','GraphQL lets mobile apps request exactly the fields they need.','Over-fetching wastes bandwidth on slow connections.','Schema tooling makes GraphQL easier to evolve safely.','HTTP caching is straightforward with REST and harder with GraphQL.','Start with the team’s experience, not the trend.','Batching queries can cut round trips on mobile networks.','Versioning is simpler when you can deprecate single fields.'];
+const wait=(ms,s)=>new Promise((res,rej)=>{if(s?.aborted)return rej({code:'cancelled'});const t=setTimeout(res,ms);s?.addEventListener('abort',()=>{clearTimeout(t);rej({code:'cancelled'})})});
+return{id:'demo',label:'Demo data',async listModels(){return Object.entries(D).flatMap(([p,v])=>Object.keys(v.m).map(m=>({provider:p,providerName:v.n,model:m})))},
+async infer(r,{signal}){const m=D[r.provider]?.m[r.model];if(!m)throw{code:'api_error',message:'Model not found in demo registry'};const t=performance.now();
+if(r.demoFail==='timeout'){await wait(1500,signal);throw{code:'timeout',message:'No response after 30 s (simulated)'}}
+await wait((500+Math.random()*1100)*m[2],signal);
+if(r.demoFail==='rate_limit')throw{code:'rate_limit',message:'429 Too Many Requests (simulated)',retryAfterMs:20000};
+if(r.demoFail==='api_error')throw{code:'api_error',message:'HTTP 503 from provider (simulated)'};
+let h=[...r.model].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);const pk=[];for(let i=0;i<3;i++){pk.push(POOL[h%POOL.length]);h=Math.floor(h/3)+i*5+1}
+const i=Math.ceil((r.system+r.prompt).length/4),o=Math.min(r.maxTokens,Math.round(70+Math.random()*90));
+return{requestId:'demo_req_'+uid('').slice(1),text:`(Demo data, not a real response.) ${[...new Set(pk)].join(' ')}`,latencyMs:Math.round(performance.now()-t),inputTokens:i,outputTokens:o,costUsd:(i*m[0]+o*m[1])/1e6}}}})();
+const GATEWAYS={demo:demoGateway};let mode='demo';const gw=()=>GATEWAYS[mode];
+function registerGateway(g){GATEWAYS.live=g;const b=$('#mlive');b.removeAttribute('aria-disabled');b.title='Run through the Pactline inference gateway'}
+/* ---- storage seam ---- */
+const storage=(()=>{const m={},g=k=>{try{return localStorage.getItem(k)}catch(e){return m[k]??null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){m[k]=v}},d=k=>{try{localStorage.removeItem(k)}catch(e){delete m[k]}},j=(k,f)=>{try{return JSON.parse(g(k)??'')}catch(e){return f}};
+return{async listWorkflows(){return j('pactline.idx',[])},async loadWorkflow(id){return j('pactline.wf.'+id,null)},
+async saveWorkflow(w){s('pactline.wf.'+w.id,JSON.stringify(w));s('pactline.idx',JSON.stringify([{id:w.id,name:w.name,updated:w.updated},...j('pactline.idx',[]).filter(x=>x.id!==w.id)]));s('pactline.last',w.id)},
+async deleteWorkflow(id){d('pactline.wf.'+id);s('pactline.idx',JSON.stringify(j('pactline.idx',[]).filter(x=>x.id!==id)));if(g('pactline.last')===id)d('pactline.last')},
+async lastId(){return g('pactline.last')},async setLast(id){s('pactline.last',id)},
+async listRuns(wf){return j('pactline.runs',[]).filter(r=>r.wf===wf)},async getRun(id){return j('pactline.runs',[]).find(r=>r.id===id)||null},
+async saveRun(r){s('pactline.runs',JSON.stringify([r,...j('pactline.runs',[]).filter(x=>x.id!==r.id)].slice(0,40)))}}})();
+/* ---- model, registry ---- */
+const IC={input:'M5 12h11m-4-4 4 4-4 4M20 5v14',provider:'M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3M7 7h10v10H7z',compare:'M4 7h10m0 0-3-3m3 3-3 3M20 17H10m0 0 3-3m-3 3 3 3',output:'M19 12H8m4-4-4 4 4 4M4 5v14'};
+const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
+let CAT={};const flat=()=>Object.entries(CAT).flatMap(([p,v])=>Object.keys(v.m).map(m=>({provider:p,model:m})));
+async function loadRegistry(){const l=await gw().listModels();CAT={};l.forEach(m=>{(CAT[m.provider]??={n:m.providerName||m.provider,m:{}}).m[m.model]=1})}
+const dm=i=>{const f=flat();return f.length?f[i%f.length]:{provider:'',model:''}};
+const TYPES={input:{n:'Input',d:'Your prompt and system instructions',def:{label:'',prompt:'',system:''}},
+provider:{n:'Provider',d:'Send the prompt to one model',def:{label:'',provider:'',model:'',temperature:.3,maxTokens:400,demoFail:''}},
+compare:{n:'Compare',d:'Compare answers and choose one',def:{label:''}},output:{n:'Output',d:'The answer you chose',def:{label:''}}};
+const NEXT={input:'provider',provider:'compare',compare:'output'},MAXIN={provider:1,compare:8,output:1},ONE={input:1,compare:1,output:1},FLOW='Input → Provider → Compare → Output';
+let G,view={x:0,y:0,k:1},sel=null,dirty=false,savedAt=null,rt,ctl=null,drag=null,pending=null,mouse={x:0,y:0},spawn=0,runId=null,logs=[],runState='idle',pillNote='',viewing=false,stash=null,lock=false;
+const W=220,H=84,N=(id,type,x,y,cfg={})=>({id,type,x,y,cfg:{...TYPES[type].def,...cfg}}),E=(a,b)=>({id:'e_'+a+'_'+b,source:a,target:b});
+const example=()=>{const a=dm(1),b=dm(3);return{id:'smart-inference-route',name:'Smart Inference Route',version:1,nodes:[
+N('n_input','input',40,150,{prompt:'Explain the trade-offs between REST and GraphQL for a mobile backend in under 120 words.',system:'You are a concise senior backend engineer.'}),
+N('n_prov_a','provider',340,40,{label:'Provider A',...a}),N('n_prov_b','provider',340,260,{label:'Provider B',...b}),
+N('n_compare','compare',640,150),N('n_output','output',940,150)],
+edges:[E('n_input','n_prov_a'),E('n_input','n_prov_b'),E('n_prov_a','n_compare'),E('n_prov_b','n_compare'),E('n_compare','n_output')]}};
+const node=id=>G.nodes.find(n=>n.id===id),ins=id=>G.edges.filter(e=>e.target===id),outs=id=>G.edges.filter(e=>e.source===id),locked=()=>!!ctl||viewing||lock;
+const pname=c=>CAT[c.provider]?.n||c.provider||'Provider';
+const dname=n=>n.cfg.label||(n.type==='provider'?(n.cfg.model?`${pname(n.cfg)} · ${n.cfg.model}`:'Provider'):TYPES[n.type].n);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
+function setSaved(){const e=$('#sv');e.className=dirty?'dirty':savedAt?'saved':'';$('#svt').textContent=dirty?'Unsaved changes':savedAt?'Saved '+new Date(savedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Not saved yet'}
+const setDirty=v=>{dirty=v;setSaved()};
+const fresh=()=>({st:{},res:{},err:{},pick:{},t0:{}});
+function load(g,saved){G=JSON.parse(JSON.stringify(g));G.nodes.forEach(n=>n.cfg={...TYPES[n.type]?.def,...n.cfg});sel=null;pending=null;viewing=false;stash=null;rt=fresh();runId=null;logs=[];$('#logs').innerHTML='';$('#wfn').value=G.name;savedAt=saved?G.updated:null;stats();setState('idle');renderAll();setDirty(false);requestAnimationFrame(fit)}
+/* ---- validation ---- */
+function activeSet(){const f=new Set,b=new Set,dfs=(id,s,get)=>{if(s.has(id))return;s.add(id);get(id).forEach(e=>dfs(e.source===id?e.target:e.source,s,get))};
+G.nodes.filter(n=>n.type==='input').forEach(n=>dfs(n.id,f,outs));G.nodes.filter(n=>n.type==='output').forEach(n=>dfs(n.id,b,ins));return new Set([...f].filter(x=>b.has(x)))}
+function vNode(n,act=activeSet()){const r=[],c=n.cfg,add=(l,m)=>r.push({l,m}),i=ins(n.id).length;
+if(n.type==='input'&&!c.prompt.trim())add('error','Write a prompt to send.');
+if(n.type==='provider'){if(!c.model||!CAT[c.provider]?.m[c.model])add('error',c.model?`${c.model} isn’t in the available models. Choose another.`:'Choose a provider and model.');if(!i)add('error','Connect an Input to this Provider.')}
+if(n.type==='compare'){const p=i;if(!p)add('error','Connect at least one Provider.');else if(p===1)add('warn','Connect a second Provider to compare answers.')}
+if(n.type==='output'&&!i)add('error','Connect Compare to this Output.');
+if(!act.has(n.id))add('warn','Not on the Input → Output path. Connect it, or delete it, before running.');return r}
+function vGraph(){const r=[],act=activeSet();
+Object.keys(ONE).forEach(t=>{const c=G.nodes.filter(n=>n.type===t).length;if(!c)r.push({m:`Add an ${TYPES[t].n} node. Flow: ${FLOW}.`});if(c>1)r.push({m:`A workflow has one ${TYPES[t].n} node; you have ${c}. Delete the extras.`})});
+if(!G.nodes.some(n=>n.type==='provider'))r.push({m:'Add at least one Provider node.'});
+G.nodes.forEach(n=>{vNode(n,act).forEach(x=>{if(x.l==='error'||!act.has(n.id))r.push({m:dname(n)+': '+x.m,id:n.id})})});return r}
+/* ---- derived status ---- */
+function stOf(n){if(n.type==='output'){const c=ins(n.id)[0]?.source;if(c&&rt.st[c]==='ok')return rt.pick[c]?'ok':'waiting';return rt.st[n.id]||'idle'}return rt.st[n.id]||'idle'}
+const picked=c=>rt.pick[c]?rt.res[rt.pick[c]]:null;
+const ELAB={timeout:'Timed out',rate_limit:'Rate limited',auth:'Auth failed',api_error:'Provider error',upstream:'Upstream failed'};
+const errMsg=id=>{const e=rt.err[id];if(!e)return'Failed';return e.code==='rate_limit'&&e.retryAfterMs?`${e.message}. Retry in about ${Math.ceil(e.retryAfterMs/1000)} s.`:e.message||ELAB[e.code]||'Failed'};
+function metric(n){const s=stOf(n),r=rt.res[n.id];if(s==='running')return'Running…';if(s==='failed')return ELAB[rt.err[n.id]?.code]||'Failed';
+if(n.type==='provider'&&s==='ok')return`${secs(r.latency)} · ${num(r.inT)&&num(r.outT)?r.inT+r.outT:'–'} tok · ${money(r.cost)}`;
+if(n.type==='compare'&&s==='ok'){const p=picked(n.id),fl=ins(n.id).length-r.items.length;return p?'Chosen: '+p.label:`${r.items.length} answer${r.items.length>1?'s':''}${fl?`, ${fl} failed`:''} · choose one`}
+if(n.type==='output'){if(s==='waiting')return'Waiting for your choice';if(s==='ok'){const p=picked(ins(n.id)[0].source);return p.label+' · '+money(p.cost)}}
+if(n.type==='input'&&s==='ok')return'Prompt sent';return s==='idle'?'Not run yet':''}
+const subt=n=>n.type==='input'?(n.cfg.prompt||'No prompt yet'):n.type==='provider'?(n.cfg.label&&n.cfg.model?`${pname(n.cfg)} · ${n.cfg.model}`:`Temp ${n.cfg.temperature} · max ${n.cfg.maxTokens} tokens`):n.type==='compare'?ins(n.id).length+' providers connected':'Final response';
+/* ---- render ---- */
+function renderAll(){renderNodes();paintEdges();renderInspector();renderResults();renderHist();$('#empty').hidden=G.nodes.length>0;$('#vbar').hidden=!viewing}
+function renderNodes(){const act=activeSet();$('#nl').innerHTML=G.nodes.map(n=>{const s=stOf(n),v=vNode(n,act),w=v.some(x=>x.l==='error')?'error':v.length?'warn':'';
+return `<div class="node t-${n.type} ${s} ${sel?.k==='n'&&sel.id===n.id?'sel':''}" data-id="${n.id}" tabindex="0" style="left:${n.x}px;top:${n.y}px" aria-label="${TYPES[n.type].n} node, ${s}">
+${n.type!=='input'?'<i class="h h-in" title="Input: drag or click to connect"></i>':''}<div class="nh"><span class="ni t-${n.type}">${ico(n.type)}</span><b>${esc(dname(n))}</b>${w&&!runId?`<span class="vw ${w}" title="${esc(v.map(x=>x.m).join('\n'))}">!</span>`:''}<span class="dot" title="Status: ${s}"></span></div>
+<div class="ns">${esc(subt(n))}</div><div class="nm">${esc(metric(n))}</div>${n.type!=='output'?'<i class="h h-out" title="Output: drag or click to connect"></i>':''}</div>`}).join('');markTargets()}
+const P=(n,o)=>({x:n.x+(o?W:0),y:n.y+H/2}),bez=(p,q)=>{const d=Math.max(50,Math.abs(q.x-p.x)/2);return`M${p.x} ${p.y}C${p.x+d} ${p.y} ${q.x-d} ${q.y} ${q.x} ${q.y}`};
+function paintEdges(){$('#el').innerHTML=G.edges.map(e=>{const a=node(e.source),b=node(e.target);if(!a||!b)return'';const p=P(a,1),q=P(b,0),path=bez(p,{x:q.x-4,y:q.y}),sa=rt.st[e.source],sb=stOf(b);
+let c='';if(sa==='failed')c='err';else if(sa==='ok'&&sb==='running')c='flow';else if(sa==='ok')c='done';const sl=sel?.k==='e'&&sel.id===e.id;
+return `<path class="e ${c} ${sl?'sel':''}" d="${path}" marker-end="url(#ar)"/><path class="eh" data-id="${e.id}" d="${path}"/>${sl&&!locked()?`<g class="ex" data-id="${e.id}" transform="translate(${(p.x+q.x)/2} ${(p.y+q.y)/2})"><title>Delete connection</title><circle r="11"/><path d="M-3.5-3.5l7 7m0-7l-7 7"/></g>`:''}`}).join('')+tmpLine()}
+function tmpLine(){const c=drag?.k==='conn'?drag:pending;if(!c)return'';const n=node(c.from),w=toW(mouse.x,mouse.y),p=c.rev?w:P(n,1),q=c.rev?P(n,0):w;return`<path class="e tmp" d="${bez(p,q)}"/>`}
+const targetsOf=c=>{const n=node(c.from);return G.nodes.filter(m=>m.id!==n.id&&(c.rev?NEXT[m.type]===n.type:NEXT[n.type]===m.type))};
+function markTargets(){const c=drag?.k==='conn'?drag:pending;$('#cv').classList.toggle('connecting',!!c);$('#banner').hidden=!pending;if(pending)$('#banner').textContent='Click a highlighted node to connect · Esc to cancel';
+if(!c)return;const ok=targetsOf(c).map(n=>n.id);document.querySelectorAll('.node').forEach(el=>{const g=ok.includes(el.dataset.id);el.classList.toggle('ok-t',g);el.classList.toggle('no-t',!g&&el.dataset.id!==c.from)})}
+function applyView(){$('#world').style.transform=`translate(${view.x}px,${view.y}px) scale(${view.k})`;const c=$('#cv');c.style.backgroundSize=24*view.k+'px '+24*view.k+'px';c.style.backgroundPosition=view.x+'px '+view.y+'px';$('#zr').textContent=Math.round(view.k*100)+'%'}
+function zoomAt(f,cx,cy){const k=Math.min(1.8,Math.max(.3,view.k*f)),r=k/view.k;view.x=cx-(cx-view.x)*r;view.y=cy-(cy-view.y)*r;view.k=k;applyView()}
+const zoomC=f=>{const r=$('#cv').getBoundingClientRect();zoomAt(f,r.width/2,r.height/2)};
+function fit(){const r=$('#cv').getBoundingClientRect();if(!G.nodes.length){view={x:0,y:0,k:1};return applyView()}
+const x0=Math.min(...G.nodes.map(n=>n.x)),y0=Math.min(...G.nodes.map(n=>n.y)),x1=Math.max(...G.nodes.map(n=>n.x+W)),y1=Math.max(...G.nodes.map(n=>n.y+H)),k=Math.min(1.1,(r.width-100)/(x1-x0),(r.height-100)/(y1-y0));
+view={k,x:(r.width-(x1-x0)*k)/2-x0*k,y:(r.height-(y1-y0)*k)/2-y0*k};applyView()}
+const toW=(cx,cy)=>{const r=$('#cv').getBoundingClientRect();return{x:(cx-r.left-view.x)/view.k,y:(cy-r.top-view.y)/view.k}};
+/* ---- library + editing ---- */
+function renderLib(){const q=$('#q').value.toLowerCase(),ks=Object.keys(TYPES).filter(k=>(TYPES[k].n+TYPES[k].d).toLowerCase().includes(q));
+$('#ll').innerHTML=ks.length?ks.map(k=>`<button class="li" draggable="true" data-k="${k}" title="Drag onto the canvas, or click to add"><span class="ni t-${k}">${ico(k)}</span><span><b>${TYPES[k].n}</b><small>${TYPES[k].d}</small></span></button>`).join(''):'<div class="empt">No nodes match “'+esc(q)+'”.</div>'}
+const guard=()=>{if(locked()){toast(viewing?'You’re viewing a saved run. Choose “Return to editing” first.':'Wait for the run to finish.');return true}};
+function addNode(type,x,y,auto){if(guard())return;if(ONE[type]&&G.nodes.some(n=>n.type===type))return toast(`A workflow has one ${TYPES[type].n} node.`);
+const from=auto&&sel?.k==='n'&&NEXT[node(sel.id).type]===type?node(sel.id):null;if(from){x=from.x+280;y=from.y+outs(from.id).length*110}
+const n=N(uid('n'),type,Math.round(x/8)*8,Math.round(y/8)*8);if(type==='provider'){const d=dm(G.nodes.filter(m=>m.type==='provider').length*3);n.cfg.provider=d.provider;n.cfg.model=d.model}
+G.nodes.push(n);if(from)connect(from.id,n.id,1);sel={k:'n',id:n.id};setDirty(true);resetRun();renderAll();showInsp();if(from)toast('Added and connected to '+dname(from))}
+function resetRun(){if(runId&&!ctl){rt=fresh();runId=null;setState('idle')}}
+function select(s){sel=s;document.querySelectorAll('.node').forEach(el=>el.classList.toggle('sel',sel?.k==='n'&&el.dataset.id===sel.id));paintEdges();renderInspector()}
+function delSel(){if(!sel||guard())return;if(sel.k==='n'){G.nodes=G.nodes.filter(n=>n.id!==sel.id);G.edges=G.edges.filter(e=>e.source!==sel.id&&e.target!==sel.id)}else G.edges=G.edges.filter(e=>e.id!==sel.id);sel=null;setDirty(true);resetRun();renderAll();toast('Deleted')}
+function disc(){if(sel?.k!=='n'||guard())return;const id=sel.id,n=G.edges.length;G.edges=G.edges.filter(e=>e.source!==id&&e.target!==id);setDirty(true);resetRun();renderAll();toast(n?'Disconnected':'Nothing to disconnect')}
+function connect(a,b,quiet){const A=node(a),B=node(b);let why='';
+if(a===b)why='A node can’t connect to itself.';else if(NEXT[A.type]!==B.type)why=TYPES[A.type].n+(A.type==='output'?' has no output.':' connects to '+TYPES[NEXT[A.type]].n+', not '+TYPES[B.type].n+'. Flow: '+FLOW);
+else if(G.edges.some(e=>e.source===a&&e.target===b))why='Already connected.';
+if(why){if(!quiet)toast(why);return false}
+const cur=ins(b);if(cur.length>=MAXIN[B.type])G.edges=G.edges.filter(e=>e!==cur[0]);G.edges.push(E(a,b));setDirty(true);if(!quiet){resetRun();renderAll();toast('Connected')}return true}
+function finishConn(c,t){c.rev?connect(t,c.from):connect(c.from,t);pending=null;markTargets();paintEdges()}
+/* ---- pointer interaction ---- */
+const cv=$('#cv');
+cv.addEventListener('pointerdown',e=>{if(e.button)return;const t=e.target;mouse={x:e.clientX,y:e.clientY};
+const ex=t.closest('.ex');if(ex){if(guard())return;G.edges=G.edges.filter(x=>x.id!==ex.dataset.id);sel=null;setDirty(true);resetRun();return renderAll()}
+const h=t.closest('.h');if(h){if(guard())return;const id=h.closest('.node').dataset.id;pending=null;drag={k:'conn',from:id,rev:h.classList.contains('h-in'),sx:e.clientX,sy:e.clientY,moved:0};markTargets();return}
+const nd=t.closest('.node');
+if(pending){if(nd)finishConn(pending,nd.dataset.id);else{pending=null;markTargets();paintEdges()}return}
+if(nd){select({k:'n',id:nd.dataset.id});showInsp();if(!locked()){const n=node(nd.dataset.id),w=toW(e.clientX,e.clientY);drag={k:'node',id:n.id,dx:w.x-n.x,dy:w.y-n.y,moved:0}}return}
+const eh=t.closest('.eh');if(eh){select({k:'e',id:eh.dataset.id});return}
+select(null);drag={k:'pan',sx:e.clientX-view.x,sy:e.clientY-view.y};cv.classList.add('pan')});
+addEventListener('pointermove',e=>{mouse={x:e.clientX,y:e.clientY};if(!drag){if(pending)paintEdges();return}
+if(drag.k==='pan'){view.x=e.clientX-drag.sx;view.y=e.clientY-drag.sy;applyView()}
+else if(drag.k==='node'){const n=node(drag.id),w=toW(e.clientX,e.clientY);n.x=Math.round((w.x-drag.dx)/8)*8;n.y=Math.round((w.y-drag.dy)/8)*8;drag.moved=1;const el=document.querySelector(`.node[data-id="${n.id}"]`);el.style.left=n.x+'px';el.style.top=n.y+'px';paintEdges()}
+else if(drag.k==='conn'){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)drag.moved=1;paintEdges()}});
+addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;cv.classList.remove('pan');
+if(d.k==='conn'){const nd=document.elementFromPoint(e.clientX,e.clientY)?.closest('.node');
+if(d.moved&&nd&&nd.dataset.id!==d.from)finishConn(d,nd.dataset.id);else if(!d.moved){pending=d;toast('Now click the node to connect to')}else toast('Drop on a highlighted node to connect');markTargets();paintEdges()}
+if(d.k==='node'&&d.moved)setDirty(true)});
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+cv.addEventListener('dragover',e=>e.preventDefault());
+cv.addEventListener('drop',e=>{e.preventDefault();const k=e.dataTransfer.getData('text/plain');if(TYPES[k]){const w=toW(e.clientX,e.clientY);addNode(k,w.x-W/2,w.y-H/2)}});
+$('#ll').addEventListener('dragstart',e=>{const b=e.target.closest('.li');if(b)e.dataTransfer.setData('text/plain',b.dataset.k)});
+$('#ll').addEventListener('click',e=>{const b=e.target.closest('.li');if(!b)return;const r=cv.getBoundingClientRect(),c=toW(r.left+r.width/2,r.top+r.height/2),o=(spawn++%6)*28;addNode(b.dataset.k,c.x-W/2+o,c.y-H/2+o,1)});
+$('#q').oninput=renderLib;
+addEventListener('keydown',e=>{const ed=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName),mod=e.ctrlKey||e.metaKey;
+if(mod&&e.key==='s'){e.preventDefault();save()}else if(mod&&e.key==='Enter'){e.preventDefault();run()}
+else if((e.key==='Delete'||e.key==='Backspace')&&!ed){e.preventDefault();delSel()}
+else if(e.key==='Escape'){pending=null;drag=null;$('#menu').hidden=true;markTargets();paintEdges()}});
+/* ---- inspector ---- */
+const showInsp=()=>{$('#app').classList.remove('noinsp');$('#binsp').textContent='Inspector «'};
+$('#binsp').onclick=()=>{const c=$('#app').classList.toggle('noinsp');$('#binsp').textContent=c?'Inspector »':'Inspector «'};
+const opt=(o,v)=>o.map(x=>`<option value="${esc(x[0])}" ${x[0]==v?'selected':''}>${esc(x[1])}</option>`).join('');
+const provOpts=c=>{const o=Object.entries(CAT).map(([k,v])=>[k,v.n]);return c&&!CAT[c]?[[c,c+' (unavailable)'],...o]:o},modOpts=(p,m)=>{const o=Object.keys(CAT[p]?.m||{}).map(x=>[x,x]);return m&&!CAT[p]?.m[m]?[[m,m+' (unavailable)'],...o]:o};
+const field=(k,l,inner,h='')=>`<div class="f"><label>${l}</label>${inner}${h?`<div class="hintx">${h}</div>`:''}</div>`;
+function renderInspector(){const el=$('#insp');
+if(sel?.k==='e'){const e=G.edges.find(x=>x.id===sel.id);if(!e){sel=null;return renderInspector()}el.innerHTML=`<div class="ih"><div><b>Connection</b><small>${esc(dname(node(e.source)))} → ${esc(dname(node(e.target)))}</small></div></div><div class="scroll"><div class="note">This line passes data from one node to the next.</div></div><div class="acts"><button class="dng" id="idel">Delete connection</button></div>`;$('#idel').onclick=delSel;lockUI(el);return}
+if(sel?.k!=='n'){const er=vGraph();el.innerHTML=`<div class="ih"><div><b>Workflow</b><small>Select a node to edit it</small></div></div><div class="scroll"><div class="note"><b style="color:var(--tx)">Build in four steps</b><br>1. Write your prompt in Input.<br>2. Pick models in Provider nodes.<br>3. Run, then compare answers.<br>4. Choose one: it reaches Output.</div><h4>Checks before you run</h4><ul class="vl">${er.length?er.map(x=>`<li class="error">${esc(x.m)}</li>`).join(''):'<li class="good">Ready to run.</li>'}</ul></div>`;return}
+const n=node(sel.id),T=TYPES[n.type],c=n.cfg,v=vNode(n);let f=field('label','Name',`<input type="text" data-k="label" value="${esc(c.label)}" placeholder="${esc(dname({...n,cfg:{...c,label:''}}))}">`);
+if(n.type==='input')f+=field('prompt','Prompt',`<textarea data-k="prompt" placeholder="What should the model do?">${esc(c.prompt)}</textarea>`)+field('system','System instructions (optional)',`<textarea class="s" data-k="system" placeholder="e.g. You are a concise assistant.">${esc(c.system)}</textarea>`);
+if(n.type==='provider')f+=field('provider','Provider',`<select data-k="provider">${opt(provOpts(c.provider),c.provider)}</select>`)+field('model','Model',`<select data-k="model">${opt(modOpts(c.provider,c.model),c.model)}</select>`)+`<div class="f"><div class="r2"><div><label>Temperature</label><input type="number" data-k="temperature" value="${c.temperature}" min="0" max="2" step="0.1"></div><div><label>Max output tokens</label><input type="number" data-k="maxTokens" value="${c.maxTokens}" min="16" max="8192" step="16"></div></div></div>`+(mode==='demo'?field('demoFail','Demo only: simulate an error',`<select data-k="demoFail">${opt([['','None'],['rate_limit','Rate limit'],['timeout','Timeout'],['api_error','Provider error']],c.demoFail)}</select>`,'Lets you see how failures look. Not available with the gateway.'):'');
+if(n.type==='compare')f+=compareHtml(n);if(n.type==='output')f+=outputHtml(n);
+const r=rt.res[n.id],s=stOf(n);
+el.innerHTML=`<div class="ih"><span class="ni t-${n.type}">${ico(n.type)}</span><div><b>${T.n}</b><small>${esc(T.d)}</small></div></div><div class="scroll">${f}<h4>Checks</h4><ul class="vl">${v.length?v.map(x=>`<li class="${x.l}">${esc(x.m)}</li>`).join(''):'<li class="good">Configuration looks good.</li>'}</ul>${n.type==='provider'&&s==='ok'?`<h4>Last response</h4>`+card(null,r,[r]):''}${s==='failed'?`<div class="note" style="color:var(--er);background:var(--ers)">${esc(errMsg(n.id))}</div>`:''}</div><div class="acts"><button id="idisc">Disconnect</button><button class="dng" id="idel">Delete node</button></div>`;$('#idel').onclick=delSel;$('#idisc').onclick=disc;lockUI(el)}
+function lockUI(el){if(locked())el.querySelectorAll('input,select,textarea,.acts button').forEach(x=>x.disabled=true)}
+$('#insp').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||sel?.k!=='n'||locked())return;const n=node(sel.id);n.cfg[k]=e.target.type==='number'?(parseFloat(e.target.value)||0):e.target.value;
+if(k==='provider')n.cfg.model=Object.keys(CAT[n.cfg.provider]?.m||{})[0]||'';
+setDirty(true);if(runId&&k!=='label')resetRun();renderNodes();paintEdges();if(e.target.tagName==='SELECT')renderInspector();else{const l=$('#insp .vl');if(l){const vv=vNode(n);l.innerHTML=vv.length?vv.map(x=>`<li class="${x.l}">${esc(x.m)}</li>`).join(''):'<li class="good">Configuration looks good.</li>'}}});
+/* ---- comparison ---- */
+const WD=t=>t.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+const mark=(t,o)=>{const s=new Set(o.flatMap(WD));return t.split(/(\s+)/).map(p=>{const w=WD(p)[0];return w&&!s.has(w)?`<mark>${esc(p)}</mark>`:esc(p)}).join('')};
+const sim=(a,b)=>{const A=new Set(WD(a)),B=new Set(WD(b));let i=0;A.forEach(x=>B.has(x)&&i++);return Math.round(100*i/((A.size+B.size-i)||1))};
+const srcTag=r=>r.source==='demo'?'<span class="tag am">Demo data</span>':'<span class="tag g">Live</span>';
+function card(cid,r,items){const many=items.length>1,nums=k=>items.map(x=>x[k]).filter(num),fast=many&&nums('latency').length>1?items.find(x=>x.latency===Math.min(...nums('latency'))).nodeId:'',cheap=many&&nums('cost').length>1?items.find(x=>x.cost===Math.min(...nums('cost'))).nodeId:'';
+const w=cid&&rt.pick[cid]===r.nodeId;
+return `<div class="rc ${w?'win':''}" style="margin-bottom:${cid?'0':'10px'}"><h5>${esc(r.label)}<span class="tag p">${esc(r.providerName)} · ${esc(r.model)}</span>${r.nodeId===fast?'<span class="tag g">fastest</span>':''}${r.nodeId===cheap?'<span class="tag g">lowest cost</span>':''}${srcTag(r)}</h5>
+<p>${many?mark(r.text,items.filter(x=>x!==r).map(x=>x.text)):esc(r.text)}</p><div class="mt"><span>${secs(r.latency)}</span><span>${num(r.inT)?r.inT:'–'} in / ${num(r.outT)?r.outT:'–'} out</span><span>${money(r.cost)}</span></div>
+${cid?`<div style="display:flex;gap:6px"><button class="sm ${w?'':'pri'}" data-pick="${cid}|${r.nodeId}" ${viewing?'disabled':''}>${w?'✓ Sent to Output':'Use this response'}</button><button class="sm" data-node="${r.nodeId}" title="Select the originating node">Show node</button></div>`:''}</div>`}
+const failCard=n=>`<div class="rc fail"><h5>${esc(dname(n))}<span class="tag r">failed</span></h5><div class="mt" style="font-family:inherit">${esc(errMsg(n.id))}</div><div><button class="sm" data-node="${n.id}">Show node</button></div></div>`;
+const overlap=items=>items.length>1?`<div class="note">Answers share <b>${sim(items[0].text,items[1].text)}%</b> of their words${items.length>2?' (first two)':''}. Highlighted words appear in only one answer. This measures similarity, not quality.</div>`:'';
+function compareHtml(n){const r=rt.res[n.id],fails=ins(n.id).map(e=>node(e.source)).filter(p=>rt.st[p.id]==='failed');
+if(rt.st[n.id]==='ok'&&r)return `<h4>${viewing?'Responses':'Choose which response reaches Output'}</h4>${overlap(r.items)}${r.items.map(x=>card(n.id,x,r.items)).join('<div style="height:10px"></div>')}${fails.map(failCard).join('<div style="height:10px"></div>')}<div style="margin-top:10px"><button class="sm" data-tab="res">Open side by side</button></div>`;
+const p=ins(n.id).map(e=>dname(node(e.source)));return `<div class="note">Collects answers from every connected Provider and shows them side by side with latency, tokens and cost. You choose which one reaches Output. Nothing is scored automatically.<br><br>Connected: <b>${p.length?esc(p.join(', ')):'none yet'}</b></div>`}
+function outputHtml(n){const c=ins(n.id)[0]?.source,s=stOf(n);if(s==='ok')return outCard(picked(c),true);
+if(s==='waiting')return `<div class="note" style="background:var(--ams);color:var(--am)">Choose a response in Compare (or the Results tab) to send it here.</div>`;return `<div class="note">Shows the response you choose in Compare, with its provider, model, latency, tokens, cost and execution ID.</div>`}
+const outCard=(p,full)=>`<h4 style="margin-top:0">Final response</h4><div class="rc win"><h5>${esc(p.label)}<span class="tag p">${esc(p.providerName)} · ${esc(p.model)}</span>${srcTag(p)}</h5><p>${esc(p.text)}</p>
+<div class="kv"><span>Latency</span><span>${secs(p.latency)}</span><span>Tokens</span><span>${num(p.inT)?p.inT:'–'} in / ${num(p.outT)?p.outT:'–'} out</span><span>Cost</span><span>${money(p.cost)}</span><span>Execution ID</span><span>${esc(runId)}</span><span>Request ID</span><span>${esc(p.requestId||'–')}</span></div><button class="sm pri" data-copy="1">Copy response</button></div>`;
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied')}catch(_){toast('Select the text and press Ctrl+C')}a.remove()}}
+document.addEventListener('click',e=>{const pk=e.target.closest('[data-pick]');if(pk){const[c,p]=pk.dataset.pick.split('|');return pick(c,p)}
+const nd=e.target.closest('[data-node]');if(nd){select({k:'n',id:nd.dataset.node});showInsp();return}
+const tb=e.target.closest('[data-tab]');if(tb)return openTab(tb.dataset.tab);
+if(e.target.closest('[data-copy]')){const o=G.nodes.find(n=>n.type==='output'&&stOf(n)==='ok');if(o)copy(picked(ins(o.id)[0].source).text)}
+const hr=e.target.closest('[data-run]');if(hr)restore(hr.dataset.run);if(!e.target.closest('#menu')&&!e.target.closest('#bopen'))$('#menu').hidden=true});
+function pick(c,p){if(ctl||viewing)return toast('This is a saved run. Run again to choose a new response.');rt.pick[c]=p;log('ok',node(c),'Selected '+rt.res[p].label+' for Output');setState('completed');saveRun();renderAll()}
+/* ---- execution ---- */
+function normErr(e){if(e&&e.code)return{code:e.code,message:e.message||ELAB[e.code]||'Request failed',retryAfterMs:e.retryAfterMs};return{code:'api_error',message:e?.message||String(e)}}
+async function callGateway(req){const ac=new AbortController();let to=false;const t=setTimeout(()=>{to=true;ac.abort()},TIMEOUT);ctl.aborts.add(ac);
+try{return await gw().infer(req,{signal:ac.signal})}catch(e){if(to)throw{code:'timeout',message:`No response after ${TIMEOUT/1000} s`};if(ctl.stop)throw{code:'cancelled'};throw normErr(e)}finally{clearTimeout(t);ctl.aborts.delete(ac)}}
+const IMPL={async input(n){return{kind:'input',prompt:n.cfg.prompt,system:n.cfg.system}},
+async provider(n,inp){const c=n.cfg,i=inp[0],r=await callGateway({provider:c.provider,model:c.model,system:i.system,prompt:i.prompt,temperature:c.temperature,maxTokens:c.maxTokens,runId,nodeId:n.id,demoFail:mode==='demo'?c.demoFail:undefined});
+if(!r||typeof r.text!=='string'||!r.text.length)throw{code:'api_error',message:'The gateway returned no response text'};
+const x={kind:'response',source:mode,nodeId:n.id,label:dname(n),provider:c.provider,providerName:pname(c),model:c.model,requestId:r.requestId,text:r.text,latency:r.latencyMs,inT:r.inputTokens,outT:r.outputTokens,cost:r.costUsd};stats(x);return x},
+async compare(n,inp){await sleep(250);const items=inp.filter(x=>x.kind==='response');if(!items.length)throw{code:'api_error',message:'No provider returned a response'};return{kind:'compare',items}}};
+function log(l,n,m){logs.push({t:Date.now(),l,n:n?dname(n):'workflow',m});addLog(logs[logs.length-1],1)}
+function addLog(o,ms){const d=document.createElement('div'),t=new Date(o.t);d.className='ln '+o.l;d.innerHTML=`<span class="t">${t.toTimeString().slice(0,8)}${ms?'.'+String(t.getMilliseconds()).padStart(3,'0'):''}</span><span class="n">${esc(o.n)}</span><span class="m">${esc(o.m)}</span>`;const c=$('#logs');c.appendChild(d);c.scrollTop=c.scrollHeight}
+function setSt(id,s,err){rt.st[id]=s;if(s==='running')rt.t0[id]=performance.now();if(err)rt.err[id]=err;renderNodes();paintEdges();if(sel?.k==='n'&&(sel.id===id||node(sel.id)?.type==='output'||node(sel.id)?.type==='compare'))renderInspector();renderResults()}
+function setState(s,note){runState=s;pillNote=note||'';const p=$('#pill'),b=$('#brun');
+const m={idle:['Idle',''],validating:['Validating…','running'],running:['Running',' running'],awaiting:['Awaiting selection','wait'],completed:['Completed','ok'],failed:['Failed','failed']}[s];
+let t=m[0];if(s==='running'){t='Running · '+Object.values(rt.st).filter(x=>x==='ok'||x==='failed').length+' of '+G.nodes.length}if(note)t=note;
+if(viewing){t='Viewing saved run';}p.textContent=t;p.className='pill '+(viewing?'':m[1].trim()+(note&&s==='idle'?' invalid':''));
+b.disabled=s==='validating';b.textContent=s==='running'?'■ Stop':'▶ Run';b.classList.toggle('stop',s==='running')}
+let tot={ms:0,tok:0,cost:0};
+function stats(r){if(r===undefined&&!ctl&&!viewing){tot={ms:0,tok:0,cost:0}}else if(r){if(num(r.inT)&&num(r.outT))tot.tok+=r.inT+r.outT;if(num(r.cost))tot.cost+=r.cost}
+if(ctl)tot.ms=performance.now()-ctl.t0;$('#sT').textContent=tot.ms?secs(tot.ms):'–';$('#sK').textContent=tot.tok?tot.tok.toLocaleString():'–';$('#sC').textContent=tot.cost?money(tot.cost):'–'}
+setInterval(()=>{if(!ctl)return;stats();Object.entries(rt.st).forEach(([id,s])=>{if(s==='running'&&rt.t0[id]){const el=document.querySelector(`.node[data-id="${id}"] .nm`);if(el)el.textContent='Running · '+((performance.now()-rt.t0[id])/1000).toFixed(1)+' s'}})},200);
+async function run(){
+if(runState==='running'&&ctl){ctl.stop=true;ctl.aborts.forEach(a=>a.abort());log('warn',null,'Stopping…');return}
+if(lock||ctl||runState==='validating')return;if(viewing)return toast('You’re viewing a saved run. Choose “Return to editing” first.');
+lock=true;setState('validating');await sleep(150);const errs=vGraph();
+if(errs.length){lock=false;setState('idle','Fix problems first');log('error',null,'Run blocked: '+errs.length+' problem'+(errs.length>1?'s':''));errs.forEach(x=>log('error',x.id?node(x.id):null,x.m));openTab('logs');const f=errs.find(x=>x.id);select(f?{k:'n',id:f.id}:null);showInsp();toast('Fix the highlighted problems, then run again');return}
+rt=fresh();tot={ms:0,tok:0,cost:0};ctl={stop:false,t0:performance.now(),aborts:new Set()};const my=ctl;lock=false;runId=uid('run');logs=[];$('#logs').innerHTML='';renderAll();setState('running');openTab('logs');
+const nProv=G.nodes.filter(n=>n.type==='provider').length;log('info',null,`Run ${runId} started · ${gw().label} · ${nProv} provider${nProv>1?'s in parallel':''}`);saveRun('running');
+const tick=0,memo={},get=id=>memo[id]??=exec(id);
+async function exec(id){const n=node(id),ups=ins(id).map(e=>e.source);await Promise.all(ups.map(get));if(my.stop)return;
+const inp=ups.filter(u=>rt.st[u]==='ok').map(u=>rt.res[u]);
+if(ups.length&&!inp.length){setSt(id,'failed',{code:'upstream',message:'Every upstream node failed'});log('error',n,'Skipped: every upstream node failed');setState('running');return}
+if(n.type==='output'){const c=ups[0],ok=rt.res[c].items;if(ok.length===1){rt.pick[c]=ok[0].nodeId;log('info',n,'Only one provider succeeded, so its response was sent to Output');setSt(id,'ok')}else log('warn',n,'Waiting for you to choose a response in Compare');return}
+setSt(id,'running');log('info',n,n.type==='provider'?`Request sent → ${pname(n.cfg)} ${n.cfg.model}`:'Started');
+try{const r=await IMPL[n.type](n,inp);if(my.stop)throw{code:'cancelled'};rt.res[id]=r;setSt(id,'ok');
+log('ok',n,n.type==='provider'?`Completed in ${secs(r.latency)} · ${num(r.inT)?r.inT:'–'} in / ${num(r.outT)?r.outT:'–'} out tokens · ${money(r.cost)}`:n.type==='compare'?`${r.items.length} response${r.items.length>1?'s':''} collected`:'Completed')}
+catch(e){if(e.code==='cancelled'){setSt(id,'idle');return}const er=normErr(e);setSt(id,'failed',er);log('error',n,`${ELAB[er.code]||'Failed'}: ${errMsg(id)}`)}
+setState('running')}
+await Promise.all(G.nodes.map(n=>get(n.id)));const stopped=my.stop;stats();ctl=null;
+const o=G.nodes.find(n=>n.type==='output'),s=stOf(o),anyFail=Object.values(rt.st).includes('failed');
+if(stopped){setState('idle','Stopped');log('warn',null,'Run stopped');saveRun('stopped')}
+else if(s==='ok'){setState('completed');log('ok',null,'Run completed in '+secs(tot.ms)+(anyFail?' (some providers failed)':''));saveRun();openTab('res')}
+else if(s==='waiting'){setState('awaiting');log('ok',null,'All providers finished. Choose a response to send to Output');saveRun();openTab('res')}
+else{setState('failed');log('error',null,'Run failed: no response reached Output');saveRun()}
+renderAll()}
+/* ---- results + history ---- */
+function renderResults(){const el=$('#res'),cmp=G.nodes.find(n=>n.type==='compare'),r=cmp&&rt.res[cmp.id],fails=G.nodes.filter(n=>n.type==='provider'&&rt.st[n.id]==='failed');
+if(!r&&!fails.length){el.innerHTML='<div class="empt">Run the workflow to see each provider’s response, latency, tokens and cost side by side. Then choose one for Output.</div>';return}
+const fin=r&&picked(cmp.id);
+el.innerHTML=(fin?`<div style="margin-bottom:12px">${outCard(fin)}</div>`:r?`<div class="note" style="background:var(--ams);color:var(--am)">${viewing?'No response was chosen in this run.':'Choose the response that should reach Output.'}</div>`:'')+(r?overlap(r.items):'')+
+`<div class="rg2">${(r?r.items.map(x=>card(cmp.id,x,r.items)):[]).join('')}${fails.map(failCard).join('')}</div>`}
+async function saveRun(state){if(!runId)return;const o=G.nodes.find(n=>n.type==='output'),st=stOf(o),old=await storage.getRun(runId);
+const s=state||({ok:'completed',waiting:'awaiting selection',failed:'failed'}[st]||'failed');
+await storage.saveRun({id:runId,wf:G.id,name:G.name,at:old?.at||Date.now(),mode,state:s,ms:Math.round(tot.ms),cost:tot.cost,tok:tot.tok,rt:{st:rt.st,res:rt.res,err:rt.err,pick:rt.pick},logs:logs.slice(-100),graph:{nodes:G.nodes,edges:G.edges},selectedAt:Object.keys(rt.pick).length?(old?.selectedAt||Date.now()):null});renderHist()}
+async function renderHist(){const a=await storage.listRuns(G.id);$('#hist').innerHTML=a.length?a.map(x=>{const p=Object.values(x.rt.pick||{})[0],r=p&&x.rt.res[p];return `<div class="hist ${x.id===runId?'cur':''}"><b>${new Date(x.at).toLocaleString()}</b><span class="tag ${x.mode==='demo'?'am':'g'}">${x.mode==='demo'?'Demo data':'Live'}</span><span>${esc(x.state)}</span><span>${secs(x.ms)} · ${x.tok} tok · ${money(x.cost)}</span><span>${r?'Chose '+esc(r.label):'No selection'}</span><span class="grow"></span><span style="font-family:'IBM Plex Mono',monospace">${esc(x.id)}</span><button class="sm" data-run="${x.id}">Open run</button></div>`}).join(''):'<div class="empt">Every run is saved here with its execution ID, responses, metrics, errors and chosen output.</div>'}
+async function restore(id){if(ctl)return toast('Wait for the run to finish');const x=await storage.getRun(id);if(!x)return toast('Run not found');
+if(!viewing)stash={id:G.id,name:G.name,nodes:JSON.parse(JSON.stringify(G.nodes)),edges:JSON.parse(JSON.stringify(G.edges)),dirty};
+G.nodes=JSON.parse(JSON.stringify(x.graph.nodes));G.edges=JSON.parse(JSON.stringify(x.graph.edges));rt={...fresh(),...x.rt,t0:{}};runId=x.id;viewing=true;sel=null;tot={ms:x.ms,tok:x.tok,cost:x.cost};logs=x.logs||[];$('#logs').innerHTML='';logs.forEach(l=>addLog(l));
+$('#vtxt').textContent='Viewing run from '+new Date(x.at).toLocaleString();stats();setState(x.state==='completed'?'completed':'idle');renderAll();openTab('res');requestAnimationFrame(fit)}
+function exitView(){if(!viewing)return;G.nodes=stash.nodes;G.edges=stash.edges;viewing=false;rt=fresh();runId=null;logs=[];$('#logs').innerHTML='';tot={ms:0,tok:0,cost:0};stats();const d=stash.dirty;stash=null;setState('idle');renderAll();setDirty(d);requestAnimationFrame(fit)}
+$('#vexit').onclick=exitView;
+function openTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['logs','res','hist'].forEach(k=>$('#'+k).hidden=k!==t);$('#bp').classList.remove('min');$('#bmin').textContent='▾'}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>openTab(b.dataset.t));
+$('#bmin').onclick=()=>{const m=$('#bp').classList.toggle('min');$('#bmin').textContent=m?'▴':'▾'};
+$('#bexp').onclick=()=>{$('#bp').classList.remove('min');$('#bp').classList.toggle('tall')};
+$('#bclr').onclick=()=>{if(ctl)return toast('Wait for the run to finish');if(viewing)return exitView();logs=[];$('#logs').innerHTML='';rt=fresh();runId=null;tot={ms:0,tok:0,cost:0};stats();setState('idle');renderAll();toast('Cleared from screen. Saved history is kept')};
+/* ---- save / open / mode ---- */
+async function save(){G.name=$('#wfn').value.trim()||'Untitled workflow';G.updated=Date.now();const base=viewing?stash:G;if(viewing)return toast('Return to editing before saving.');
+await storage.saveWorkflow({id:G.id,name:G.name,version:1,updated:G.updated,nodes:G.nodes,edges:G.edges});savedAt=G.updated;setDirty(false);toast('Saved “'+G.name+'”')}
+$('#wfn').oninput=()=>{if(viewing)return;G.name=$('#wfn').value;setDirty(true)};
+async function menu(){const m=$('#menu'),l=await storage.listWorkflows(),r=$('#bopen').getBoundingClientRect();m.style.top=r.bottom+6+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-300))+'px';
+m.innerHTML=`<button class="mi" data-a="new">New blank workflow</button><button class="mi" data-a="ex">Smart Inference Route <small>default</small></button><hr>${l.length?l.map(x=>`<button class="mi" data-a="open" data-id="${x.id}"><span>${esc(x.name)}<br><small>Saved ${new Date(x.updated).toLocaleString()}</small></span><span data-a="rm" data-id="${x.id}" title="Delete saved workflow" style="padding:2px 6px">✕</span></button>`).join(''):'<div class="empt" style="padding:6px 9px">No saved workflows yet. Press Save.</div>'}`;m.hidden=false}
+$('#bopen').onclick=e=>{e.stopPropagation();$('#menu').hidden?menu():$('#menu').hidden=true};
+$('#menu').onclick=async e=>{const a=e.target.closest('[data-a]');if(!a)return;e.stopPropagation();if(ctl)return toast('Stop the run first');const id=a.dataset.id;
+if(a.dataset.a==='new')load({id:uid('wf'),name:'Untitled workflow',nodes:[],edges:[]});else if(a.dataset.a==='ex')load(example());
+else if(a.dataset.a==='open'){const w=await storage.loadWorkflow(id);if(w){load(w,1);storage.setLast(id)}}
+else if(a.dataset.a==='rm'){await storage.deleteWorkflow(id);toast('Deleted saved workflow');return menu()}
+$('#menu').hidden=true};
+async function setMode(m){if(ctl)return toast('Stop the run first');if(m==='live'&&!GATEWAYS.live)return toast('No inference gateway is connected yet. See the integration notes at the top of the script.');
+mode=m;await loadRegistry();$('#mdemo').classList.toggle('on',m==='demo');$('#mlive').classList.toggle('on',m==='live');$('#demochip').hidden=m!=='demo';
+if(!viewing){G.nodes.filter(n=>n.type==='provider').forEach(n=>{if(!CAT[n.cfg.provider]?.m[n.cfg.model]){}});resetRun()}renderAll();toast(m==='demo'?'Demo data: responses are simulated':'Using the inference gateway')}
+$('#mdemo').onclick=()=>setMode('demo');$('#mlive').onclick=()=>setMode('live');
+$('#bsave').onclick=save;$('#brun').onclick=run;$('#bex').onclick=()=>load(example());
+$('#zi').onclick=()=>zoomC(1.2);$('#zo').onclick=()=>zoomC(1/1.2);$('#zr').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(1/view.k,r.width/2,r.height/2)};$('#zf').onclick=fit;
+window.PactlineWorkspace={registerGateway,storage};
+(async()=>{if(window.PACTLINE_GATEWAY)registerGateway(window.PACTLINE_GATEWAY);await loadRegistry();renderLib();applyView();
+const id=await storage.lastId(),w=id&&await storage.loadWorkflow(id);w?load(w,1):load(example())})();
+</script></body></html>
