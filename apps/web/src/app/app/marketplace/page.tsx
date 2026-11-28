@@ -1,9 +1,9 @@
 import { MarketplaceClient } from "@/components/marketplace-client";
-import { getProviderSnapshots } from "@/lib/provider-probe";
+import { getMarketplaceSnapshot } from "@/lib/marketplace/ingest";
 
 export const dynamic = "force-dynamic";
 
 export default async function MarketplacePage() {
-  const { checkedAt, snapshots } = await getProviderSnapshots(false);
-  return <MarketplaceClient initialSnapshots={snapshots} initialCheckedAt={checkedAt} />;
+  const snapshot = await getMarketplaceSnapshot();
+  return <MarketplaceClient initialSnapshot={snapshot} />;
 }
