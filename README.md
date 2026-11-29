@@ -36,6 +36,26 @@ They need to answer four questions:
 **Pactline is a unified AI inference marketplace and settlement layer.**
 
 It connects AI model discovery, provider performance measurement, inference execution, and payment verification in one developer-oriented platform.
+## Product screenshots
+
+Explore Pactline's interface and core workflows.
+
+### Marketplace and provider discovery
+
+![Pactline screenshot — 03:14](public/assets/aistudio/Screenshot%202026-11-29%20031422.png)
+
+### Product interface
+
+![Pactline screenshot — 09:34](public/assets/aistudio/Screenshot%202026-11-29%20093438.png)
+
+### Inference and execution
+
+![Pactline screenshot — 09:35](public/assets/aistudio/Screenshot%202026-11-29%20093531.png)
+
+### Settlement and platform workflow
+
+![Pactline screenshot — 09:36](public/assets/aistudio/Screenshot%202026-11-29%20093604.png)
+
 
 Its core workflow:
 
