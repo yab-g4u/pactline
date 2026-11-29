@@ -1,10 +1,20 @@
- <div align="center">
+<div align="center">
 
 # Pactline
 
-**The trust and settlement layer for the AI inference economy.**
+**The trust and settlement layer for the AI economy.**
 
-Discover AI providers. Compare performance. Execute inference. Settle in USDC.
+<img
+  src="public/assets/aistudio/pactline-banner.png"
+  alt="Pactline — The trust and settlement layer for the AI economy"
+  width="100%"
+/>
+
+Discover providers. Verify performance. Run inference. Settle in USDC.
+
+[Architecture](ARCHITECTURE.md) · [Solana Program](SOLANA.md) · [MCP Server](MCP.md) · [API Reference](API.md) · [Demo flow](docs/demo-flow.md)
+
+</div>
 
 [Architecture](ARCHITECTURE.md) · [Solana Program](SOLANA.md) · [MCP Integration](MCP.md) · [API Reference](API.md) · [Demo Flow](docs/demo-flow.md)
 
