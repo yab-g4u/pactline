@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Copy, ExternalLink } from "lucide-react";
+import { copyToClipboard } from "@/lib/clipboard";
 import type {
   ExecutionLogEntry,
   ModelCandidateResult,
@@ -69,11 +70,12 @@ export function ExecutionConsole({
 
   const graphJson = JSON.stringify(workflow, null, 2);
 
-  function handleCopyJson() {
-    navigator.clipboard?.writeText(graphJson).then(() => {
+  async function handleCopyJson() {
+    const ok = await copyToClipboard(graphJson);
+    if (ok) {
       setCopiedJson(true);
       setTimeout(() => setCopiedJson(false), 1500);
-    });
+    }
   }
 
   const effectiveCollapsed = collapsed && !mobileFullscreen;

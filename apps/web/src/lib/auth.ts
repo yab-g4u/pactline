@@ -327,8 +327,10 @@ export function isSameOriginRequest(request: Request): boolean {
     const isLoopbackBackend =
       directHost.startsWith("127.0.0.1:") ||
       directHost.startsWith("localhost:") ||
+      directHost.startsWith("0.0.0.0:") ||
       directHost === "127.0.0.1" ||
-      directHost === "localhost";
+      directHost === "localhost" ||
+      directHost === "0.0.0.0";
     if (
       isLoopbackBackend &&
       (originHost.endsWith(".run.app") || originHost.endsWith(".googleusercontent.com"))

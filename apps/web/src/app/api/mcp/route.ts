@@ -10,6 +10,29 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+const CORS_HEADERS: Record<string, string> = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "POST, OPTIONS",
+  "access-control-allow-headers":
+    "Content-Type, Accept, Authorization, x-api-key, mcp-session-id, mcp-protocol-version",
+  "access-control-expose-headers": "mcp-session-id, mcp-protocol-version",
+  "access-control-max-age": "86400",
+};
+
+function withCors(response: Response): Response {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    if (!headers.has(key)) {
+      headers.set(key, value);
+    }
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function unauthorizedResponse() {
   return Response.json(
     {
@@ -24,6 +47,7 @@ function unauthorizedResponse() {
     {
       status: 401,
       headers: {
+        ...CORS_HEADERS,
         "www-authenticate": 'Bearer realm="Pactline MCP"',
         "cache-control": "no-store",
       },
@@ -31,42 +55,66 @@ function unauthorizedResponse() {
   );
 }
 
-async function handleMcpRequest(request: Request): Promise<Response> {
+function withNormalizedMcpHeaders(request: Request): Request {
+  const accept = request.headers.get("accept") ?? "";
+  const hasJson = accept.includes("application/json");
+  const hasSse = accept.includes("text/event-stream");
+  if (hasJson && hasSse) {
+    return request;
+  }
+  if (!accept || accept.includes("*/*") || hasJson) {
+    const headers = new Headers(request.headers);
+    headers.set("accept", "application/json, text/event-stream");
+    return new Request(request.url, {
+      method: request.method,
+      headers,
+    });
+  }
+  return request;
+}
+
+async function handleMcpPost(request: Request): Promise<Response> {
   const auth = authenticateMcpApiKey(request);
   if (!auth) {
     return unauthorizedResponse();
   }
 
   let parsedBody: unknown = undefined;
-  let method = request.method === "GET" ? "sse/stream" : "unknown";
+  let method = "unknown";
   let toolName: string | null = null;
 
-  if (request.method === "POST") {
-    try {
-      parsedBody = await request.json();
-    } catch {
-      return Response.json(
-        {
-          jsonrpc: "2.0",
-          error: {
-            code: -32700,
-            message: "Parse error: request body must be valid JSON.",
-          },
-          id: null,
+  try {
+    parsedBody = await request.json();
+  } catch {
+    return Response.json(
+      {
+        jsonrpc: "2.0",
+        error: {
+          code: -32700,
+          message: "Parse error: request body must be valid JSON.",
         },
-        { status: 400, headers: { "cache-control": "no-store" } },
-      );
-    }
+        id: null,
+      },
+      {
+        status: 400,
+        headers: {
+          ...CORS_HEADERS,
+          "cache-control": "no-store",
+        },
+      },
+    );
+  }
 
-    if (parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)) {
-      const msg = parsedBody as { method?: unknown; params?: { name?: unknown } };
-      if (typeof msg.method === "string") {
-        method = msg.method;
-      }
-      if (method === "tools/call" && typeof msg.params?.name === "string") {
-        toolName = msg.params.name;
-      }
+  if (parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)) {
+    const msg = parsedBody as { method?: unknown; params?: { name?: unknown } };
+    if (typeof msg.method === "string") {
+      method = msg.method;
     }
+    if (method === "tools/call" && typeof msg.params?.name === "string") {
+      toolName = msg.params.name;
+    }
+  } else if (Array.isArray(parsedBody)) {
+    method = "batch";
   }
 
   const startedAt = performance.now();
@@ -90,19 +138,15 @@ async function handleMcpRequest(request: Request): Promise<Response> {
 
   try {
     await server.connect(transport);
-    const response = await transport.handleRequest(
-      request,
-      parsedBody !== undefined
-        ? {
-            parsedBody,
-            authInfo: {
-              token: auth.keyId,
-              clientId: auth.userId,
-              scopes: ["mcp:tools"],
-            },
-          }
-        : undefined,
-    );
+    const normalizedRequest = withNormalizedMcpHeaders(request);
+    const response = await transport.handleRequest(normalizedRequest, {
+      parsedBody,
+      authInfo: {
+        token: auth.keyId,
+        clientId: auth.userId,
+        scopes: ["mcp:tools"],
+      },
+    });
 
     const latencyMs = Math.round(performance.now() - startedAt);
     const toolStatus = observedToolStatus as {
@@ -112,7 +156,7 @@ async function handleMcpRequest(request: Request): Promise<Response> {
       requestId?: string | null;
     } | null;
 
-    if (request.method === "POST" && method !== "notifications/initialized") {
+    if (!method.startsWith("notifications/")) {
       touchApiKeyUsage(auth.keyId, toolName);
       const isOk = response.status < 400 && (toolStatus ? toolStatus.ok : true);
       recordMcpCallEvent({
@@ -129,7 +173,7 @@ async function handleMcpRequest(request: Request): Promise<Response> {
       });
     }
 
-    return response;
+    return withCors(response);
   } catch (cause) {
     const latencyMs = Math.round(performance.now() - startedAt);
     const message = cause instanceof Error ? cause.message : String(cause);
@@ -155,21 +199,59 @@ async function handleMcpRequest(request: Request): Promise<Response> {
         },
         id: null,
       },
-      { status: 500, headers: { "cache-control": "no-store" } },
+      {
+        status: 500,
+        headers: {
+          ...CORS_HEADERS,
+          "cache-control": "no-store",
+        },
+      },
     );
   } finally {
     await server.close().catch(() => {});
   }
 }
 
+function methodNotAllowedResponse() {
+  return Response.json(
+    {
+      jsonrpc: "2.0",
+      error: {
+        code: -32000,
+        message:
+          "Method Not Allowed: Pactline MCP is a stateless Streamable HTTP endpoint. Send JSON-RPC requests via POST /api/mcp.",
+      },
+      id: null,
+    },
+    {
+      status: 405,
+      headers: {
+        ...CORS_HEADERS,
+        allow: "POST, OPTIONS",
+        "cache-control": "no-store",
+      },
+    },
+  );
+}
+
 export async function POST(request: Request) {
-  return handleMcpRequest(request);
+  return handleMcpPost(request);
 }
 
-export async function GET(request: Request) {
-  return handleMcpRequest(request);
+export async function GET() {
+  return methodNotAllowedResponse();
 }
 
-export async function DELETE(request: Request) {
-  return handleMcpRequest(request);
+export async function DELETE() {
+  return methodNotAllowedResponse();
+}
+
+export async function OPTIONS() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      ...CORS_HEADERS,
+      allow: "POST, OPTIONS",
+    },
+  });
 }

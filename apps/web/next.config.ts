@@ -3,7 +3,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  allowedDevOrigins: ["*.run.app", "*.googleusercontent.com"],
+  allowedDevOrigins: ["*.run.app", "*.googleusercontent.com", "127.0.0.1", "localhost"],
+  experimental: {
+    reactDebugChannel: false,
+  },
   // Keep the workspace free of generated agent instruction files.
   agentRules: false,
   async redirects() {

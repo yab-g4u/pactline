@@ -16,6 +16,7 @@ import {
   type WheelEvent as ReactWheelEvent,
 } from "react";
 import { PROVIDERS, type ProviderId, type ProviderProbe } from "@/lib/catalog";
+import { copyToClipboard } from "@/lib/clipboard";
 import { createSmartInferenceRoutePreset } from "@/lib/workflow/presets";
 import type {
   ExecutionLogEntry,
@@ -2573,12 +2574,8 @@ export function WorkspaceShell({
   };
 
   const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast("Copied");
-    } catch {
-      toast("Select the text and press Ctrl+C");
-    }
+    const ok = await copyToClipboard(text);
+    toast(ok ? "Copied" : "Select the text and press Ctrl+C");
   };
 
   /* ---- Computed Status Pill ---- */

@@ -11,6 +11,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { copyToClipboard } from "@/lib/clipboard";
 import type { ModelCatalogEntry, ProviderId, ProviderProbe } from "@/lib/catalog";
 import type {
   CompareNodeConfig,
@@ -102,11 +103,12 @@ export function NodeInspector({
 
   const modelNodes = allNodes.filter((n) => n.type === "model");
 
-  function copyText(value: string) {
-    navigator.clipboard?.writeText(value).then(() => {
+  async function copyText(value: string) {
+    const ok = await copyToClipboard(value);
+    if (ok) {
       setCopiedOutput(true);
       setTimeout(() => setCopiedOutput(false), 1500);
-    });
+    }
   }
 
   return (

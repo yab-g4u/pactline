@@ -18,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { DEFAULT_RPC_URL, DEVNET_USDC_MINT } from "@/lib/catalog";
+import { copyToClipboard } from "@/lib/clipboard";
 import {
   connectWallet,
   disconnectWallet,
@@ -217,8 +218,13 @@ export function SettingsClient({
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Failed to revoke API key.");
-      const data = (await res.json()) as { keyRecord: ApiKeyPublic };
-      setApiKeys((prev) => prev.map((k) => (k.id === keyId ? data.keyRecord : k)));
+      const data = (await res.json()) as { revoked?: ApiKeyPublic; keyRecord?: ApiKeyPublic };
+      const updated = data.revoked ?? data.keyRecord;
+      if (updated) {
+        setApiKeys((prev) => prev.map((k) => (k.id === keyId ? updated : k)));
+      } else {
+        await loadApiKeys();
+      }
     } catch (cause) {
       setKeyError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -412,9 +418,15 @@ export function SettingsClient({
                     type="button"
                     className="pa-btn small"
                     onClick={() => {
-                      void navigator.clipboard.writeText(plaintextKey);
-                      setCopiedKey(true);
-                      setTimeout(() => setCopiedKey(false), 1600);
+                      void copyToClipboard(plaintextKey).then((ok) => {
+                        if (ok) {
+                          setKeyError(null);
+                          setCopiedKey(true);
+                          setTimeout(() => setCopiedKey(false), 1600);
+                        } else {
+                          setKeyError("Clipboard permission denied. Select and copy the key manually.");
+                        }
+                      });
                     }}
                   >
                     {copiedKey ? <Check size={12} /> : <Copy size={12} />}

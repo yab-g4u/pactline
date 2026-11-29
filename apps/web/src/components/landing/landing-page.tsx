@@ -17,6 +17,7 @@ import {
   Workflow,
   Zap,
 } from "lucide-react";
+import { copyToClipboard } from "@/lib/clipboard";
 import "./landing.css";
 
 type NavMenuKey = "product" | "developers";
@@ -94,7 +95,8 @@ const DEVELOPER_MENU_ITEMS: NavMenuItem[] = [
   },
 ];
 
-type PmKey = "pnpm" | "npm" | "yarn" | "bun";
+type HeroCmdKey = "curl" | "env" | "mcp";
+type SetupCmdKey = "providers" | "env" | "mcp";
 type ThemeMode = "light" | "dark";
 type NodeId = "in" | "a" | "b" | "cmp" | "out";
 type NodeState = "" | "run" | "ok";
@@ -106,155 +108,211 @@ interface NodeStatus {
   s2: string;
 }
 
-const PMS: Record<PmKey, [string, string]> = {
-  pnpm: ["pnpm", "dlx"],
-  npm: ["npx", ""],
-  yarn: ["yarn", "dlx"],
-  bun: ["bunx", ""],
-};
-
-const MK_DATA = [
+const QUICKSTART_MODELS = [
   {
-    k: "p50 ms",
-    r: [
-      ["Meridian GPU", "/providers/meridian", "312 ms"],
-      ["Tessera", "/providers/tessera", "297 ms"],
-      ["Halcyon Compute", "/providers/halcyon", "388 ms"],
-    ],
+    key: "pollinations:openai-fast",
+    providerId: "pollinations",
+    modelId: "openai-fast",
+    label: "Pollinations · openai-fast (keyless)",
+    envKey: null as string | null,
   },
   {
-    k: "USDC",
-    r: [
-      ["Halcyon Compute", "/providers/halcyon", "0.54 / 1M"],
-      ["Meridian GPU", "/providers/meridian", "0.62 / 1M"],
-      ["Tessera", "/providers/tessera", "0.68 / 1M"],
-    ],
+    key: "openai:gpt-4.1-mini",
+    providerId: "openai",
+    modelId: "gpt-4.1-mini",
+    label: "OpenAI · gpt-4.1-mini (OPENAI_API_KEY)",
+    envKey: "OPENAI_API_KEY",
   },
   {
-    k: "uptime",
-    r: [
-      ["Meridian GPU", "/providers/meridian", "99.98%"],
-      ["Tessera", "/providers/tessera", "99.95%"],
-      ["Halcyon Compute", "/providers/halcyon", "99.91%"],
-    ],
+    key: "openai:gpt-4.1",
+    providerId: "openai",
+    modelId: "gpt-4.1",
+    label: "OpenAI · gpt-4.1 (OPENAI_API_KEY)",
+    envKey: "OPENAI_API_KEY",
   },
   {
-    k: "tok/s",
-    r: [
-      ["Tessera", "/providers/tessera", "118 tok/s"],
-      ["Meridian GPU", "/providers/meridian", "104 tok/s"],
-      ["Halcyon Compute", "/providers/halcyon", "86 tok/s"],
-    ],
+    key: "groq:llama-3.3-70b-versatile",
+    providerId: "groq",
+    modelId: "llama-3.3-70b-versatile",
+    label: "Groq · llama-3.3-70b-versatile (GROQ_API_KEY)",
+    envKey: "GROQ_API_KEY",
+  },
+  {
+    key: "groq:llama-3.1-8b-instant",
+    providerId: "groq",
+    modelId: "llama-3.1-8b-instant",
+    label: "Groq · llama-3.1-8b-instant (GROQ_API_KEY)",
+    envKey: "GROQ_API_KEY",
   },
 ] as const;
 
-const QS_DATA = {
-  TypeScript: {
-    files: {
-      "pactline.config.ts": {
-        hl: [5, 6, 7],
-        c: [
-          'import { defineConfig } from "@pactline/sdk";',
-          'import { solana } from "@pactline/sdk/settlement";',
-          "",
-          "export default defineConfig({",
-          '  gateway: "https://pactline.dev/v1",',
-          '  route: { prefer: "cheapest", maxLatencyMs: 400 },',
-          '  settlement: solana({ token: "USDC" }),',
-          "  budget: { dailyUsdc: 25 },",
-          "});",
-        ],
-      },
-      "run.ts": {
-        hl: [4, 5],
-        c: [
-          'import { pactline } from "./pactline.config";',
-          "",
-          "const res = await pactline.run({",
-          '  model: "llama-3.3-70b",',
-          '  prompt: "Summarize this contract.",',
-          "});",
-          "",
-          "console.log(res.provider, res.costUsdc, res.txSignature);",
-        ],
-      },
-      ".env": {
-        hl: [1],
-        c: [
-          'PACTLINE_KEY="pk_live_9f2a1c"',
-          'SOLANA_CLUSTER="mainnet-beta"',
-          'PAYER_WALLET="7Hq2…x9Lm"',
-        ],
-      },
-    },
-  },
-  Python: {
-    files: {
-      "pactline_run.py": {
-        hl: [4, 5, 6],
-        c: [
-          "from pactline import Client",
-          "",
-          'client = Client(api_key="pk_live_9f2a1c")',
-          "res = client.run(",
-          '    model="llama-3.3-70b",',
-          '    prompt="Summarize this contract.",',
-          ")",
-          "",
-          "print(res.provider, res.cost_usdc, res.tx_signature)",
-        ],
-      },
-      "compare.py": {
-        hl: [3],
-        c: [
-          "from pactline import Client",
-          "",
-          'best = Client().compare(["meridian", "halcyon"], prompt="Hi")',
-          "print(best.winner, best.latency_ms)",
-        ],
-      },
-    },
-  },
-  cURL: {
-    files: {
-      "run.sh": {
-        hl: [2, 3],
-        c: [
-          "curl https://pactline.dev/v1/inference \\",
-          '  -H "Authorization: Bearer $PACTLINE_KEY" \\',
-          '  -d \'{"model":"llama-3.3-70b","prompt":"Hi"}\'',
-        ],
-      },
-      "quote.sh": {
-        hl: [1],
-        c: [
-          "curl https://pactline.dev/v1/quotes \\",
-          '  -H "Authorization: Bearer $PACTLINE_KEY" \\',
-          '  -d \'{"execution":"run_0412"}\'',
-        ],
-      },
-    },
-  },
-  MCP: {
-    files: {
-      "claude_desktop_config.json": {
-        hl: [3, 4, 5],
-        c: [
-          "{",
-          '  "mcpServers": {',
-          '    "pactline": {',
-          '      "url": "https://pactline.dev/mcp",',
-          '      "headers": { "Authorization": "Bearer pk_live_9f2a1c" }',
-          "    }",
-          "  }",
-          "}",
-        ],
-      },
-    },
-  },
-} as const;
+const HERO_CMD_LABELS: Record<HeroCmdKey, string> = {
+  curl: "cURL",
+  env: ".env.local",
+  mcp: "MCP",
+};
 
-type LangKey = keyof typeof QS_DATA;
+const SETUP_CMD_LABELS: Record<SetupCmdKey, string> = {
+  providers: "Check providers",
+  env: ".env.local",
+  mcp: "MCP key",
+};
+
+function getHeroCmd(tab: HeroCmdKey, origin: string): string {
+  if (tab === "curl") {
+    return `curl -sS -X POST ${origin}/api/inference -H "Content-Type: application/json" -d '{"providerId":"pollinations","modelId":"openai-fast","prompt":"Hello"}'`;
+  }
+  if (tab === "env") {
+    return 'export OPENAI_API_KEY="$OPENAI_API_KEY" GROQ_API_KEY="$GROQ_API_KEY" # optional; Pollinations is keyless';
+  }
+  return `curl -sS -X POST ${origin}/api/mcp -H "Authorization: Bearer $PACTLINE_API_KEY" -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`;
+}
+
+function getSetupCmd(tab: SetupCmdKey, origin: string): string {
+  if (tab === "providers") {
+    return `curl -sS ${origin}/api/providers`;
+  }
+  if (tab === "env") {
+    return 'printf "OPENAI_API_KEY=%s\\nGROQ_API_KEY=%s\\n" "$OPENAI_API_KEY" "$GROQ_API_KEY" >> .env.local';
+  }
+  return 'export PACTLINE_API_KEY="<minted-key-from-/app/mcp>"';
+}
+
+interface QuickstartFile {
+  hl: readonly number[];
+  c: readonly string[];
+}
+
+function buildQuickstartData(
+  origin: string,
+  providerId: string,
+  modelId: string,
+  prompt: string,
+) {
+  const safePrompt = prompt.trim() || "Explain why measured p50 latency matters when routing LLM inference.";
+  const payloadJson = JSON.stringify(
+    {
+      providerId,
+      modelId,
+      prompt: safePrompt,
+      temperature: 0.6,
+      maxTokens: 256,
+    },
+    null,
+    2,
+  );
+  const compactPayload = JSON.stringify({
+    providerId,
+    modelId,
+    prompt: safePrompt,
+    temperature: 0.6,
+    maxTokens: 256,
+  });
+
+  return {
+    cURL: {
+      files: {
+        "inference.sh": {
+          hl: [1, 2, 3],
+          c: [
+            `curl -sS -X POST "${origin}/api/inference" \\`,
+            '  -H "Content-Type: application/json" \\',
+            `  -d '${compactPayload.replace(/'/g, "'\\''")}'`,
+          ],
+        },
+        "providers.sh": {
+          hl: [1],
+          c: [
+            `curl -sS "${origin}/api/providers"`,
+            "# Returns configured providers, models, and live probe latency",
+          ],
+        },
+      } as Record<string, QuickstartFile>,
+    },
+    TypeScript: {
+      files: {
+        "inference.ts": {
+          hl: [1, 4, 5, 6],
+          c: [
+            `const res = await fetch("${origin}/api/inference", {`,
+            '  method: "POST",',
+            '  headers: { "Content-Type": "application/json" },',
+            `  body: JSON.stringify(${payloadJson.split("\n").join("\n  ")}),`,
+            "});",
+            "",
+            "const data = await res.json();",
+            "console.log(data.providerName, data.latencyMs, data.usage, data.text);",
+          ],
+        },
+        "providers.ts": {
+          hl: [1, 2],
+          c: [
+            `const res = await fetch("${origin}/api/providers");`,
+            "const { providers } = await res.json();",
+            "console.log(providers.map((p: { id: string; keyless: boolean }) => p));",
+          ],
+        },
+      } as Record<string, QuickstartFile>,
+    },
+    Python: {
+      files: {
+        "inference.py": {
+          hl: [5, 7, 10],
+          c: [
+            "import json, urllib.request",
+            "",
+            `url = "${origin}/api/inference"`,
+            `payload = json.dumps(${compactPayload}).encode("utf-8")`,
+            'req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})',
+            "",
+            "with urllib.request.urlopen(req) as resp:",
+            '    data = json.loads(resp.read().decode("utf-8"))',
+            "",
+            'print(data["providerName"], data["latencyMs"], data["text"])',
+          ],
+        },
+        ".env.local": {
+          hl: [1, 2, 3],
+          c: [
+            "# Optional server keys (Pollinations runs keyless without env vars)",
+            'OPENAI_API_KEY="$OPENAI_API_KEY"',
+            'GROQ_API_KEY="$GROQ_API_KEY"',
+            'PACTLINE_API_KEY="$PACTLINE_API_KEY"  # Minted in /app/mcp for MCP clients',
+          ],
+        },
+      } as Record<string, QuickstartFile>,
+    },
+    MCP: {
+      files: {
+        "mcp_client.json": {
+          hl: [4, 5],
+          c: [
+            "{",
+            '  "mcpServers": {',
+            '    "pactline": {',
+            `      "url": "${origin}/api/mcp",`,
+            '      "headers": { "Authorization": "Bearer $PACTLINE_API_KEY" }',
+            "    }",
+            "  }",
+            "}",
+          ],
+        },
+        "tools_list.sh": {
+          hl: [1, 2],
+          c: [
+            `curl -sS -X POST "${origin}/api/mcp" \\`,
+            '  -H "Authorization: Bearer $PACTLINE_API_KEY" \\',
+            '  -H "Content-Type: application/json" \\',
+            '  -H "Accept: application/json, text/event-stream" \\',
+            '  -d \'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\'',
+          ],
+        },
+      } as Record<string, QuickstartFile>,
+    },
+  };
+}
+
+type LangKey = "cURL" | "TypeScript" | "Python" | "MCP";
 
 const INITIAL_NODES: Record<NodeId, { left: number; top: number }> = {
   in: { left: 110, top: 180 },
@@ -347,8 +405,92 @@ function renderCodeLine(line: string) {
   );
 }
 
-const AGENT_PROMPT =
-  "Set up Pactline: run `pnpm dlx pactline init`, add PACTLINE_KEY, then use the MCP server at https://pactline.dev/mcp to list providers and run inference.";
+const MK_DATA = [
+  {
+    k: "p50 ms",
+    r: [
+      ["Meridian GPU", "/providers/meridian", "312 ms"],
+      ["Tessera", "/providers/tessera", "297 ms"],
+      ["Halcyon Compute", "/providers/halcyon", "388 ms"],
+    ],
+  },
+  {
+    k: "USDC",
+    r: [
+      ["Halcyon Compute", "/providers/halcyon", "0.54 / 1M"],
+      ["Meridian GPU", "/providers/meridian", "0.62 / 1M"],
+      ["Tessera", "/providers/tessera", "0.68 / 1M"],
+    ],
+  },
+  {
+    k: "uptime",
+    r: [
+      ["Meridian GPU", "/providers/meridian", "99.98%"],
+      ["Tessera", "/providers/tessera", "99.95%"],
+      ["Halcyon Compute", "/providers/halcyon", "99.91%"],
+    ],
+  },
+  {
+    k: "tok/s",
+    r: [
+      ["Tessera", "/providers/tessera", "118 tok/s"],
+      ["Meridian GPU", "/providers/meridian", "104 tok/s"],
+      ["Halcyon Compute", "/providers/halcyon", "86 tok/s"],
+    ],
+  },
+] as const;
+
+function buildAgentPrompt(origin: string): string {
+  return [
+    "# Pactline",
+    "",
+    "> Inference routing, parallel workflow execution, live provider probing, and Solana devnet USDC settlement.",
+    `> Base URL: ${origin}`,
+    `> Full llms.txt: ${origin}/llms.txt`,
+    "",
+    "## Key Web Routes",
+    `- ${origin}/ — Product overview and architecture preview`,
+    `- ${origin}/how-it-works — Architecture, parallel execution, and honest failure boundaries`,
+    `- ${origin}/marketplace — Public inference provider catalog and live endpoint probe snapshots`,
+    `- ${origin}/developers — Gateway HTTP, SSE workflow, and MCP integration reference`,
+    `- ${origin}/pricing — Token catalog pricing and Solana USDC settlement structure`,
+    `- ${origin}/docs — Full documentation`,
+    `- ${origin}/login — Sign in to access the authenticated workspace`,
+    `- ${origin}/app — Authenticated Pactline control plane`,
+    `- ${origin}/app/mcp — MCP integration console and API key management`,
+    "",
+    "## API Endpoints",
+    `- \`GET ${origin}/api/health\` — Service health status`,
+    `- \`GET ${origin}/api/providers\` — Catalog providers and live health/latency probe snapshots`,
+    `- \`POST ${origin}/api/inference\` — Execute inference against a provider/model (JSON: \`{"providerId":"pollinations","modelId":"openai-fast","prompt":"..."}\`)`,
+    `- \`GET ${origin}/api/workflows\` — List saved visual workflows`,
+    `- \`POST ${origin}/api/workflows/validate\` — Validate a DAG workflow graph`,
+    `- \`POST ${origin}/api/workflows/execute\` — Execute a workflow graph (JSON or \`text/event-stream\`)`,
+    `- \`GET ${origin}/api/payments/config\` — Solana devnet cluster, USDC mint, and treasury wallet status`,
+    `- \`POST ${origin}/api/payments/verify\` — Verify an on-chain Solana devnet USDC settlement signature`,
+    `- \`GET ${origin}/api/payments\` — List verified Solana devnet settlement receipts`,
+    `- \`POST ${origin}/api/mcp\` — Model Context Protocol endpoint (\`Authorization: Bearer $PACTLINE_API_KEY\`)`,
+    "",
+    "## MCP Tools",
+    "- `search_providers` — Filter providers and models by provider ID or capability",
+    "- `compare_models` — Compare catalog token rates and measured execution statistics",
+    "- `run_inference` — Run inference through the Pactline gateway",
+    "- `get_usage` — Inspect recorded request usage and spend for the authenticated key owner",
+  ].join("\n");
+}
+
+interface QuickstartExecutionResult {
+  status: number;
+  ok: boolean;
+  latencyMs?: number;
+  text?: string;
+  error?: string;
+  providerName?: string;
+  modelId?: string;
+  usage?: { promptTokens: number; completionTokens: number; totalTokens: number };
+  cost?: { totalUsd: number };
+  raw: unknown;
+}
 
 export function LandingPage() {
   const router = useRouter();
@@ -359,6 +501,7 @@ export function LandingPage() {
 
   const [theme, setTheme] = useState<ThemeMode | null>(null);
   const [sysLight, setSysLight] = useState(false);
+  const [origin, setOrigin] = useState("http://127.0.0.1:3000");
   const [mobMenuOpen, setMobMenuOpen] = useState(false);
   const [mobSubmenu, setMobSubmenu] = useState<NavMenuKey | null>("product");
   const [openNavMenu, setOpenNavMenu] = useState<NavMenuKey | null>(null);
@@ -367,7 +510,8 @@ export function LandingPage() {
   const devTriggerRef = useRef<HTMLAnchorElement>(null);
   const megaPanelRef = useRef<HTMLDivElement>(null);
   const closeMenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [curPm, setCurPm] = useState<PmKey>("pnpm");
+  const [heroTab, setHeroTab] = useState<HeroCmdKey>("curl");
+  const [setupTab, setSetupTab] = useState<SetupCmdKey>("providers");
   const [toastMsg, setToastMsg] = useState("Copied");
   const [toastOn, setToastOn] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -384,8 +528,15 @@ export function LandingPage() {
   const [ddHoverIdx, setDdHoverIdx] = useState(1);
   const [activeTab, setActiveTab] = useState("f1");
 
-  const [lang, setLang] = useState<LangKey>("TypeScript");
-  const [selectedFile, setSelectedFile] = useState<string>("pactline.config.ts");
+  const [lang, setLang] = useState<LangKey>("cURL");
+  const [selectedFile, setSelectedFile] = useState<string>("inference.sh");
+  const [qsModelKey, setQsModelKey] = useState<string>("pollinations:openai-fast");
+  const [qsPrompt, setQsPrompt] = useState<string>(
+    "Explain in two concise sentences why measured p50 latency matters when routing LLM inference.",
+  );
+  const [qsRunning, setQsRunning] = useState(false);
+  const [qsRespView, setQsRespView] = useState<"parsed" | "json">("parsed");
+  const [qsResult, setQsResult] = useState<QuickstartExecutionResult | null>(null);
 
   const [solWord, setSolWord] = useState("Solana.");
   const [solHot, setSolHot] = useState(false);
@@ -394,11 +545,11 @@ export function LandingPage() {
   // Terminal animations state
   const term1ElRef = useRef<HTMLDivElement>(null);
   const term2ElRef = useRef<HTMLDivElement>(null);
-  const [term1CmdLen, setTerm1CmdLen] = useState<number>(42);
+  const [term1CmdLen, setTerm1CmdLen] = useState<number>(44);
   const [term1Stage, setTerm1Stage] = useState<number>(6);
   const [term1Typing, setTerm1Typing] = useState(false);
 
-  const [term2CmdLen, setTerm2CmdLen] = useState<number>(45);
+  const [term2CmdLen, setTerm2CmdLen] = useState<number>(41);
   const [term2Stage, setTerm2Stage] = useState<number>(6);
   const [term2Typing, setTerm2Typing] = useState(false);
 
@@ -432,21 +583,18 @@ export function LandingPage() {
   }, []);
 
   const copyText = useCallback(
-    (text: string) => {
-      try {
-        navigator.clipboard.writeText(text).then(
-          () => say("Copied"),
-          () => say("Select and copy manually"),
-        );
-      } catch {
-        say("Select and copy manually");
-      }
+    async (text: string) => {
+      const copied = await copyToClipboard(text);
+      say(copied ? "Copied" : "Select and copy manually");
     },
     [say],
   );
 
-  // Read saved theme & system preference on mount
+  // Read origin, saved theme & system preference on mount
   useEffect(() => {
+    if (typeof window !== "undefined" && window.location?.origin) {
+      setOrigin(window.location.origin);
+    }
     try {
       const saved = localStorage.getItem("pl-theme");
       if (saved === "light" || saved === "dark") {
@@ -872,10 +1020,10 @@ export function LandingPage() {
   useEffect(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     if (reduce) {
-      setTerm1CmdLen(42);
+      setTerm1CmdLen(44);
       setTerm1Stage(6);
       setTerm1Typing(false);
-      setTerm2CmdLen(45);
+      setTerm2CmdLen(41);
       setTerm2Stage(6);
       setTerm2Typing(false);
       return;
@@ -887,7 +1035,7 @@ export function LandingPage() {
     let alive = true;
 
     const runTerm1 = () => {
-      const cmd = "curl pactline.dev/v1/inference -d @run.json";
+      const cmd = "curl -sS -X POST /api/inference -d @run.json";
       setTerm1CmdLen(0);
       setTerm1Stage(0);
       setTerm1Typing(true);
@@ -920,7 +1068,7 @@ export function LandingPage() {
     };
 
     const runTerm2 = () => {
-      const cmd = "pactline provider register --model llama-3.3-70b";
+      const cmd = "curl -sS -X POST /api/marketplace/ingest";
       setTerm2CmdLen(0);
       setTerm2Stage(0);
       setTerm2Typing(true);
@@ -1259,11 +1407,19 @@ export function LandingPage() {
     [],
   );
 
-  const langFiles = Object.keys(QS_DATA[lang].files);
+  const selectedModel = useMemo(
+    () => QUICKSTART_MODELS.find((m) => m.key === qsModelKey) ?? QUICKSTART_MODELS[0],
+    [qsModelKey],
+  );
+
+  const qsData = useMemo(
+    () => buildQuickstartData(origin, selectedModel.providerId, selectedModel.modelId, qsPrompt),
+    [origin, selectedModel.providerId, selectedModel.modelId, qsPrompt],
+  );
+
+  const langFiles = Object.keys(qsData[lang].files);
   const currentFileName = langFiles.includes(selectedFile) ? selectedFile : langFiles[0];
-  const currentFileData = (
-    QS_DATA[lang].files as Record<string, { hl: readonly number[]; c: readonly string[] }>
-  )[currentFileName];
+  const currentFileData = qsData[lang].files[currentFileName];
 
   const themeIcon =
     effectiveTheme === "dark" ? (
@@ -1279,9 +1435,92 @@ export function LandingPage() {
 
   const themeTitle = effectiveTheme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
-  const copyPmCmd = () => {
-    copyText(`${PMS[curPm][0]} ${PMS[curPm][1]} pactline init`.replace("  ", " "));
+  const heroCmdText = useMemo(() => getHeroCmd(heroTab, origin), [heroTab, origin]);
+  const setupCmdText = useMemo(() => getSetupCmd(setupTab, origin), [setupTab, origin]);
+
+  const copyHeroCmd = () => {
+    copyText(heroCmdText);
   };
+
+  const copySetupCmd = () => {
+    copyText(setupCmdText);
+  };
+
+  const runQuickstartInference = useCallback(async () => {
+    const trimmedPrompt = qsPrompt.trim();
+    if (!trimmedPrompt) {
+      say("Enter a prompt first");
+      return;
+    }
+    setQsRunning(true);
+    try {
+      const response = await fetch("/api/inference", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          providerId: selectedModel.providerId,
+          modelId: selectedModel.modelId,
+          prompt: trimmedPrompt,
+          temperature: 0.6,
+          maxTokens: 256,
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+      if (response.ok && payload) {
+        setQsResult({
+          status: response.status,
+          ok: true,
+          latencyMs: typeof payload.latencyMs === "number" ? payload.latencyMs : undefined,
+          text: typeof payload.text === "string" ? payload.text : "",
+          providerName: typeof payload.providerName === "string" ? payload.providerName : selectedModel.providerId,
+          modelId: typeof payload.modelId === "string" ? payload.modelId : selectedModel.modelId,
+          usage:
+            payload.usage && typeof payload.usage === "object"
+              ? (payload.usage as { promptTokens: number; completionTokens: number; totalTokens: number })
+              : undefined,
+          cost:
+            payload.cost && typeof payload.cost === "object"
+              ? (payload.cost as { totalUsd: number })
+              : undefined,
+          raw: payload,
+        });
+      } else {
+        setQsResult({
+          status: response.status,
+          ok: false,
+          latencyMs: payload && typeof payload.latencyMs === "number" ? payload.latencyMs : undefined,
+          error:
+            payload && typeof payload.error === "string"
+              ? payload.error
+              : `Request failed with HTTP ${response.status}`,
+          raw: payload ?? { error: `HTTP ${response.status}` },
+        });
+      }
+    } catch (err) {
+      setQsResult({
+        status: 0,
+        ok: false,
+        error: err instanceof Error ? err.message : "Network error",
+        raw: { error: err instanceof Error ? err.message : String(err) },
+      });
+    } finally {
+      setQsRunning(false);
+    }
+  }, [qsPrompt, say, selectedModel.modelId, selectedModel.providerId]);
+
+  const scrollToQuickstart = useCallback((e?: React.MouseEvent<HTMLElement>, autoRun = false) => {
+    if (e) e.preventDefault();
+    const el = document.getElementById("quickstart");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (typeof window !== "undefined" && window.history?.replaceState) {
+        window.history.replaceState(null, "", "#quickstart");
+      }
+    }
+    if (autoRun) {
+      void runQuickstartInference();
+    }
+  }, [runQuickstartInference]);
 
   return (
     <div className="pl-landing" ref={rootRef} data-pl-theme={theme ?? undefined}>
@@ -1769,13 +2008,13 @@ export function LandingPage() {
             <b>MCP server</b> built in for your agents.
           </p>
           <div className="ctas">
-            <a className="btn w" href="#quickstart">
+            <a className="btn w" href="#quickstart" onClick={(e) => scrollToQuickstart(e)}>
               Get started{" "}
               <svg fill="none">
                 <use href="#i-arrow" />
               </svg>
             </a>
-            <button type="button" className="agent" onClick={() => copyText(AGENT_PROMPT)}>
+            <button type="button" className="agent" onClick={() => copyText(buildAgentPrompt(origin))}>
               <span className="ic">
                 <span>
                   <svg viewBox="0 0 16 16">
@@ -1804,22 +2043,28 @@ export function LandingPage() {
           </div>
           <div className="install" data-install>
             <div className="pm">
-              {(["pnpm", "npm", "yarn", "bun"] as PmKey[]).map((pm) => (
-                <button key={pm} type="button" className={curPm === pm ? "on" : ""} onClick={() => setCurPm(pm)}>
-                  {pm}
+              {(["curl", "env", "mcp"] as HeroCmdKey[]).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  className={heroTab === tab ? "on" : ""}
+                  onClick={() => setHeroTab(tab)}
+                >
+                  {HERO_CMD_LABELS[tab]}
                 </button>
               ))}
+              <button
+                type="button"
+                className="pm-try"
+                onClick={(e) => scrollToQuickstart(e, true)}
+              >
+                Run live ↓
+              </button>
             </div>
             <div className="cmd">
               <span className="s">$</span>
-              <span className="c">
-                <span data-pm>{PMS[curPm][0]}</span>{" "}
-                <span style={{ color: "var(--dim)" }} data-x>
-                  {PMS[curPm][1]}
-                </span>{" "}
-                <b>pactline</b> init
-              </span>
-              <button type="button" className="cp" aria-label="Copy" onClick={copyPmCmd}>
+              <span className="c">{heroCmdText}</span>
+              <button type="button" className="cp" aria-label="Copy command" onClick={copyHeroCmd}>
                 <svg fill="none" viewBox="0 0 16 16">
                   <use href="#i-copy" />
                 </svg>
@@ -1879,7 +2124,7 @@ export function LandingPage() {
                   <svg fill="none">
                     <use href="#i-lock" />
                   </svg>
-                  app.pactline.dev/marketplace
+                  /app/marketplace
                 </div>
               </div>
               <div className="app">
@@ -1902,9 +2147,9 @@ export function LandingPage() {
                     </span>
                   </div>
                   <div className="rel">
-                    <b>⌥ mainnet-beta / v0.4.2 / sdk 0.9</b>
+                    <b>⌥ devnet / http + mcp</b>
                     <br />
-                    Check out the new settlement receipts and replayable runs.
+                    Compare measured provider probes, run gateway calls, and verify devnet USDC settlements.
                     <div style={{ marginTop: "12px", color: "var(--t1)" }}>▦ Open the marketplace</div>
                     <div style={{ color: "var(--t1)", marginTop: "4px" }}>∿ Score your providers</div>
                   </div>
@@ -1968,12 +2213,16 @@ export function LandingPage() {
                     Compare inference providers by measured latency, price, and uptime.
                   </div>
                   <div className="acts">
-                    <span className="sel">
+                    <button
+                      type="button"
+                      className="sel"
+                      onClick={() => void copyText(getHeroCmd("curl", origin))}
+                    >
                       <svg fill="none">
                         <use href="#i-copy" />
                       </svg>
                       Copy cURL
-                    </span>
+                    </button>
                     <span className="sel">
                       Run in{" "}
                       <svg fill="none" style={{ marginLeft: "2px" }}>
@@ -2249,26 +2498,27 @@ export function LandingPage() {
                 </div>
                 <div className="term" id="term1" ref={term1ElRef}>
                   <span className="d">$ </span>
-                  {"curl pactline.dev/v1/inference -d @run.json".slice(0, term1CmdLen)}
+                  {"curl -sS -X POST /api/inference -d @run.json".slice(0, term1CmdLen)}
                   {term1Typing && <span className="caret" />}
                   {term1Stage >= 1 ? "\n\n" : ""}
                   {term1Stage >= 2 ? (
                     <>
-                      <b>{"{"}</b> <span className="m">{'"provider"'}</span>: <span className="g">{'"meridian"'}</span>,
+                      <b>{"{"}</b> <span className="m">{'"providerId"'}</span>: <span className="g">{'"pollinations"'}</span>,
                       {"\n"}
                     </>
                   ) : null}
                   {term1Stage >= 3 ? (
                     <>
                       {"  "}
-                      <span className="m">{'"latency_ms"'}</span>: 312, <span className="m">{'"tokens"'}</span>: 600,
+                      <span className="m">{'"modelId"'}</span>: <span className="g">{'"openai-fast"'}</span>,{" "}
+                      <span className="m">{'"latencyMs"'}</span>: 312,
                       {"\n"}
                     </>
                   ) : null}
                   {term1Stage >= 4 ? (
                     <>
                       {"  "}
-                      <span className="m">{'"cost_usdc"'}</span>: <span className="g">0.0041</span> <b>{"}"}</b>
+                      <span className="m">{'"evidence"'}</span>: <span className="g">{'"measured"'}</span> <b>{"}"}</b>
                       {"\n"}
                     </>
                   ) : null}
@@ -2276,7 +2526,7 @@ export function LandingPage() {
                   {term1Stage >= 6 ? (
                     <>
                       <span className="g">200</span> <span className="d">|</span> application/json{" "}
-                      <span className="d">|</span> 0.8 kB
+                      <span className="d">|</span> no-store
                     </>
                   ) : null}
                 </div>
@@ -2683,8 +2933,8 @@ export function LandingPage() {
                 <Link href="/docs/reference/api-reference">
                   <span>GET</span>
                   <div>
-                    <b>/v1/providers</b>
-                    <small>Registered providers and capabilities</small>
+                    <b>/api/providers</b>
+                    <small>Configured providers and live probe latency</small>
                   </div>
                   <svg fill="none">
                     <use href="#i-ext" />
@@ -2693,8 +2943,8 @@ export function LandingPage() {
                 <Link href="/docs/marketplace/model-catalog">
                   <span>GET</span>
                   <div>
-                    <b>/v1/models</b>
-                    <small>Models with price and measured latency</small>
+                    <b>/api/marketplace/catalog</b>
+                    <small>Models with USD rates and measured probes</small>
                   </div>
                   <svg fill="none">
                     <use href="#i-ext" />
@@ -2703,7 +2953,7 @@ export function LandingPage() {
                 <Link href="/docs/inference/making-inference-requests">
                   <span>POST</span>
                   <div>
-                    <b>/v1/inference</b>
+                    <b>/api/inference</b>
                     <small>Run a model through the gateway</small>
                   </div>
                   <svg fill="none">
@@ -2711,10 +2961,10 @@ export function LandingPage() {
                   </svg>
                 </Link>
                 <Link href="/docs/solana-payments/usdc-payments">
-                  <span>POST</span>
+                  <span>GET</span>
                   <div>
-                    <b>/v1/quotes</b>
-                    <small>Usage-based USDC payment quote</small>
+                    <b>/api/payments/config</b>
+                    <small>Solana devnet USDC recipient &amp; settlement fee</small>
                   </div>
                   <svg fill="none">
                     <use href="#i-ext" />
@@ -2723,8 +2973,8 @@ export function LandingPage() {
                 <Link href="/docs/inference/execution-records">
                   <span>GET</span>
                   <div>
-                    <b>/v1/executions/{"{id}"}</b>
-                    <small>Response, tokens, cost, and tx signature</small>
+                    <b>/api/executions</b>
+                    <small>Recorded runs, token usage, cost, and latency</small>
                   </div>
                   <svg fill="none">
                     <use href="#i-ext" />
@@ -2733,8 +2983,8 @@ export function LandingPage() {
                 <Link href="/docs/agent-integration/mcp-overview">
                   <span>POST</span>
                   <div>
-                    <b>/mcp</b>
-                    <small>list_providers · compare_models · run_inference</small>
+                    <b>/api/mcp</b>
+                    <small>search_providers · compare_models · run_inference</small>
                   </div>
                   <svg fill="none">
                     <use href="#i-ext" />
@@ -2847,7 +3097,7 @@ export function LandingPage() {
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>@pactline/sdk with typed responses.</p>
+              <p>Native fetch against POST /api/inference.</p>
             </Link>
             <Link className="tile" href="/docs/inference/making-inference-requests">
               <svg className="gl" viewBox="0 0 24 24">
@@ -2859,7 +3109,7 @@ export function LandingPage() {
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>pip install pactline, sync and async.</p>
+              <p>Standard urllib or requests — zero SDK install.</p>
             </Link>
             <Link className="tile" href="/docs/reference/api-reference">
               <svg className="gl" viewBox="0 0 24 24">
@@ -2871,7 +3121,7 @@ export function LandingPage() {
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>OpenAI-compatible chat completions.</p>
+              <p>Unified JSON schema at POST /api/inference.</p>
             </Link>
             <Link className="tile" href="/docs/agent-integration/connecting-mcp-clients">
               <svg className="gl" viewBox="0 0 24 24">
@@ -2883,7 +3133,7 @@ export function LandingPage() {
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>Claude and any compatible client.</p>
+              <p>Claude, Cursor, and Windsurf via /api/mcp.</p>
             </Link>
             <Link className="tile" href="/docs/solana-payments/wallet-connection">
               <svg className="gl" viewBox="0 0 24 24">
@@ -2907,7 +3157,7 @@ export function LandingPage() {
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>Run the router in your own VPC.</p>
+              <p>Run the Next.js router on your own infrastructure.</p>
             </Link>
           </div>
           <div className="nofw">
@@ -2925,10 +3175,10 @@ export function LandingPage() {
                   </svg>
                 </b>
               </Link>
-              <p>Point any OpenAI client at the Pactline base URL and add your key.</p>
+              <p>Call POST /api/inference directly from any HTTP client — zero packages to install.</p>
             </div>
             <div className="cmd2">
-              $ <b>export</b> OPENAI_BASE_URL=https://pactline.dev/v1
+              $ <b>curl</b> -X POST {origin}/api/inference -H &quot;Content-Type: application/json&quot;
             </div>
           </div>
         </section>
@@ -3042,42 +3292,87 @@ export function LandingPage() {
                 </svg>
                 Quick start
               </div>
-              <h2>Up and running in one command.</h2>
-              <p>The CLI creates a key, links your wallet, and writes every file for you.</p>
-              <div style={{ flex: 1, minHeight: "60px" }} />
+              <h2>Call the inference gateway directly.</h2>
+              <p>
+                No CLI or SDK install required. Pollinations runs keyless out of the box; set{" "}
+                <code>OPENAI_API_KEY</code> or <code>GROQ_API_KEY</code> in <code>.env.local</code> for OpenAI and
+                Groq, or mint a <code>$PACTLINE_API_KEY</code> in <Link href="/app/mcp">/app/mcp</Link>.
+              </p>
               <div className="install" data-install>
                 <div className="pm">
-                  {(["pnpm", "npm", "yarn", "bun"] as PmKey[]).map((pm) => (
-                    <button key={pm} type="button" className={curPm === pm ? "on" : ""} onClick={() => setCurPm(pm)}>
-                      {pm}
+                  {(["providers", "env", "mcp"] as SetupCmdKey[]).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      className={setupTab === tab ? "on" : ""}
+                      onClick={() => setSetupTab(tab)}
+                    >
+                      {SETUP_CMD_LABELS[tab]}
                     </button>
                   ))}
                 </div>
                 <div className="cmd">
                   <span className="s">$</span>
-                  <span className="c">
-                    <span data-pm>{PMS[curPm][0]}</span>{" "}
-                    <span style={{ color: "var(--dim)" }} data-x>
-                      {PMS[curPm][1]}
-                    </span>{" "}
-                    <b>pactline</b> init
-                  </span>
-                  <button type="button" className="cp" aria-label="Copy" onClick={copyPmCmd}>
+                  <span className="c">{setupCmdText}</span>
+                  <button type="button" className="cp" aria-label="Copy setup command" onClick={copySetupCmd}>
                     <svg fill="none" viewBox="0 0 16 16">
                       <use href="#i-copy" />
                     </svg>
                   </button>
                 </div>
               </div>
+              <div className="qs-form">
+                <div className="qs-form-row">
+                  <label className="qs-label" htmlFor="qs-model-select">
+                    Provider &amp; Model
+                  </label>
+                  <span className={`qs-hint${selectedModel.envKey ? "" : " ok"}`}>
+                    {selectedModel.envKey ? `Requires ${selectedModel.envKey} in .env.local` : "Keyless · ready now"}
+                  </span>
+                </div>
+                <select
+                  id="qs-model-select"
+                  className="qs-select"
+                  value={qsModelKey}
+                  onChange={(e) => setQsModelKey(e.target.value)}
+                >
+                  {QUICKSTART_MODELS.map((m) => (
+                    <option key={m.key} value={m.key}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                <label className="qs-label" htmlFor="qs-prompt-input">
+                  Prompt
+                </label>
+                <textarea
+                  id="qs-prompt-input"
+                  className="qs-textarea"
+                  value={qsPrompt}
+                  onChange={(e) => setQsPrompt(e.target.value)}
+                  maxLength={4000}
+                />
+              </div>
               <div className="bs">
-                <Link className="btn w" href="/docs/start-here/quickstart">
-                  Read the guide{" "}
+                <button
+                  type="button"
+                  className="btn w"
+                  onClick={runQuickstartInference}
+                  disabled={qsRunning}
+                >
+                  {qsRunning ? "Running request..." : "Run live request"}{" "}
+                  <svg fill="none">
+                    <use href="#i-arrow" />
+                  </svg>
+                </button>
+                <Link className="btn o" href="/docs/inference/making-inference-requests">
+                  API reference{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
                 </Link>
-                <Link className="btn o" href="/docs/reference/api-reference">
-                  CLI reference{" "}
+                <Link className="btn o" href="/docs/start-here/quickstart">
+                  Read the guide{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
@@ -3086,14 +3381,14 @@ export function LandingPage() {
             </div>
             <div className="r">
               <div className="lt" id="lt">
-                {(Object.keys(QS_DATA) as LangKey[]).map((k) => (
+                {(Object.keys(qsData) as LangKey[]).map((k) => (
                   <button
                     key={k}
                     type="button"
                     className={k === lang ? "on" : ""}
                     onClick={() => {
                       setLang(k);
-                      setSelectedFile(Object.keys(QS_DATA[k].files)[0]);
+                      setSelectedFile(Object.keys(qsData[k].files)[0]);
                     }}
                   >
                     {k}
@@ -3112,6 +3407,17 @@ export function LandingPage() {
                       {f}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    className="ft-copy"
+                    aria-label="Copy snippet"
+                    onClick={() => copyText(currentFileData.c.join("\n"))}
+                  >
+                    <svg fill="none" viewBox="0 0 16 16">
+                      <use href="#i-copy" />
+                    </svg>
+                    Copy
+                  </button>
                 </div>
                 <div className="cb" id="cb">
                   {currentFileData.c.map((line, i) => (
@@ -3120,6 +3426,73 @@ export function LandingPage() {
                       <span>{renderCodeLine(line)}</span>
                     </div>
                   ))}
+                </div>
+              </div>
+              <div className="qs-resp" aria-live="polite">
+                <div className="qs-resp-head">
+                  <div className="qs-resp-meta">
+                    <span>POST /api/inference</span>
+                    <span
+                      className={`qs-status${
+                        qsResult ? (qsResult.ok ? " ok" : " err") : ""
+                      }`}
+                    >
+                      {qsRunning
+                        ? "RUNNING"
+                        : qsResult
+                          ? qsResult.status > 0
+                            ? `HTTP ${qsResult.status}`
+                            : "ERROR"
+                          : "IDLE"}
+                    </span>
+                    {qsResult?.latencyMs !== undefined ? <span>{qsResult.latencyMs} ms</span> : null}
+                    {qsResult?.usage ? <span>{qsResult.usage.totalTokens} tok</span> : null}
+                    {qsResult?.cost ? <span>${qsResult.cost.totalUsd.toFixed(6)}</span> : null}
+                  </div>
+                  <div className="qs-resp-tabs">
+                    <button
+                      type="button"
+                      className={qsRespView === "parsed" ? "on" : ""}
+                      onClick={() => setQsRespView("parsed")}
+                    >
+                      Response
+                    </button>
+                    <button
+                      type="button"
+                      className={qsRespView === "json" ? "on" : ""}
+                      onClick={() => setQsRespView("json")}
+                    >
+                      JSON
+                    </button>
+                    {qsResult ? (
+                      <button
+                        type="button"
+                        onClick={() => copyText(JSON.stringify(qsResult.raw, null, 2))}
+                      >
+                        Copy
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="qs-resp-body">
+                  {qsRunning ? (
+                    <div className="qs-resp-empty">
+                      Executing live request against {selectedModel.providerId} ({selectedModel.modelId})...
+                    </div>
+                  ) : !qsResult ? (
+                    <div className="qs-resp-empty">
+                      Click &quot;Run live request&quot; to execute POST /api/inference against this backend and inspect
+                      the real response.
+                    </div>
+                  ) : qsRespView === "json" ? (
+                    <pre className="qs-resp-json">{JSON.stringify(qsResult.raw, null, 2)}</pre>
+                  ) : qsResult.ok ? (
+                    <div className="qs-resp-text">{qsResult.text}</div>
+                  ) : (
+                    <div className="qs-resp-text" style={{ color: "var(--warn)" }}>
+                      {qsResult.error}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -3143,18 +3516,18 @@ export function LandingPage() {
                 Pactline brings the workloads.
               </h2>
               <p>
-                Register models, set prices in USDC, and compete on measured speed and uptime. Get paid on-chain per
-                request.
+                Probe active providers, compare live latency and catalog USD rates, and verify settlement flows on
+                Solana devnet.
               </p>
               <div className="bs">
                 <Link className="btn w" href="/app/marketplace">
-                  Become a provider{" "}
+                  Open marketplace{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
                 </Link>
-                <Link className="btn o" href="/signup">
-                  Join the waitlist{" "}
+                <Link className="btn o" href="/app/gateway">
+                  Open gateway{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
@@ -3169,42 +3542,42 @@ export function LandingPage() {
                       <svg fill="none">
                         <use href="#i-term" />
                       </svg>
-                      provider register
+                      catalog probe
                     </span>
-                    <span>PREVIEW</span>
+                    <span>LIVE API</span>
                   </div>
                   <div className="term" id="term2" ref={term2ElRef} style={{ marginTop: "22px" }}>
                     <span className="d">$ </span>
-                    {"pactline provider register --model llama-3.3-70b".slice(0, term2CmdLen)}
+                    {"curl -sS -X POST /api/marketplace/ingest".slice(0, term2CmdLen)}
                     {term2Typing && <span className="caret" />}
                     {term2Stage >= 1 ? (
                       <>
                         {"\n"}
-                        <span className="g">✓</span> endpoint reachable <span className="d">· 214 ms</span>
+                        <span className="g">✓</span> pollinations probed <span className="d">· keyless · openai-fast</span>
                       </>
                     ) : null}
                     {term2Stage >= 2 ? (
                       <>
                         {"\n"}
-                        <span className="g">✓</span> price set <span className="d">· 0.62 USDC / 1M tokens</span>
+                        <span className="g">✓</span> openai checked <span className="d">· env OPENAI_API_KEY</span>
                       </>
                     ) : null}
                     {term2Stage >= 3 ? (
                       <>
                         {"\n"}
-                        <span className="g">✓</span> probes scheduled <span className="d">· every 60 s</span>
+                        <span className="g">✓</span> groq checked <span className="d">· env GROQ_API_KEY</span>
                       </>
                     ) : null}
                     {term2Stage >= 4 ? (
                       <>
                         {"\n"}
-                        <span className="g">✓</span> payout wallet linked <span className="d">· 7Hq2…x9Lm</span>
+                        <span className="g">✓</span> catalog rates indexed <span className="d">· USD / 1M tokens</span>
                       </>
                     ) : null}
                     {term2Stage >= 5 ? (
                       <>
                         {"\n"}
-                        <b>Listed.</b> <span className="d">Requests start routing on the next probe.</span>
+                        <b>Synced.</b> <span className="d">Snapshot written with measured probe latency.</span>
                       </>
                     ) : null}
                   </div>
@@ -3226,13 +3599,18 @@ export function LandingPage() {
             Inference for developers, <span>and their agents.</span>
           </h2>
           <div className="ctas">
-            <a className="btn w" href="#quickstart" style={{ height: "44px", padding: "0 20px", fontSize: "14.5px" }}>
+            <a
+              className="btn w"
+              href="#quickstart"
+              style={{ height: "44px", padding: "0 20px", fontSize: "14.5px" }}
+              onClick={(e) => scrollToQuickstart(e)}
+            >
               Get started{" "}
               <svg fill="none">
                 <use href="#i-arrow" />
               </svg>
             </a>
-            <button type="button" className="agent" onClick={() => copyText(AGENT_PROMPT)}>
+            <button type="button" className="agent" onClick={() => copyText(buildAgentPrompt(origin))}>
               <span className="ic">
                 <span>
                   <svg viewBox="0 0 16 16">
