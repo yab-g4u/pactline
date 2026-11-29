@@ -18,11 +18,16 @@
     "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
+    "@coral-xyz/anchor": "0.32.1",
+    "@solana/spl-token": "0.4.14",
+    "@solana/web3.js": "1.98.4",
     "@types/node": "^24.0.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   },
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "dependencies": {
     "@farming-labs/docs": "^0.2.152",
     "@farming-labs/next": "^0.2.152",

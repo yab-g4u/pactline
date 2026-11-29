@@ -1,5 +1,8 @@
 # Pactline architecture
 
+> **Devnet Program ID (live):** `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`  
+> [Explorer](https://explorer.solana.com/address/64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4?cluster=devnet)
+
 ## Product boundaries
 
 Pactline separates three concerns that are often blurred together:
@@ -41,14 +44,17 @@ be mistaken for a measurement.
   message compilation.
 - `store`: PostgreSQL repositories and migrations for provider metrics and incidents.
 - `programs/pactline`: Anchor program for collateralized guarantees, attestations, claims, and
-  program-signed payouts.
+  program-signed payouts. **Live on Devnet:** `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`.
 
 ### `programs/pactline`
 
-The Anchor program is preserved from the workspace foundation. It owns guarantee state and SOL
-collateral. `create_guarantee` creates the guarantee and vault PDAs, `fund_collateral` transfers
-real SOL into the vault, and `resolve_claim` performs a program-signed payout. It is not used by
-the MVP's direct USDC settlement path.
+The Anchor program is **deployed on Solana Devnet** at
+`64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` (deploy tx
+`NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM`).
+It owns guarantee state and SPL collateral. `create_guarantee` creates the guarantee and vault
+PDAs, `fund_collateral` transfers tokens into the vault, and `resolve_claim` performs a
+program-signed payout. The MVP web settlement path still uses a direct USDC `TransferChecked`
+to the treasury; the program is the on-chain collateral and claim rail.
 
 ## Data flow
 
@@ -90,7 +96,8 @@ Settlement panel ──► wallet signs USDC transfer ──► /api/payments/ve
   and the treasury balance delta. It does not trust a client-supplied "paid" flag.
 - A verified signature is cached in process memory to avoid duplicate receipts. This cache is
   not durable across server restarts.
-- The guarantee is a demo policy evaluated from session samples. It is not an on-chain claim.
+- The UI guarantee is a demo policy evaluated from session samples. The live Devnet program
+  (`64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`) is the on-chain claim and collateral path.
 - No placeholder transactions, fabricated inference responses, or synthetic provider metrics are
   used in the product surface.
 

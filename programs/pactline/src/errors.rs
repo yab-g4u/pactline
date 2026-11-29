@@ -12,7 +12,7 @@ pub enum PactlineError {
     InvalidClaimState,
     #[msg("Evidence digest must not be empty")]
     InvalidEvidence,
-    #[msg("Evidence timestamp cannot be in the future")]
+    #[msg("Evidence timestamp must be positive and within the guarantee period")]
     InvalidEvidenceTimestamp,
     #[msg("Collateral is insufficient for this claim")]
     InsufficientCollateral,
@@ -22,4 +22,18 @@ pub enum PactlineError {
     InvalidPda,
     #[msg("Collateral cannot be withdrawn before settlement or expiry")]
     WithdrawalTooEarly,
+    #[msg("Signer is not authorized for this provider")]
+    Unauthorized,
+    #[msg("Provider is inactive")]
+    ProviderInactive,
+    #[msg("Guarantee has expired")]
+    GuaranteeExpired,
+    #[msg("Mint must be a six-decimal SPL token owned by the selected token program")]
+    InvalidMint,
+    #[msg("Token program is not executable or does not own the supplied mint")]
+    InvalidTokenProgram,
+    #[msg("Token account does not match the expected mint, authority, or token program")]
+    InvalidTokenAccount,
+    #[msg("Recorded collateral does not match the vault token balance")]
+    CollateralMismatch,
 }

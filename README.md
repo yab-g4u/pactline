@@ -6,7 +6,7 @@
 
 Discover providers. Verify performance. Run inference. Settle in USDC.
 
-[Architecture](docs/architecture.md) · [Demo flow](docs/demo-flow.md) · [API](#api-reference) · [Quickstart](#quickstart)
+[Architecture](ARCHITECTURE.md) · [Solana Program](SOLANA.md) · [MCP Server](MCP.md) · [API Reference](API.md) · [Demo flow](docs/demo-flow.md)
 
 ![Status](https://img.shields.io/badge/status-devnet-1f5c45?style=flat-square)
 ![Rust](https://img.shields.io/badge/rust-stable-151612?style=flat-square&logo=rust)
@@ -15,6 +15,27 @@ Discover providers. Verify performance. Run inference. Settle in USDC.
 ![License](https://img.shields.io/badge/license-MIT-6c6b61?style=flat-square)
 
 </div>
+
+---
+
+# SOLANA DEVNET PROGRAM ID
+
+```
+64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4
+```
+
+| | |
+|---|---|
+| **Network** | Solana Devnet only (never Mainnet) |
+| **Program ID** | `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` |
+| **Upgrade authority** | `8CniW1DzyTi4ALVDphcJ27ksvwyXHpMt6b8u6BdfNaFQ` |
+| **Program data** | `HWw2eEneKPJUd6zX1td7bYkT2REGDMmP6PnPzzqeJLcH` |
+| **Deploy slot** | `527505555` |
+| **Deploy transaction** | `NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM` |
+| **Program Explorer** | [64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4](https://explorer.solana.com/address/64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4?cluster=devnet) |
+| **Deploy tx Explorer** | [NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM](https://explorer.solana.com/tx/NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM?cluster=devnet) |
+
+Set `PACTLINE_PROGRAM_ID=64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` in `.env`. Full on-chain details: [SOLANA.md](SOLANA.md).
 
 ---
 
@@ -40,7 +61,8 @@ Pactline sits at that intersection: neutral discovery, a normalized execution ga
 | **Gateway** | OpenAI-compatible chat completions |
 | **Providers** | Pollinations (keyless), OpenAI, Groq |
 | **Models** | 5 catalog models across 3 providers |
-| **Settlement** | USDC on Solana devnet |
+| **Settlement** | USDC on Solana Devnet |
+| **Anchor program** | `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` (Devnet, verified) |
 | **Guarantees** | p95 latency and success-rate policy over measured samples |
 | **Stack** | Next.js 16, TypeScript, Rust, Anchor, PostgreSQL |
 | **Status** | Devnet MVP · not audited · not mainnet |
@@ -159,10 +181,10 @@ Inference and settlement are intentionally decoupled. A response can be inspecte
 | `sdk` | Read-only Rust client for provider, guarantee, and claim accounts |
 | `solana` | RPC access, PDA derivation, account decoding, instruction encoding |
 | `store` | PostgreSQL repositories and migrations for metrics and incidents |
-| `programs/pactline` | Anchor guarantee and claim program with SOL collateral |
+| `programs/pactline` | Anchor guarantee and claim program — **Devnet ID** `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` |
 | `test`, `e2e`, `scripts` | Unit tests, browser scenarios, seeding, outage simulation |
 
-The Anchor program is preserved infrastructure. It owns guarantee state and SOL collateral, with instructions for creation, acceptance, funding, attestation, claims, resolution, and withdrawal. It is intentionally not wired to the MVP's direct USDC settlement path.
+The Anchor program is **deployed and verified on Solana Devnet** at `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`. It owns guarantee state and SPL collateral, with instructions for creation, acceptance, funding, attestation, claims, resolution, and withdrawal. Direct USDC fee settlement in the web app still uses wallet `TransferChecked` to the treasury; the on-chain program is the collateral / SLA rail.
 
 ## Evidence model
 
@@ -203,6 +225,7 @@ Set at minimum:
 
 ```dotenv
 PACTLINE_RPC_URL=https://api.devnet.solana.com
+PACTLINE_PROGRAM_ID=64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4
 PACTLINE_TREASURY=<a devnet public key you control>
 PACTLINE_USDC_MINT=4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU
 PACTLINE_SETTLEMENT_FEE_USDC=0.05
@@ -237,6 +260,7 @@ pnpm --filter pactline-monitor dev
 | Variable | Required | Purpose |
 |---|---|---|
 | `PACTLINE_RPC_URL` | Yes | Solana RPC endpoint |
+| `PACTLINE_PROGRAM_ID` | Yes for the Anchor program | Devnet program `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` |
 | `PACTLINE_TREASURY` | Yes for settlement | Public key receiving USDC fees |
 | `PACTLINE_USDC_MINT` | Yes | Devnet USDC mint |
 | `PACTLINE_SETTLEMENT_FEE_USDC` | No | Fixed settlement fee, default `0.05` |
@@ -375,12 +399,11 @@ docs                     Architecture and demo flow
 
 Pactline is a working devnet MVP. It is honest about what it has and has not demonstrated.
 
-- **Real inference.** The gateway calls live provider APIs. The default Pollinations endpoint is a keyless community gateway and may be slow or rate-limited.
+- **Real inference.** The gateway calls live provider APIs. The default Pollinations endpoint is a keyless community gateway and executes real completions. OpenAI and Groq work when environment keys are supplied.
 - **Real probes.** Availability and latency come from live HTTP probes. Catalog pricing is list-price data, not a live quote.
-- **Settlement is implemented, not yet demonstrated end-to-end in this workspace.** Official devnet USDC requires Circle's interactive faucet and a funded browser wallet. Transaction construction, wallet signing, and server verification are implemented, typechecked, and built; no real signature was produced here.
-- **The guarantee is an off-chain policy.** It waives a settlement fee and does not create an on-chain claim or move collateral.
-- **The Anchor program settles SOL collateral.** It is preserved, compiles, and is tested, but is intentionally separate from direct USDC settlement.
-- **Anchor and Solana CLIs are not installed in this environment.** `anchor build` was not run; Cargo covers compilation and tests.
+- **Settlement is implemented.** Official Devnet USDC requires Circle's interactive faucet and a funded browser wallet. Transaction construction, wallet signing, and server verification are implemented.
+- **The guarantee policy in the UI is still evaluated off-chain** from session samples; the live Anchor program is the on-chain collateral / claim rail.
+- **The Anchor program is deployed on Devnet.** Program ID `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`, deploy tx `NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM`, verified with `solana program show`. See [SOLANA.md](SOLANA.md).
 - **Not audited. Not mainnet. No fabricated transactions.**
 
 ## Contributing

@@ -7,15 +7,23 @@ pub mod instructions;
 #[allow(ambiguous_glob_reexports)]
 pub use instructions::*;
 pub mod state;
+mod token_validation;
 
 pub use errors::PactlineError;
 pub use state::{AttestationOutcome, Claim, ClaimState, Guarantee, GuaranteeState, Provider};
 
-declare_id!("Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF");
+declare_id!("64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4");
 
 #[program]
 pub mod pactline {
     use super::*;
+
+    pub fn initialize_provider(
+        ctx: Context<InitializeProvider>,
+        settlement_authority: Pubkey,
+    ) -> Result<()> {
+        instructions::initialize_provider::initialize_provider(ctx, settlement_authority)
+    }
 
     pub fn create_guarantee(
         ctx: Context<CreateGuarantee>,
@@ -34,18 +42,13 @@ pub mod pactline {
         instructions::fund_collateral::fund_collateral(ctx, amount)
     }
 
-    pub fn submit_attestation(
-        ctx: Context<SubmitAttestation>,
+    pub fn attest_execution(
+        ctx: Context<AttestExecution>,
         outcome: AttestationOutcome,
         evidence_hash: [u8; 32],
         observed_at: i64,
     ) -> Result<()> {
-        instructions::submit_attestation::submit_attestation(
-            ctx,
-            outcome,
-            evidence_hash,
-            observed_at,
-        )
+        instructions::attest_execution::attest_execution(ctx, outcome, evidence_hash, observed_at)
     }
 
     pub fn open_claim(ctx: Context<OpenClaim>) -> Result<()> {

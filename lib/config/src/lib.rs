@@ -2,12 +2,16 @@ use pactline_errors::{PactlineError, Result};
 use std::time::Duration;
 
 pub const DEVNET_RPC_URL: &str = "https://api.devnet.solana.com";
-pub const DEVNET_PROGRAM_ID: &str = "Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF";
+pub const DEVNET_PROGRAM_ID: &str = "64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4";
+pub const DEVNET_USDC_MINT: &str = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+pub const SPL_TOKEN_PROGRAM_ID: &str = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PactlineConfig {
     pub rpc_url: String,
     pub program_id: String,
+    pub usdc_mint: String,
+    pub token_program: String,
     pub database_url: Option<String>,
     pub provider_urls: Vec<String>,
     pub monitor_interval: Duration,
@@ -18,6 +22,8 @@ impl Default for PactlineConfig {
         Self {
             rpc_url: DEVNET_RPC_URL.to_owned(),
             program_id: DEVNET_PROGRAM_ID.to_owned(),
+            usdc_mint: DEVNET_USDC_MINT.to_owned(),
+            token_program: SPL_TOKEN_PROGRAM_ID.to_owned(),
             database_url: None,
             provider_urls: Vec::new(),
             monitor_interval: Duration::from_secs(30),
@@ -30,6 +36,8 @@ impl PactlineConfig {
         let mut config = Self::default();
         config.rpc_url = env_or_default("PACTLINE_RPC_URL", &config.rpc_url);
         config.program_id = env_or_default("PACTLINE_PROGRAM_ID", &config.program_id);
+        config.usdc_mint = env_or_default("PACTLINE_USDC_MINT", &config.usdc_mint);
+        config.token_program = env_or_default("PACTLINE_TOKEN_PROGRAM", &config.token_program);
         config.database_url = std::env::var("DATABASE_URL")
             .ok()
             .filter(|value| !value.trim().is_empty());
@@ -68,6 +76,18 @@ impl PactlineConfig {
         if self.program_id.trim().is_empty() {
             return Err(configuration_error(
                 "PACTLINE_PROGRAM_ID",
+                "must not be empty",
+            ));
+        }
+        if self.usdc_mint.trim().is_empty() {
+            return Err(configuration_error(
+                "PACTLINE_USDC_MINT",
+                "must not be empty",
+            ));
+        }
+        if self.token_program.trim().is_empty() {
+            return Err(configuration_error(
+                "PACTLINE_TOKEN_PROGRAM",
                 "must not be empty",
             ));
         }

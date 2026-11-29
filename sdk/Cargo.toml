@@ -7,7 +7,7 @@ authors.workspace = true
 
 [dependencies]
 pactline-errors = { workspace = true }
-pactline-network = { workspace = true }
+pactline-config = { workspace = true }
 pactline-solana = { workspace = true }
 pactline-types = { workspace = true }
 solana-pubkey = { workspace = true }

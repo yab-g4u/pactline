@@ -1,6 +1,13 @@
 use anchor_lang::prelude::*;
 
 #[event]
+pub struct ProviderRegistered {
+    pub provider: Pubkey,
+    pub authority: Pubkey,
+    pub settlement_authority: Pubkey,
+}
+
+#[event]
 pub struct GuaranteeCreated {
     pub guarantee: Pubkey,
     pub provider: Pubkey,
@@ -8,6 +15,7 @@ pub struct GuaranteeCreated {
     pub guarantee_id: u64,
     pub amount: u64,
     pub expires_at: i64,
+    pub mint: Pubkey,
 }
 
 #[event]
@@ -24,7 +32,7 @@ pub struct CollateralFunded {
 }
 
 #[event]
-pub struct AttestationSubmitted {
+pub struct ExecutionAttested {
     pub guarantee: Pubkey,
     pub attester: Pubkey,
     pub breached: bool,

@@ -1,5 +1,8 @@
 # Pactline demo flow
 
+> **Devnet Program ID (live):** `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`  
+> [Explorer](https://explorer.solana.com/address/64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4?cluster=devnet)
+
 The demo follows one request from discovery to settlement:
 
 **discover a provider → inspect evidence → send a real inference request → settle in USDC on devnet.**
@@ -11,7 +14,8 @@ pnpm install
 cp .env.example apps/web/.env.local
 ```
 
-Set `PACTLINE_TREASURY` to a devnet public key you control, then:
+Set `PACTLINE_TREASURY` to a Devnet public key you control and
+`PACTLINE_PROGRAM_ID=64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`, then:
 
 ```bash
 pnpm --filter pactline-web dev

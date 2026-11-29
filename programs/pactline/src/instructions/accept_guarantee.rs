@@ -17,6 +17,10 @@ pub struct AcceptGuarantee<'info> {
 }
 
 pub fn accept_guarantee(ctx: Context<AcceptGuarantee>) -> Result<()> {
+    require!(
+        Clock::get()?.unix_timestamp <= ctx.accounts.guarantee.expires_at,
+        PactlineError::GuaranteeExpired
+    );
     ctx.accounts.guarantee.state = GuaranteeState::Active;
     emit!(GuaranteeAccepted {
         guarantee: ctx.accounts.guarantee.key(),

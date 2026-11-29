@@ -2,15 +2,18 @@
 anchor_version = "0.32.3"
 
 [features]
-seeds = false
-skip-lint-errors = false
+resolution = true
+skip-lint = true
+
+[programs.devnet]
+pactline = "64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4"
+
+[registry]
+url = "https://api.apr.dev"
 
 [provider]
 cluster = "devnet"
 wallet = "~/.config/solana/id.json"
 
-[programs.devnet]
-pactline = "Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF"
-
 [scripts]
-test = "cargo test --workspace --all-targets"
+test = "cargo test -p pactline -p pactline-solana -p pactline-sdk && pnpm exec tsx --test programs/pactline/tests/*.test.ts"

@@ -25,6 +25,10 @@ pub struct OpenClaim<'info> {
 }
 
 pub fn open_claim(ctx: Context<OpenClaim>) -> Result<()> {
+    require!(
+        Clock::get()?.unix_timestamp <= ctx.accounts.guarantee.expires_at,
+        PactlineError::GuaranteeExpired
+    );
     ctx.accounts.guarantee.state = GuaranteeState::Disputed;
     ctx.accounts.claim.state = ClaimState::Open;
     emit!(ClaimOpened {
