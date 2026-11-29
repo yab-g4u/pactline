@@ -1,246 +1,266 @@
-<div align="center">
+ <div align="center">
 
 # Pactline
 
-**The trust and settlement layer for the AI economy.**
+**The trust and settlement layer for the AI inference economy.**
 
-Discover providers. Verify performance. Run inference. Settle in USDC.
+Discover AI providers. Compare performance. Execute inference. Settle in USDC.
 
-[Architecture](ARCHITECTURE.md) · [Solana Program](SOLANA.md) · [MCP Server](MCP.md) · [API Reference](API.md) · [Demo flow](docs/demo-flow.md)
+[Architecture](ARCHITECTURE.md) · [Solana Program](SOLANA.md) · [MCP Integration](MCP.md) · [API Reference](API.md) · [Demo Flow](docs/demo-flow.md)
 
-![Status](https://img.shields.io/badge/status-devnet-1f5c45?style=flat-square)
-![Rust](https://img.shields.io/badge/rust-stable-151612?style=flat-square&logo=rust)
-![Next.js](https://img.shields.io/badge/next.js-16-151612?style=flat-square&logo=nextdotjs)
-![Solana](https://img.shields.io/badge/solana-devnet-1f5c45?style=flat-square&logo=solana)
+![Status](https://img.shields.io/badge/status-Devnet%20MVP-1f5c45?style=flat-square)
+![Solana](https://img.shields.io/badge/Solana-Devnet-9945FF?style=flat-square&logo=solana)
+![Rust](https://img.shields.io/badge/Rust-stable-151612?style=flat-square&logo=rust)
+![Next.js](https://img.shields.io/badge/Next.js-16-151612?style=flat-square&logo=nextdotjs)
 ![License](https://img.shields.io/badge/license-MIT-6c6b61?style=flat-square)
 
 </div>
 
 ---
 
-# SOLANA DEVNET PROGRAM ID
+## The problem
 
-```
-64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4
-```
+AI inference is increasingly accessible, but choosing and trusting an inference provider remains difficult.
 
-| | |
-|---|---|
-| **Network** | Solana Devnet only (never Mainnet) |
-| **Program ID** | `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` |
-| **Upgrade authority** | `8CniW1DzyTi4ALVDphcJ27ksvwyXHpMt6b8u6BdfNaFQ` |
-| **Program data** | `HWw2eEneKPJUd6zX1td7bYkT2REGDMmP6PnPzzqeJLcH` |
-| **Deploy slot** | `527505555` |
-| **Deploy transaction** | `NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM` |
-| **Program Explorer** | [64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4](https://explorer.solana.com/address/64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4?cluster=devnet) |
-| **Deploy tx Explorer** | [NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM](https://explorer.solana.com/tx/NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM?cluster=devnet) |
+Developers face fragmented APIs, inconsistent pricing, performance claims that are difficult to compare, and separate payment infrastructure.
 
-Set `PACTLINE_PROGRAM_ID=64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` in `.env`. Full on-chain details: [SOLANA.md](SOLANA.md).
+They need to answer four questions:
 
----
+- Which provider is right for this task?
+- How does its actual performance compare?
+- Can I access different providers through one integration?
+- Can payment be verified independently of the provider?
 
-AI inference is becoming a commodity. Trust is not.
+## The solution
 
-Developers choose between providers on incomplete information, integrate each one separately, and discover reliability problems only after production traffic arrives. Pricing is scattered across vendor pages. Latency claims are unverifiable. Settlement is disconnected from the service that was actually delivered.
+**Pactline is a unified AI inference marketplace and settlement layer.**
 
-Pactline is the neutral layer between AI providers and the applications that depend on them: a marketplace for discovery, a single gateway for execution, a measurement system for evidence, and a settlement rail for payment. Every provider claim in the product is either measured, labeled as catalog data, or explicitly marked as simulated.
+It connects AI model discovery, provider performance measurement, inference execution, and payment verification in one developer-oriented platform.
 
-> **Built to be infrastructure, not a demo.** The inference is real. The evidence is measured. The settlement is verified on-chain.
+Its core workflow:
 
-## The opportunity
+**Discover → Compare → Execute → Measure → Settle**
 
-The inference market is converging on a small number of model families, but not on a single provider. Applications need portability across providers, verifiable service levels, and a payment rail that works wherever the request is served. Today those concerns are handled with bespoke integrations, static price sheets, and trust.
+Rather than treating provider claims as facts, Pactline distinguishes between measured performance, published catalog information, and simulated data.
 
-Pactline sits at that intersection: neutral discovery, a normalized execution gateway, measured evidence, and settlement native to the transaction. The long-term opportunity is not another model endpoint — it is the trust and settlement layer that every endpoint needs.
+## Core capabilities
 
-## At a glance
+### 01. AI provider marketplace
 
-| | |
-|---|---|
-| **Category** | AI inference marketplace and settlement layer |
-| **Gateway** | OpenAI-compatible chat completions |
-| **Providers** | Pollinations (keyless), OpenAI, Groq |
-| **Models** | 5 catalog models across 3 providers |
-| **Settlement** | USDC on Solana Devnet |
-| **Anchor program** | `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` (Devnet, verified) |
-| **Guarantees** | p95 latency and success-rate policy over measured samples |
-| **Stack** | Next.js 16, TypeScript, Rust, Anchor, PostgreSQL |
-| **Status** | Devnet MVP · not audited · not mainnet |
+Discover and compare AI providers and their available models.
 
-## Why Pactline
+- Provider and model discovery.
+- Task-oriented model selection.
+- Published pricing and model metadata.
+- Live provider availability probes.
+- Clear visibility into missing API credentials.
 
-**One integration, many providers.** Applications should not rebuild provider plumbing for every model. Pactline normalizes request and response shapes behind a single gateway, so switching providers is a routing decision rather than a migration.
+### 02. Provider intelligence
 
-**Evidence instead of assertion.** Provider performance is probed directly and inference is measured at the gateway. Catalog prices are labeled as catalog prices. Missing data is shown as missing, never as a healthy zero.
+Evaluate providers using observable evidence.
 
-**Settlement where the service is delivered.** Payment is a first-class part of the request lifecycle. The client signs a USDC transfer, and the server verifies the confirmed on-chain balance change before a receipt exists.
+- Live HTTP availability probes.
+- Measured response latency.
+- Provider configuration status.
+- Catalog pricing sourced from provider information.
+- Explicit separation of measured, catalog, and simulated data.
 
-**Guarantees with consequences.** A measurable service policy evaluates real gateway samples. When p95 latency or success rate breaches the terms, settlement is waived by policy. The mechanism is explicit, inspectable, and separate from inference.
+### 03. Unified inference gateway
 
-## Product
+Execute inference through a normalized API.
 
-### 01 · Marketplace
+`POST /api/inference`
 
-A comparison surface for providers and models with four distinct signals:
+The gateway routes requests to configured provider APIs and returns the actual provider response, model information, usage data, measured latency, and an estimated cost where pricing data is available.
 
-- provider identity and supported models;
-- catalog list pricing, linked to the provider's own pricing page;
-- live probe status and measured latency;
-- configuration state, including missing server-side keys.
+Current provider integrations:
 
-Providers are selectable rows, not decorative cards. Selecting one updates the evidence strip, the inference console, the guarantee panel, and the settlement context.
+- Pollinations — keyless provider access.
+- OpenAI — requires a configured API key.
+- Groq — requires a configured API key.
 
-### 02 · Provider intelligence
+Provider availability depends on the deployed environment and upstream service status.
 
-Pactline probes each configured provider's model endpoint with a short timeout and reports the observed result. A provider without a server-side key is reported as **Key required** — never as available.
+### 04. Solana USDC settlement
 
-The UI separates:
+Pactline integrates wallet-authorized USDC payments on Solana Devnet.
 
-- **measured** latency and availability from live probes;
-- **catalog** pricing and model metadata from provider documentation;
-- **simulated** data, which exists only in the explicit outage drill and is never presented as marketplace reliability.
+1. The browser connects a Solana wallet.
+2. A USDC `TransferChecked` transaction is constructed.
+3. The user signs the transaction.
+4. The transaction is submitted to Devnet.
+5. The backend independently verifies the confirmed transaction and treasury balance change.
+6. A settlement receipt is returned after successful verification.
 
-### 03 · Inference gateway
+Pactline does not take custody of users' private keys.
 
-`POST /api/inference` accepts a provider, model, and prompt, then calls the provider's real API. The response includes the actual text, upstream model identifier, token usage, measured latency, and a catalog-based cost estimate.
+### 05. Service guarantees
 
-The gateway enforces input bounds, rejects unknown providers and models, surfaces upstream errors verbatim, and times out slow requests rather than hanging the client. No response is synthesized, cached as a fake completion, or replayed as a new measurement.
+Pactline includes an SLA-style evaluation mechanism based on measured inference samples.
 
-### 04 · Settlement
+The current policy evaluates:
 
-The browser connects an injected Solana wallet and constructs a devnet USDC `TransferChecked` transaction. The client signs it; the server never holds user keys.
-
-The server independently fetches the confirmed parsed transaction, rejects failed transactions, and verifies that the treasury's USDC balance increased by at least the configured settlement amount. Only then does the UI show a receipt and an explorer link.
-
-### 05 · Service guarantees
-
-A guarantee policy runs over the last 20 measured gateway samples for the selected provider:
-
-| Term | Default |
-|---|---|
+| Metric | Default policy |
+|---|---:|
 | p95 latency ceiling | 2,500 ms |
 | Success-rate floor | 98% |
 | Minimum samples | 5 |
 | Evaluation window | Last 20 samples |
-| Remedy | 0.05 USDC settlement waiver |
+| Settlement waiver | 0.05 USDC |
 
-Before the minimum sample count is reached, the panel reports **Collecting evidence** rather than guessing. Once evaluable, it reports **Within terms** or **Compensation eligible**, with the measured values that triggered the decision.
+Insufficient samples produce a collecting-evidence state rather than an assumed performance result.
 
-This is an off-chain policy in the MVP. It waives a fee; it does not create an on-chain claim or move Anchor collateral. That boundary is deliberate and visible in the interface.
+**Important distinction:** The current UI guarantee evaluation is off-chain. It does not automatically execute an on-chain compensation claim or transfer collateral through the Anchor program.
 
-## The request lifecycle
+---
 
-```text
-  Discover            Inspect              Execute             Measure             Settle
- ┌─────────┐        ┌──────────┐        ┌───────────┐       ┌───────────┐       ┌──────────┐
- │ Compare │───────►│ Evidence │───────►│  Gateway  │──────►│  Samples  │──────►│  USDC    │
- │ provid- │        │  strip   │        │ /api/     │       │  p95 +    │       │ transfer │
- │ ers     │        │          │        │ inference │       │  success  │       │ verified │
- └─────────┘        └──────────┘        └───────────┘       └───────────┘       └──────────┘
-                                                                   │
-                                                                   ▼
-                                                          ┌─────────────────┐
-                                                          │   Guarantee     │
-                                                          │   evaluation    │
-                                                          └─────────────────┘
-```
+## Solana Devnet deployment
 
-Inference and settlement are intentionally decoupled. A response can be inspected before payment. A guarantee can waive payment without pretending an on-chain transaction occurred.
+<details>
+<summary><strong>Program deployment details</strong></summary>
+
+| Property | Value |
+|---|---|
+| Network | Solana Devnet |
+| Program ID | `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` |
+| Upgrade authority | `8CniW1DzyTi4ALVDphcJ27ksvwyXHpMt6b8u6BdfNaFQ` |
+| Program data account | `HWw2eEneKPJUd6zX1td7bYkT2REGDMmP6PnPzzqeJLcH` |
+| Deploy slot | `527505555` |
+| Deployment transaction | `NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM` |
+
+- [View Pactline Program on Solana Explorer](https://explorer.solana.com/address/64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4?cluster=devnet)
+- [View Deployment Transaction](https://explorer.solana.com/tx/NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM?cluster=devnet)
+
+The Anchor program is intended for guarantee and claim state management and collateral-related operations. The web application's direct USDC settlement flow uses wallet-signed SPL token transfers.
+
+See [SOLANA.md](SOLANA.md) for program instructions, accounts, and deployment details.
+
+</details>
+
+---
 
 ## Architecture
 
 ```text
-┌─────────────────────────────── Browser ───────────────────────────────┐
-│  Marketplace · Inference console · Wallet · Guarantee panel           │
-└───────────────┬─────────────────────────────────────┬─────────────────┘
-                │ HTTPS                               │ signed transaction
-                ▼                                     ▼
-┌──────────────────────────────────┐        ┌──────────────────────────┐
-│  Next.js application             │        │  Solana devnet           │
-│                                  │        │                          │
-│  GET  /api/providers             │        │  USDC mint               │
-│  POST /api/inference ────────────┼───┐    │  Treasury token account  │
-│  GET  /api/payments/config       │   │    │  TransferChecked         │
-│  POST /api/payments/verify ◄─────┼───┼────│  Confirmed transaction   │
-└──────────────┬───────────────────┘   │    └──────────────────────────┘
-               │                       │
-               ▼                       ▼
-     ┌──────────────────┐    ┌──────────────────────────────┐
-     │  Provider APIs   │    │  Pollinations · OpenAI · Groq│
-     └──────────────────┘    └──────────────────────────────┘
+                    PACTLINE
+                       |
+          +------------+------------+
+          |                         |
+     Marketplace               Developer
+          |                         |
+    Provider discovery         Unified API
+    Model comparison           MCP integration
+    Performance evidence       Inference requests
+          |                         |
+          +------------+------------+
+                       |
+                Inference Gateway
+                       |
+          +------------+------------+
+          |            |            |
+       Provider A   Provider B   Provider C
+          |            |            |
+          +------------+------------+
+                       |
+                Usage & Evidence
+                       |
+          +------------+------------+
+          |                         |
+     Guarantee Policy         USDC Settlement
+       (Off-chain)              (Solana)
+          |                         |
+          +------------+------------+
+                       |
+                 Verified Receipt
 ```
 
-### Components
+### System components
 
-| Path | Responsibility |
+| Component | Responsibility |
 |---|---|
-| `apps/web` | Marketplace, inference gateway, provider probes, settlement verification |
-| `apps/monitor` | Provider monitoring worker with explicit `live` / `simulated` provenance |
+| `apps/web` | Next.js marketplace, inference gateway, and settlement API |
+| `apps/monitor` | Provider monitoring and evidence collection |
 | `network` | Rust probes, metrics, incidents, and attestations |
-| `lib/types`, `lib/errors`, `lib/config` | Shared Rust primitives and configuration |
-| `sdk` | Read-only Rust client for provider, guarantee, and claim accounts |
-| `solana` | RPC access, PDA derivation, account decoding, instruction encoding |
-| `store` | PostgreSQL repositories and migrations for metrics and incidents |
-| `programs/pactline` | Anchor guarantee and claim program — **Devnet ID** `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` |
-| `test`, `e2e`, `scripts` | Unit tests, browser scenarios, seeding, outage simulation |
+| `lib` | Shared Rust types, errors, and configuration |
+| `sdk` | Rust client functionality |
+| `solana` | RPC access, PDA derivation, account decoding, and instruction construction |
+| `store` | PostgreSQL repositories and migrations |
+| `programs/pactline` | Anchor smart contract |
+| `e2e` | End-to-end browser tests |
+| `test` | Cross-workspace tests |
+| `scripts` | Seeding and outage simulation |
+| `docs` | Architecture and demonstration documentation |
 
-The Anchor program is **deployed and verified on Solana Devnet** at `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`. It owns guarantee state and SPL collateral, with instructions for creation, acceptance, funding, attestation, claims, resolution, and withdrawal. Direct USDC fee settlement in the web app still uses wallet `TransferChecked` to the treasury; the on-chain program is the collateral / SLA rail.
+For a deeper technical explanation, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Evidence model
+---
 
-| Class | Source | Examples | Presentation |
-|---|---|---|---|
-| **Measured** | Live probe, gateway call, Solana RPC | Latency, token usage, success/failure, signature, slot | Labeled `measured` |
-| **Catalog** | Provider documentation | Model names, list prices, endpoints | Labeled `catalog`, linked to source |
-| **Simulated** | Explicit outage drill only | Synthetic incident samples | Labeled `simulated`, excluded from marketplace reliability |
+## Evidence and trust model
 
-The rule is simple: if Pactline did not observe it, Pactline does not present it as a measurement.
+Pactline separates information into three categories.
+
+| Type | Meaning | Example |
+|---|---|---|
+| Measured | Observed directly by Pactline | Request latency, success or failure, transaction confirmation |
+| Catalog | Published by an external provider | Model names, list pricing, supported modalities |
+| Simulated | Generated for an explicitly identified demonstration | Outage drill scenarios |
+
+A simulated result is never presented as a live provider measurement.
+
+A catalog price is not represented as a real-time quote.
+
+A payment is not considered settled merely because a client reports success.
+
+---
 
 ## Quickstart
 
-### Prerequisites
+### Requirements
 
-- Node.js 20.9+ and pnpm 11
+- Node.js 20.9 or later
+- pnpm
 - Rust stable and Cargo
-- A Solana wallet (Phantom or Solflare) for the settlement demo
-- Optional: Anchor 0.32.3 and Solana CLI for `anchor build` / `anchor test`
-- Optional: PostgreSQL for the Rust `store` crate
+- A Solana-compatible browser wallet for settlement testing
+- PostgreSQL if using the Rust persistence component
 
-### Install
+### Installation
 
 ```bash
 pnpm install
 cp .env.example apps/web/.env.local
 ```
 
-On PowerShell:
+### Environment configuration
 
-```powershell
-Copy-Item .env.example apps/web/.env.local
-```
-
-### Configure
-
-Set at minimum:
+Configure the required application variables:
 
 ```dotenv
 PACTLINE_RPC_URL=https://api.devnet.solana.com
 PACTLINE_PROGRAM_ID=64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4
-PACTLINE_TREASURY=<a devnet public key you control>
+PACTLINE_TREASURY=<YOUR_DEVNET_TREASURY_PUBLIC_KEY>
 PACTLINE_USDC_MINT=4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU
 PACTLINE_SETTLEMENT_FEE_USDC=0.05
 NEXT_PUBLIC_SOLANA_CLUSTER=devnet
 ```
 
-`PACTLINE_TREASURY` receives settlement fees. Keep the treasury secret out of Git. The workspace's local `apps/web/.env.local` is gitignored and contains a generated devnet treasury for local demonstration only; replace it for any real deployment.
+Add provider credentials when required:
 
-### Run
+```dotenv
+OPENAI_API_KEY=<YOUR_OPENAI_API_KEY>
+GROQ_API_KEY=<YOUR_GROQ_API_KEY>
+```
+
+Never commit real API keys, private keys, or wallet recovery phrases.
+
+### Run locally
 
 ```bash
 pnpm --filter pactline-web dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open:
+
+`http://localhost:3000`
 
 Optional monitoring worker:
 
@@ -248,173 +268,81 @@ Optional monitoring worker:
 pnpm --filter pactline-monitor dev
 ```
 
-### Settle on devnet
+### Test Devnet settlement
 
-1. Switch Phantom or Solflare to **Devnet**.
-2. Get devnet SOL from [faucet.solana.com](https://faucet.solana.com).
-3. Get devnet USDC from [faucet.circle.com](https://faucet.circle.com) — choose **Solana Devnet**.
-4. Run an inference request, connect the wallet, and settle from the panel.
+1. Switch your wallet to Solana Devnet.
+2. Obtain Devnet SOL for transaction fees.
+3. Obtain Devnet USDC.
+4. Execute an inference request.
+5. Connect your wallet and initiate settlement.
+6. Approve the transaction.
+7. Inspect the transaction and verified receipt.
 
-## Configuration
+---
 
-| Variable | Required | Purpose |
+## API overview
+
+| Method | Endpoint | Purpose |
 |---|---|---|
-| `PACTLINE_RPC_URL` | Yes | Solana RPC endpoint |
-| `PACTLINE_PROGRAM_ID` | Yes for the Anchor program | Devnet program `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4` |
-| `PACTLINE_TREASURY` | Yes for settlement | Public key receiving USDC fees |
-| `PACTLINE_USDC_MINT` | Yes | Devnet USDC mint |
-| `PACTLINE_SETTLEMENT_FEE_USDC` | No | Fixed settlement fee, default `0.05` |
-| `NEXT_PUBLIC_SOLANA_CLUSTER` | No | Displayed cluster, default `devnet` |
-| `OPENAI_API_KEY` | No | Enables OpenAI inference |
-| `GROQ_API_KEY` | No | Enables Groq inference |
-| `PROVIDER_URLS` | No | Monitor targets, default Pollinations models endpoint |
-| `MONITOR_INTERVAL_MS` | No | Monitor cadence, default `30000` |
-| `DATABASE_URL` | No | PostgreSQL for the Rust `store` crate |
-| `PORT` | No | Web server port, default `3000` |
+| `GET` | `/api/health` | Application and configuration status |
+| `GET` | `/api/providers` | Provider catalog and probe information |
+| `POST` | `/api/inference` | Execute inference |
+| `GET` | `/api/payments/config` | Settlement configuration |
+| `POST` | `/api/payments/verify` | Verify a confirmed USDC payment |
 
-Provider keys are read only on the server and are never exposed to the browser.
+See [API.md](API.md) for request formats, responses, and error handling.
 
-## API reference
+---
 
-| Method | Route | Description |
-|---|---|---|
-| `GET` | `/api/health` | Service, cluster, provider configuration, settlement status |
-| `GET` | `/api/providers` | Provider catalog plus live probe results; `?refresh=1` bypasses cache |
-| `POST` | `/api/inference` | Execute a real inference request |
-| `GET` | `/api/payments/config` | Cluster, mint, treasury, fee, and configuration state |
-| `POST` | `/api/payments/verify` | Verify a confirmed USDC settlement transaction |
+## Security and limitations
 
-### Inference
+- User wallet signing happens client-side.
+- Provider credentials are stored server-side.
+- Payment verification checks on-chain transaction data.
+- The guarantee evaluation currently runs off-chain.
+- The Devnet program has not been independently audited.
+- Devnet assets have no production monetary value.
+- Provider availability depends on upstream services and configured credentials.
+- Production-grade persistent idempotency, rate limiting, and security auditing remain important future work.
+- MCP integration should be considered operational only after successful connection and authenticated tool-call testing.
 
-```bash
-curl -X POST http://localhost:3000/api/inference \
-  -H 'content-type: application/json' \
-  -d '{
-    "providerId": "pollinations",
-    "modelId": "openai-fast",
-    "prompt": "Explain why measurable service guarantees matter."
-  }'
-```
+**Pactline is a Devnet MVP, not a production-ready financial protocol.**
 
-```json
-{
-  "providerId": "pollinations",
-  "providerName": "Pollinations",
-  "modelId": "openai-fast",
-  "upstreamModel": "gpt-6-luna-classic",
-  "text": "…",
-  "usage": { "promptTokens": 255, "completionTokens": 42, "totalTokens": 297 },
-  "latencyMs": 1840,
-  "receivedAt": "2026-11-28T00:00:00.000Z",
-  "cost": { "inputUsd": 0, "outputUsd": 0, "totalUsd": 0 },
-  "evidence": "measured"
-}
-```
+---
 
-Example response only; values vary with each request.
+## Roadmap
 
-Limits: prompt up to 4,000 characters, 512 completion tokens, 55-second upstream timeout. Unconfigured providers return `503`; upstream failures return `502` with the provider's status and body.
+- Persistent inference and settlement history.
+- More provider integrations and model benchmarks.
+- Durable payment idempotency.
+- Streaming inference and richer performance measurements.
+- On-chain guarantee and collateral integration.
+- Independent evidence attestations.
+- Mainnet readiness review and security audit.
 
-### Settlement verification
+---
+
+## Repository quality
+
+Run the relevant checks before contributing:
 
 ```bash
-curl -X POST http://localhost:3000/api/payments/verify \
-  -H 'content-type: application/json' \
-  -d '{ "signature": "<base58 transaction signature>", "payer": "<wallet public key>" }'
-```
-
-A receipt is returned only when the transaction is confirmed, successful, and the treasury's USDC balance delta meets the configured fee.
-
-## Security and trust boundaries
-
-- **No custody of user keys.** The browser builds and signs the transfer. The server never receives a private key.
-- **No trust in client claims.** A client-supplied "paid" flag is never accepted. The server reads the chain.
-- **Server-side provider credentials.** API keys remain in the server environment.
-- **Explicit provenance.** Live probes are marked `live`; the outage drill is marked `simulated`.
-- **Honest failure states.** Missing configuration, upstream errors, and insufficient evidence are visible states, not hidden fallbacks.
-- **Idempotency is process-local.** Verified signatures are cached in memory to prevent duplicate receipts; this cache does not survive a restart.
-- **Devnet only, unaudited.** The MVP is not a mainnet deployment and has not undergone a security audit.
-
-## Design principles
-
-1. **Evidence over assertion.** A number is either measured, sourced, or absent.
-2. **Separation of concerns.** Inference, measurement, and settlement are distinct systems with distinct failure modes.
-3. **No fabricated state.** No synthetic completions, no placeholder transactions, no invented reliability scores.
-4. **Developer-first surface.** Dense, legible, keyboard-friendly, and free of dashboard theater.
-5. **Minimal dependency surface.** The web app adds only the Solana client libraries required to build and verify the transfer.
-
-## Quality gates
-
-```bash
-pnpm typecheck          # TypeScript across the workspace
-pnpm test               # Root and monitor test suites
+pnpm typecheck
+pnpm test
 pnpm --filter pactline-web build
+
 cargo fmt --all -- --check
 cargo check --workspace --all-targets
 cargo test --workspace --all-targets
 ```
 
-`make rust-check`, `make ts-check`, and `make anchor-check` wrap the same commands. `anchor build` and `anchor test` require the Anchor and Solana CLIs; the Anchor program is still compiled and tested as a Rust crate by Cargo.
+Some checks require configured environment variables or external services.
 
-## Repository layout
-
-```text
-apps/web                 Next.js marketplace, gateway, settlement API
-apps/monitor             Provider monitoring worker
-lib                      Shared Rust types, errors, configuration
-network                  Probes, metrics, incidents, attestations
-sdk                      Read-only Rust Pactline client
-solana                   RPC, PDAs, accounts, instructions, transactions
-store                    PostgreSQL persistence and migrations
-programs/pactline        Anchor guarantee and claim program
-e2e                      Browser-level scenarios
-test                     Cross-workspace tests
-scripts                  Provider seeding and outage simulation
-docs                     Architecture and demo flow
-```
-
-## Roadmap
-
-**Near term**
-
-- Persist inference requests, settlement receipts, and guarantee evaluations in PostgreSQL.
-- Replace the in-memory verification cache with durable idempotency.
-- Add provider history, incident timelines, and per-provider rate limits.
-- Stream inference responses and expose token-level timing.
-
-**Protocol**
-
-- Bind the off-chain guarantee policy to the Anchor program.
-- Add an independent attestation authority and signed evidence digests.
-- Support USDC-collateralized guarantees alongside the existing SOL vault.
-- Introduce provider staking and settlement netting.
-
-**Production**
-
-- Mainnet readiness review, key management, and observability.
-- Independent security audit and load testing.
-- Deployment automation and multi-region gateway routing.
-
-## Status and limitations
-
-Pactline is a working devnet MVP. It is honest about what it has and has not demonstrated.
-
-- **Real inference.** The gateway calls live provider APIs. The default Pollinations endpoint is a keyless community gateway and executes real completions. OpenAI and Groq work when environment keys are supplied.
-- **Real probes.** Availability and latency come from live HTTP probes. Catalog pricing is list-price data, not a live quote.
-- **Settlement is implemented.** Official Devnet USDC requires Circle's interactive faucet and a funded browser wallet. Transaction construction, wallet signing, and server verification are implemented.
-- **The guarantee policy in the UI is still evaluated off-chain** from session samples; the live Anchor program is the on-chain collateral / claim rail.
-- **The Anchor program is deployed on Devnet.** Program ID `64FTsmy3wHoRryXzYQbbWdmqnWq7jts8VdvJdaAD7FB4`, deploy tx `NMZHNtzfmuy2uyeyhdkSxLNgcPoA4sS7p1p4YVUSqCtFu6JMu6iPUmZmNX45feUvQ7qYkBWmFR88Y3cncA1mLMM`, verified with `solana program show`. See [SOLANA.md](SOLANA.md).
-- **Not audited. Not mainnet. No fabricated transactions.**
-
-## Contributing
-
-Issues and pull requests are welcome. Keep the evidence model intact: label measurements, cite catalog data, mark simulations, and never present an unverified transaction as settled. Run the quality gates before opening a pull request.
+---
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
-
----
+MIT — see [LICENSE](LICENSE).
 
 <div align="center">
 
