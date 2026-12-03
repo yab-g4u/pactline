@@ -1,130 +1,60 @@
 ---
 title: "Quickstart"
-description: "Run your first AI inference request through Pactline and verify a Solana Devnet USDC settlement in minutes."
+description: "Run BidBox in Sandbox mode immediately, verify the SHA-256 audit log, and optionally configure server Gemini AI."
 order: 2
-tags: ["quickstart", "solana", "devnet", "inference"]
+tags: ["quickstart", "sandbox", "gemini", "procurement"]
 related:
-  - "/docs/solana-payments/devnet-setup"
-  - "/docs/solana-payments/usdc-payments"
-  - "/docs/inference/making-inference-requests"
-agent:
-  task: "Boot Pactline locally, run a keyless inference request, and verify Solana settlement config"
-  outcome: "Healthy /api/health, live /api/inference response, and valid /api/payments/config output"
-  prerequisites:
-    - "Node.js >= 20.9.0"
-    - "Solana wallet extension (Phantom or Solflare) switched to Devnet for browser payments"
-  commands:
-    - run: "npm install && npm run dev"
-      description: "Install dependencies and start Pactline Next.js server on port 3000"
-    - run: "curl -s http://127.0.0.1:3000/api/payments/config"
-      description: "Inspect active Solana cluster, USDC mint, treasury, and configured fee"
-  verification:
-    - run: "curl -s http://127.0.0.1:3000/api/health"
-      expect: "JSON payload with status: 'ok' and network: 'devnet'"
+  - "/docs/start-here/introduction"
+  - "/docs/start-here/core-concepts"
+  - "/docs/reference/api-reference"
 ---
 
-Get from zero to a live AI inference completion and a verified Solana Devnet USDC settlement.
+Get started with BidBox in two minutes using built-in Sandbox sample cases or your own tender documents.
 
-## 1. Configure environment variables
+## 1. Run with zero external keys (Sandbox mode)
 
-Pactline works out of the box with the keyless **Pollinations** provider (`openai-fast`), while **OpenAI**, **Groq**, and **Solana USDC settlement** use server-side environment variables in `.env.local`:
+BidBox includes a deterministic parser, evaluator, math/MAD engine, PDF generator, and SHA-256 audit log out of the box—no API keys are required to run full sample reviews.
+
+Open [`/app/cases`](/app/cases) to review two synthetic sample cases:
+
+- **Ethiopia Public Medicine Tender (`MOH-ET-2026-041`)** — Currency `ETB`, 5 synthetic bids demonstrating missing certificates, expired GMP dates, line arithmetic mismatch, prompt injection ignored, and unreadable image-only scans routed to `Unclear`.
+- **Post-Award Medicine Review (`PA-2026-008`)** — Currency `KES`, reference price CSV comparison, supplier repeat-award concentration notice, and partial delivery receipt checks.
+
+## 2. Optional server environment variables
+
+Create `.env.local` in `apps/web` only if you want live Gemini document extraction or external institutional backend syncing:
 
 ```bash title=".env.local"
-# Solana Devnet settlement configuration
-NEXT_PUBLIC_SOLANA_CLUSTER=devnet
-PACTLINE_RPC_URL=https://api.devnet.solana.com
-PACTLINE_USDC_MINT=4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU
-PACTLINE_TREASURY=<YOUR_SOLANA_DEVNET_TREASURY_PUBKEY>
-PACTLINE_SETTLEMENT_FEE_USDC=0.05
+# Optional server-side Gemini reading (returns HTTP 503 if unset)
+GEMINI_API_KEY=<OPTIONAL_GEMINI_API_KEY>
 
-# Optional upstream inference provider keys
-OPENAI_API_KEY=<OPTIONAL_OPENAI_KEY>
-GROQ_API_KEY=<OPTIONAL_GROQ_KEY>
+# Optional institutional API proxy target
+BIDBOX_API_URL=<OPTIONAL_AGENCY_BACKEND_URL>
 ```
 
-<Callout title="No wallet secret keys on the server" type="warn">
-`PACTLINE_TREASURY` is a **public** Solana address that receives USDC. Never place private keys or mnemonics in web environment variables; users sign USDC transfers client-side in their browser wallet.
-</Callout>
+## 3. Check server health & AI capability status
 
-## 2. Verify gateway & settlement configuration
-
-Start the app (`npm run dev`) and confirm the health and Solana payment configuration endpoints:
-
-```bash title="Check health and Solana config"
-curl -s http://127.0.0.1:3000/api/health
-curl -s http://127.0.0.1:3000/api/payments/config
+```bash
+curl -sS http://127.0.0.1:3000/api/health
 ```
 
-Expected response from `GET /api/payments/config`:
+Expected response:
 
 ```json
 {
-  "cluster": "devnet",
-  "rpcUrl": "https://api.devnet.solana.com",
-  "usdcMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
-  "usdcDecimals": 6,
-  "treasury": "YOUR_TREASURY_PUBKEY",
-  "feeUsdc": 0.05,
-  "feeBaseUnits": "50000",
-  "configured": true,
-  "explorerBase": "https://explorer.solana.com/tx/"
+  "status": "ok",
+  "service": "bidbox-web",
+  "sandboxMode": true,
+  "aiConfigured": false,
+  "backendConfigured": false
 }
 ```
 
-## 3. Execute an inference request
+## 4. Walk through the 3 Human Gates
 
-Send a prompt to `POST /api/inference`. Pollinations (`openai-fast`) requires no API key:
-
-```bash title="Execute keyless inference"
-curl -X POST http://127.0.0.1:3000/api/inference \
-  -H "Content-Type: application/json" \
-  -d '{
-    "providerId": "pollinations",
-    "modelId": "openai-fast",
-    "prompt": "Summarize why SPL Token USDC settlement works well for AI API metering in two sentences.",
-    "temperature": 0.4,
-    "maxTokens": 256
-  }'
-```
-
-The response includes measured latency, token counts (`promptTokens`, `completionTokens`, `totalTokens`), and calculated USD cost:
-
-```json
-{
-  "requestId": "req_...",
-  "providerId": "pollinations",
-  "providerName": "Pollinations",
-  "modelId": "openai-fast",
-  "upstreamModel": "openai-fast",
-  "text": "...",
-  "usage": {
-    "promptTokens": 24,
-    "completionTokens": 48,
-    "totalTokens": 72
-  },
-  "latencyMs": 812,
-  "receivedAt": "2026-11-28T19:30:00.000Z",
-  "cost": {
-    "inputUsd": 0,
-    "outputUsd": 0,
-    "totalUsd": 0
-  },
-  "evidence": "measured"
-}
-```
-
-## 4. Settle in Devnet USDC
-
-1. Fund a Phantom or Solflare Devnet wallet with Devnet SOL (for transaction fees) and Devnet USDC (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`). See [Devnet Setup](/docs/solana-payments/devnet-setup).
-2. Open `/app/settlement` (or `/app/payments`) in Pactline.
-3. Click **Connect Wallet** and approve the connection.
-4. Click **Pay 0.05 USDC**. Pactline constructs an SPL Token `transferChecked` instruction to `PACTLINE_TREASURY`'s Associated Token Account (creating it idempotently if needed).
-5. After `"confirmed"` finality on Solana Devnet, the client submits `{ signature, payer }` to `POST /api/payments/verify`.
-6. Once verified against Solana RPC token balance deltas, Pactline displays the settled receipt and a link to `/app/settlement/payments/{signature}` and `https://explorer.solana.com/tx/{signature}?cluster=devnet`.
-
-<Agent>
-### Agent Quickstart Notes
-
-- Never bypass `POST /api/payments/verify` with mock signatures; `verifySolanaPaymentSignature` performs base58 format checks (`/^[1-9A-HJ-NP-Za-km-z]{64,90}$/`) and live RPC `getParsedTransaction` delta validation.
-- Same-origin protection: `POST /api/inference` validates `isSameOriginRequest(request)` when called from browsers; non-browser `curl` calls without an `Origin` header are accepted.
-</Agent>
+1. Open `/app/cases/case-et-med-2026-041`.
+2. In **Requirements**, review extracted tender rules, optionally add a committee rule, enter your **Name** and **Role**, and click **Lock requirements — Gate (a)**.
+3. Inspect **Compliance Matrix** (click any cell to inspect verbatim quotes in the Evidence Drawer) and **Arithmetic & Prices** (`Information for the committee`).
+4. In **Clarifications**, enter Name & Role for **Gate (b)**. Drafts are downloadable and marked **Not sent — no email integration connected**.
+5. In **Report**, enter Name & Role for **Gate (c)** to finalise and export `.pdf` and `.md` files.
+6. Visit `/app/audit` and click **Verify log** to confirm the SHA-256 hash chain (`Verified`).

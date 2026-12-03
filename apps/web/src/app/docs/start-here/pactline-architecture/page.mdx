@@ -1,82 +1,43 @@
 ---
-title: "Pactline Architecture"
-description: "End-to-end architecture connecting Pactline's AI inference gateway and usage accounting with Solana-based USDC payments and on-chain verification."
+title: "BidBox Architecture"
+description: "How BidBox separates deterministic code checks, verbatim quote verification, optional Gemini reading, and SHA-256 audit logging."
 order: 3
-tags: ["architecture", "solana", "settlement", "gateway"]
+tags: ["architecture", "verification", "math", "audit-log"]
 related:
-  - "/docs/solana-payments/solana-integration-overview"
-  - "/docs/solana-payments/payment-lifecycle"
-  - "/docs/inference/inference-gateway"
-agent:
-  task: "Trace Pactline's system boundaries across off-chain inference, backend verification, and Solana on-chain settlement"
-  outcome: "Accurate understanding of component responsibilities and data flow"
-  files:
-    - "apps/web/src/lib/inference-service.ts"
-    - "apps/web/src/lib/settlement.ts"
-    - "apps/web/src/lib/wallet.ts"
-    - "apps/web/src/lib/workflow/executor.ts"
+  - "/docs/start-here/core-concepts"
+  - "/docs/reference/api-reference"
 ---
 
-Pactline pairs an **off-chain AI inference control plane** with **on-chain Solana USDC settlement**. Keeping model execution off-chain preserves sub-second streaming and multi-provider flexibility, while anchoring payment settlement on Solana delivers transparent, programmable, independently verifiable USDC transfers.
+BidBox enforces a strict separation between **AI text reading** and **deterministic code verification**. Every number, date comparison, verbatim quote check, and audit hash is computed deterministically in TypeScript.
 
-## End-to-end architecture flow
+## End-to-end review pipeline
 
 ```text
-Developer
+Document Upload (.pdf / .txt / .csv)
    │
-   ▼  (1) Prompt + model selection (HTTP / Visual DAG / MCP)
-Pactline Gateway (/api/inference, /api/workflows/execute, /api/mcp)
+   ▼  (1) Sanitize & Redact (doc-extract.ts + policy.ts)
+Redacted Pages (emails, phones, IDs, contact names stripped; prompt injection flagged)
    │
-   ▼  (2) Upstream Chat Completions call (55s timeout)
-Inference Provider (Pollinations, OpenAI, Groq)
+   ▼  (2) Criteria Extraction -> Gate (a) Lock
+Tender Rules Locked by Named Committee Officer
    │
-   ▼  (3) Token usage + measured latency recorded
-Usage Accounting (promptTokens, completionTokens, catalog USD estimate)
+   ▼  (3) Compliance Evaluation + Verbatim Quote Guard
+verifyQuoteOnPage(quote, pageText) -> 4 statuses only (Met / Not met / Missing / Unclear)
    │
-   ▼  (4) Client fetches /api/payments/config & signs SPL TransferChecked
-USDC Payment (Phantom / Solflare → Associated Token Accounts)
+   ▼  (4) Deterministic Math & Statistics (math.ts)
+qty × unitPrice checks · Mixed currency · Expiry vs Deadline · Median & MAD flags
    │
-   ▼  (5) Transaction broadcast & confirmed on Devnet RPC
-Solana Network (Cluster: devnet · Mint: 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU)
-   │
-   ▼  (6) POST /api/payments/verify inspects getParsedTransaction deltas
-Verified Settlement (Confirmed balance delta + Replay guard + Solana Explorer link)
+   ▼  (5) Clarification Drafts (Gate b) -> Report Export (Gate c)
+Downloadable .pdf & .md Review Pack + SHA-256 Hash-Chained Audit Log
 ```
 
-## Responsibility matrix
+## Module responsibilities
 
-| Boundary | Components | Exact responsibilities | Explicit non-responsibilities |
-| --- | --- | --- | --- |
-| **Off-chain** | `provider-probe.ts`, `inference-service.ts`, `workflow/executor.ts`, `mcp/server.ts` | Provider discovery, live `/models` probing, prompt dispatch, token counting, USD cost estimation, DAG wave execution, MCP tool handling | Does not custody user private keys or fabricate on-chain finality |
-| **On-chain (Solana)** | `@solana/web3.js`, `@solana/spl-token`, Devnet USDC Mint | Wallet Ed25519 signing, idempotent treasury ATA creation, SPL Token `transferChecked` USDC movement, slot confirmation (`"confirmed"`) | Does **not** execute AI prompts, verify model quality, or judge inference correctness |
-| **Backend verification** | `/api/payments/config`, `/api/payments/verify`, `settlement.ts` | Serve active cluster/mint/treasury/fee, poll Solana RPC `getParsedTransaction`, validate treasury post-vs-pre token balance delta, prevent duplicate signature replay, build Explorer URLs | Does not store synthetic balances or accept unconfirmed client claims |
-
-## Architectural subsystems
-
-### 1. Control plane & gateway (`/apps/web/src/lib/inference-service.ts`)
-- Normalizes requests across upstream providers (`Pollinations`, `OpenAI`, `Groq`).
-- Measures wall-clock latency with `performance.now()` and computes exact USD cost from `usage.promptTokens` and `usage.completionTokens` using `estimateCostUsd()` in `catalog.ts`.
-- Records usage entries (`UsageRecord`) under the developer session or API key ID.
-
-### 2. Solana wallet & SPL Token client (`/apps/web/src/lib/wallet.ts`)
-- Detects injected Solana wallet adapters (`window.phantom?.solana`, `window.solflare`, or `window.solana`).
-- Supports off-chain Ed25519 sign-in (`/api/auth/nonce` + `/api/auth/verify`) as well as on-chain USDC settlement (`payUsdc()`).
-- Reads SPL Token balance via `getAssociatedTokenAddressSync` + `getAccount` and constructs `createAssociatedTokenAccountIdempotentInstruction` + `createTransferCheckedInstruction` transactions.
-
-### 3. Settlement verifier (`/apps/web/src/lib/settlement.ts`)
-- Never trusts a client-submitted amount or receipt alone.
-- Polls the configured Solana RPC (`PACTLINE_RPC_URL`, defaulting to `https://api.devnet.solana.com`) up to 4 times at `"confirmed"` commitment.
-- Inspects `meta.preTokenBalances` and `meta.postTokenBalances` specifically filtered by `mint === expectedMint` and `owner === expectedTreasury` to prove the treasury actually gained at least `expectedBaseUnits`.
-
-### 4. Anchor SLA Escrow Program (`programs/pactline` — Roadmap)
-- The repository includes an Anchor program (`Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF` in `Anchor.toml`) implementing `create_guarantee`, `accept_guarantee`, `fund_collateral`, `submit_attestation`, `open_claim`, `resolve_claim`, and `withdraw_collateral`.
-- **Current status**: This Anchor program is **not yet wired** into the web app's `/api/payments/*` settlement path. Today, web settlement uses direct SPL Token `transferChecked` transfers to `PACTLINE_TREASURY`, while SLA guarantees in `/app/payments` are evaluated locally as off-chain fee waivers.
-
-<Agent>
-### Agent Architecture Summary
-
-When modifying or integrating Pactline:
-1. Inference execution and Solana settlement are intentionally decoupled HTTP steps (`/api/inference` then `/api/payments/verify`).
-2. Never couple upstream inference latency to Solana block confirmation inside a single blocking HTTP request.
-3. Always inspect `apps/web/src/lib/settlement.ts` before changing payment verification logic; replay protection currently lives in `globalThis.__pactlineVerifiedSignatures`.
-</Agent>
+| Layer | File(s) | Responsibility |
+| --- | --- | --- |
+| **Governance & Redaction** | `src/lib/bidbox/policy.ts` | Quote/number verbatim verification, PII redaction, prompt-injection detection, and award/accusatory wording linter |
+| **Deterministic Math** | `src/lib/bidbox/math.ts` | Arithmetic validation, currency mixing check, expiry vs deadline date logic, Median & MAD price flags (`< 3` -> `"Not enough comparisons"`), supplier repeat share, delivery checks |
+| **Audit Chain** | `src/lib/bidbox/audit.ts` | SHA-256 chained audit entry creation (`appendAuditEntry`) and tamper verification (`verifyAuditLog`) |
+| **Evaluator & Seed** | `src/lib/bidbox/deterministic-evaluator.ts`, `seed-data.ts` | Local Sandbox compliance evaluator and Ethiopia (`ETB`) / Kenya (`KES`) / Post-Award sample records |
+| **Server AI Proxy** | `src/app/api/bidbox/ai/route.ts`, `src/lib/bidbox/gemini.ts` | Optional `@google/genai` integration returning HTTP `503` if `GEMINI_API_KEY` is unset; filters AI output through quote & policy guards |
+| **PDF Export** | `src/lib/bidbox/report-pdf.ts` | Pure TypeScript PDF 1.4 builder producing cited committee reports |

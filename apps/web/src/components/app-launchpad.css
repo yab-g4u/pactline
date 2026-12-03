@@ -1,35 +1,4 @@
 .lp-root {
-  --lp-bg: #000000;
-  --lp-fg: #ffffff;
-  --lp-t1: #d4d4d4;
-  --lp-t2: #9f9fa8;
-  --lp-mute: #767680;
-  --lp-dim: #52525b;
-  --lp-line: rgba(255, 255, 255, 0.1);
-  --lp-line-soft: rgba(255, 255, 255, 0.06);
-  --lp-ac: #7480ff;
-  --lp-ac-soft: rgba(116, 128, 255, 0.14);
-  --lp-sans: "Geist", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --lp-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-
-  color-scheme: dark;
-  flex: 1;
-  min-height: calc(100dvh - 50px);
-  width: 100%;
-  background-color: var(--lp-bg);
-  background-image: repeating-linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.055) 0 1px,
-    transparent 1px 6px
-  );
-  color: var(--lp-fg);
-  font-family: var(--lp-sans);
-  overflow-x: clip;
-  display: flex;
-  flex-direction: column;
-}
-
-.pa-shell[data-pa-theme="light"] .lp-root {
   --lp-bg: #fbfbfc;
   --lp-fg: #0b0b0f;
   --lp-t1: #262730;
@@ -40,10 +9,41 @@
   --lp-line-soft: rgba(15, 18, 35, 0.07);
   --lp-ac: #4f5de0;
   --lp-ac-soft: rgba(79, 93, 224, 0.1);
+  --lp-sans: "Geist", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --lp-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
   color-scheme: light;
+  flex: 1;
+  min-height: calc(100dvh - 50px);
+  width: 100%;
+  background-color: var(--lp-bg);
   background-image: repeating-linear-gradient(
     135deg,
     rgba(15, 18, 35, 0.045) 0 1px,
+    transparent 1px 6px
+  );
+  color: var(--lp-fg);
+  font-family: var(--lp-sans);
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+.pa-shell[data-pa-theme="dark"] .lp-root {
+  --lp-bg: #000000;
+  --lp-fg: #ffffff;
+  --lp-t1: #d4d4d4;
+  --lp-t2: #9f9fa8;
+  --lp-mute: #767680;
+  --lp-dim: #52525b;
+  --lp-line: rgba(255, 255, 255, 0.1);
+  --lp-line-soft: rgba(255, 255, 255, 0.06);
+  --lp-ac: #7480ff;
+  --lp-ac-soft: rgba(116, 128, 255, 0.14);
+  color-scheme: dark;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.055) 0 1px,
     transparent 1px 6px
   );
 }
@@ -253,7 +253,7 @@
   height: 38px;
   border-radius: 6px;
   border: 1px solid var(--lp-line);
-  background: var(--pa-surface, #09090b);
+  background: var(--pa-surface, #ffffff);
   color: var(--lp-t1);
   display: inline-flex;
   align-items: center;
@@ -361,7 +361,7 @@
 }
 
 .lp-sec-link:hover {
-  background: var(--pa-surface, rgba(255, 255, 255, 0.03));
+  background: var(--pa-surface-2, #f3f4f8);
 }
 
 .lp-sec-link-title {

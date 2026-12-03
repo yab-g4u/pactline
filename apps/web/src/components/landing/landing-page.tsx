@@ -7,20 +7,24 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  Braces,
+  Calculator,
   ChevronDown,
-  Coins,
-  Compass,
+  FileCheck2,
+  FolderSearch,
+  LockKeyhole,
   Plug,
+  Scale,
+  ShieldAlert,
   ShieldCheck,
-  Terminal,
-  Workflow,
-  Zap,
 } from "lucide-react";
 import { copyToClipboard } from "@/lib/clipboard";
 import "./landing.css";
 
-type NavMenuKey = "product" | "developers";
+type NavMenuKey = "product" | "governance";
+type HeroCmdKey = "health" | "ai" | "embed";
+type SetupCmdKey = "health" | "env" | "embed";
+type ThemeMode = "light" | "dark";
+type LangKey = "cURL" | "TypeScript" | "Python" | "MCP";
 
 interface NavMenuItem {
   label: string;
@@ -32,150 +36,173 @@ interface NavMenuItem {
 
 const PRODUCT_MENU_ITEMS: NavMenuItem[] = [
   {
-    label: "Visual Workflows",
-    description: "Compose parallel AI pipelines on an interactive DAG canvas.",
-    href: "/app/workspace",
+    label: "Procurement Cases",
+    description: "Review active tenders and post-award files in Sandbox or live mode.",
+    href: "/app/cases",
     prefetch: false,
-    icon: <Workflow size={15} />,
+    icon: <FolderSearch size={15} />,
   },
   {
-    label: "Inference Gateway",
-    description: "Route prompts across configured providers via one HTTP endpoint.",
-    href: "/app/gateway",
+    label: "Evidence & Compliance",
+    description: "Inspect cited quotes, Gate (a) criteria lock, and 4-status matrices.",
+    href: "/app/cases/case-et-med-2026-041",
     prefetch: false,
-    icon: <Terminal size={15} />,
+    icon: <FileCheck2 size={15} />,
   },
   {
-    label: "Marketplace",
-    description: "Compare measured probe latencies and catalog USD rates live.",
-    href: "/app/marketplace",
+    label: "SHA-256 Audit Log",
+    description: "Verify the tamper-evident hash chain across every upload and sign-off.",
+    href: "/app/audit",
     prefetch: false,
-    icon: <Compass size={15} />,
-  },
-  {
-    label: "Solana Settlement",
-    description: "Verify devnet USDC transfers and on-chain balance deltas.",
-    href: "/app/settlement",
-    prefetch: false,
-    icon: <Coins size={15} />,
-  },
-];
-
-const DEVELOPER_MENU_ITEMS: NavMenuItem[] = [
-  {
-    label: "Documentation",
-    description: "Architecture guides, core concepts, and workflow node specs.",
-    href: "/docs",
-    icon: <BookOpen size={15} />,
-  },
-  {
-    label: "API Reference",
-    description: "Gateway HTTP contracts, SSE streams, and error schemas.",
-    href: "/docs/reference/api-reference",
-    icon: <Braces size={15} />,
-  },
-  {
-    label: "MCP Integration",
-    description: "Connect Claude, Cursor, and Windsurf over Streamable HTTP.",
-    href: "/app/mcp",
-    prefetch: false,
-    icon: <Plug size={15} />,
-  },
-  {
-    label: "Solana Integration",
-    description: "Devnet wallet signing, SPL transfers, and tx verification.",
-    href: "/docs/solana-payments/solana-integration-overview",
     icon: <ShieldCheck size={15} />,
   },
   {
-    label: "Quickstart",
-    description: "Execute your first routed inference call in under two minutes.",
-    href: "/docs/start-here/quickstart",
-    icon: <Zap size={15} />,
+    label: "Integrations & Embed",
+    description: "Configure live AI, institutional backend proxy, and iframe review panel.",
+    href: "/app/integrations",
+    prefetch: false,
+    icon: <Plug size={15} />,
   },
 ];
 
-type HeroCmdKey = "curl" | "env" | "mcp";
-type SetupCmdKey = "providers" | "env" | "mcp";
-type ThemeMode = "light" | "dark";
-type NodeId = "in" | "a" | "b" | "cmp" | "out";
-type NodeState = "" | "run" | "ok";
-
-interface NodeStatus {
-  state: NodeState;
-  win?: boolean;
-  s1: string;
-  s2: string;
-}
-
-const QUICKSTART_MODELS = [
+const GOVERNANCE_MENU_ITEMS: NavMenuItem[] = [
   {
-    key: "pollinations:openai-fast",
-    providerId: "pollinations",
-    modelId: "openai-fast",
-    label: "Pollinations · openai-fast (keyless)",
-    envKey: null as string | null,
+    label: "How BidBox Works",
+    description: "Evidence rules, zero AI math, 3 human sign-off gates, and guardrails.",
+    href: "/how-it-works",
+    icon: <Scale size={15} />,
   },
   {
-    key: "openai:gpt-4.1-mini",
-    providerId: "openai",
-    modelId: "gpt-4.1-mini",
-    label: "OpenAI · gpt-4.1-mini (OPENAI_API_KEY)",
-    envKey: "OPENAI_API_KEY",
+    label: "Words Explained",
+    description: "Plain-language glossary of procurement, MAD outliers, and hash logs.",
+    href: "/app/glossary",
+    prefetch: false,
+    icon: <BookOpen size={15} />,
   },
   {
-    key: "openai:gpt-4.1",
-    providerId: "openai",
-    modelId: "gpt-4.1",
-    label: "OpenAI · gpt-4.1 (OPENAI_API_KEY)",
-    envKey: "OPENAI_API_KEY",
+    label: "Deployment & Cost",
+    description: "Sandbox local mode vs institution deployment and token rate setup.",
+    href: "/pricing",
+    icon: <Calculator size={15} />,
   },
   {
-    key: "groq:llama-3.3-70b-versatile",
-    providerId: "groq",
-    modelId: "llama-3.3-70b-versatile",
-    label: "Groq · llama-3.3-70b-versatile (GROQ_API_KEY)",
-    envKey: "GROQ_API_KEY",
+    label: "API & MCP Reference",
+    description: "HTTP routes, 503 key honesty semantics, and planned MCP contract.",
+    href: "/developers",
+    icon: <LockKeyhole size={15} />,
   },
   {
-    key: "groq:llama-3.1-8b-instant",
-    providerId: "groq",
-    modelId: "llama-3.1-8b-instant",
-    label: "Groq · llama-3.1-8b-instant (GROQ_API_KEY)",
-    envKey: "GROQ_API_KEY",
+    label: "Documentation",
+    description: "Step-by-step quickstart, architecture, and schema documentation.",
+    href: "/docs",
+    icon: <ShieldAlert size={15} />,
   },
-] as const;
+];
 
 const HERO_CMD_LABELS: Record<HeroCmdKey, string> = {
-  curl: "cURL",
-  env: ".env.local",
-  mcp: "MCP",
+  health: "Health",
+  ai: "Criteria AI",
+  embed: "Embed",
 };
 
 const SETUP_CMD_LABELS: Record<SetupCmdKey, string> = {
-  providers: "Check providers",
+  health: "Check health",
   env: ".env.local",
-  mcp: "MCP key",
+  embed: "Iframe panel",
 };
 
+const QUICKSTART_CHECKS = [
+  {
+    key: "health",
+    label: "GET /api/health · Service & AI capability status",
+    endpoint: "/api/health",
+    method: "GET" as const,
+    note: "Ready now · returns Sandbox & GEMINI_API_KEY configuration status",
+  },
+  {
+    key: "ai-criteria",
+    label: "POST /api/bidbox/ai · Tender criteria extraction (Gemini)",
+    endpoint: "/api/bidbox/ai",
+    method: "POST" as const,
+    note: "Requires GEMINI_API_KEY on server (returns HTTP 503 honestly if unset)",
+  },
+] as const;
+
+const COUNTRY_PROFILES = [
+  {
+    key: "ethiopia",
+    tab: "ETHIOPIA · ETB",
+    authority: "Federal Public Medicine Tender · MOH-ET-2026-041",
+    rows: [
+      ["EFDA GMP & Wholesale License", "Verified · Page 3", "Met"],
+      ["Bid Security (ETB 1,200,000)", "120 days valid", "Met"],
+      ["Amoxicillin 500mg Schedule", "Qty × Price checked", "Flagged"],
+    ],
+  },
+  {
+    key: "kenya",
+    tab: "KENYA · KES",
+    authority: "County Medical Supply Tender · KEMSA-KE-2026-019",
+    rows: [
+      ["PPB Wholesale Manufacturing License", "Verified · Page 4", "Met"],
+      ["KES Performance Bond (5%)", "Deadline check", "Met"],
+      ["Ceftriaxone 1g Vial Schedule", "MAD outlier check", "Flagged"],
+    ],
+  },
+  {
+    key: "post-award",
+    tab: "POST-AWARD AUDIT",
+    authority: "Awarded Contract Price & Supplier Review · PA-2026-008",
+    rows: [
+      ["Reference Price Benchmark", "+41% above ref CSV", "Flagged"],
+      ["Supplier Repeat Share", "4 of 6 lots same firm", "Notice"],
+      ["Delivery Receipt Match", "18% partial shortfall", "Unclear"],
+    ],
+  },
+] as const;
+
+const GATE_PREVIEW_STEPS = [
+  {
+    id: "gate-a",
+    title: "Gate (a) · Lock criteria",
+    who: "Procurement Officer + Role",
+    detail: "Criteria come strictly from tender text (or marked Added by committee with reason). Evaluation stays locked until signed.",
+    badge: "REQUIRED BEFORE EVAL",
+  },
+  {
+    id: "gate-b",
+    title: "Gate (b) · Approve clarifications",
+    who: "Evaluation Chair + Role",
+    detail: "Questions for Missing or Unclear items are reviewed and downloaded cleanly. Status stays Not sent — no email integration connected.",
+    badge: "NO AUTO-SEND",
+  },
+  {
+    id: "gate-c",
+    title: "Gate (c) · Finalise review file",
+    who: "Committee Member + Role",
+    detail: "Exports committee-ready .pdf and .md review packs with verbatim citations and SHA-256 log verification. Never names a winner.",
+    badge: "PDF + MARKDOWN",
+  },
+] as const;
+
 function getHeroCmd(tab: HeroCmdKey, origin: string): string {
-  if (tab === "curl") {
-    return `curl -sS -X POST ${origin}/api/inference -H "Content-Type: application/json" -d '{"providerId":"pollinations","modelId":"openai-fast","prompt":"Hello"}'`;
+  if (tab === "health") {
+    return `curl -sS ${origin}/api/health`;
   }
-  if (tab === "env") {
-    return 'export OPENAI_API_KEY="$OPENAI_API_KEY" GROQ_API_KEY="$GROQ_API_KEY" # optional; Pollinations is keyless';
+  if (tab === "ai") {
+    return `curl -sS -X POST ${origin}/api/bidbox/ai -H "Content-Type: application/json" -d '{"task":"extract_requirements","tenderDocument":{"id":"doc_1","role":"tender","filename":"tender.txt","mimeType":"text/plain","uploadedAt":"2026-06-01T00:00:00Z","redactedCount":0,"redactionSummary":{"emails":0,"phones":0,"ids":0,"names":0},"pages":[{"pageNumber":1,"text":"Valid EFDA GMP license required before 2026-06-15.","readability":"Readable","charCount":52}]}}'`;
   }
-  return `curl -sS -X POST ${origin}/api/mcp -H "Authorization: Bearer $PACTLINE_API_KEY" -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`;
+  return `<iframe src="${origin}/embed/review" width="100%" height="720" style="border:1px solid #d6d6de" title="BidBox Review Panel"></iframe>`;
 }
 
 function getSetupCmd(tab: SetupCmdKey, origin: string): string {
-  if (tab === "providers") {
-    return `curl -sS ${origin}/api/providers`;
+  if (tab === "health") {
+    return `curl -sS ${origin}/api/health`;
   }
   if (tab === "env") {
-    return 'printf "OPENAI_API_KEY=%s\\nGROQ_API_KEY=%s\\n" "$OPENAI_API_KEY" "$GROQ_API_KEY" >> .env.local';
+    return 'printf "GEMINI_API_KEY=%s\\nBIDBOX_API_URL=%s\\n" "$GEMINI_API_KEY" "$BIDBOX_API_URL" >> .env.local';
   }
-  return 'export PACTLINE_API_KEY="<minted-key-from-/app/mcp>"';
+  return `<iframe src="${origin}/embed/review" width="100%" height="680" title="BidBox Embed"></iframe>`;
 }
 
 interface QuickstartFile {
@@ -183,160 +210,126 @@ interface QuickstartFile {
   c: readonly string[];
 }
 
-function buildQuickstartData(
-  origin: string,
-  providerId: string,
-  modelId: string,
-  prompt: string,
-) {
-  const safePrompt = prompt.trim() || "Explain why measured p50 latency matters when routing LLM inference.";
-  const payloadJson = JSON.stringify(
-    {
-      providerId,
-      modelId,
-      prompt: safePrompt,
-      temperature: 0.6,
-      maxTokens: 256,
+function buildQuickstartData(origin: string, sampleText: string) {
+  const safeText =
+    sampleText.trim() ||
+    "Section 3.2: Bidders must hold a valid EFDA Certificate of Competence and GMP certificate valid beyond 2026-06-15.";
+  const payloadObj = {
+    task: "extract_requirements",
+    tenderDocument: {
+      id: "doc_qs_1",
+      role: "tender",
+      filename: "moh-et-2026-041.txt",
+      mimeType: "text/plain",
+      uploadedAt: "2026-06-01T00:00:00Z",
+      redactedCount: 0,
+      redactionSummary: { emails: 0, phones: 0, ids: 0, names: 0 },
+      pages: [
+        {
+          pageNumber: 1,
+          text: safeText,
+          readability: "Readable",
+          charCount: safeText.length,
+        },
+      ],
     },
-    null,
-    2,
-  );
-  const compactPayload = JSON.stringify({
-    providerId,
-    modelId,
-    prompt: safePrompt,
-    temperature: 0.6,
-    maxTokens: 256,
-  });
+  };
+  const compactPayload = JSON.stringify(payloadObj);
+  const prettyPayload = JSON.stringify(payloadObj, null, 2);
 
   return {
     cURL: {
       files: {
-        "inference.sh": {
-          hl: [1, 2, 3],
-          c: [
-            `curl -sS -X POST "${origin}/api/inference" \\`,
-            '  -H "Content-Type: application/json" \\',
-            `  -d '${compactPayload.replace(/'/g, "'\\''")}'`,
-          ],
-        },
-        "providers.sh": {
+        "health.sh": {
           hl: [1],
           c: [
-            `curl -sS "${origin}/api/providers"`,
-            "# Returns configured providers, models, and live probe latency",
+            `curl -sS "${origin}/api/health"`,
+            "# Reports BidBox mode, GEMINI_API_KEY status, and optional BIDBOX_API_URL",
+          ],
+        },
+        "extract_criteria.sh": {
+          hl: [1, 2, 3],
+          c: [
+            `curl -sS -X POST "${origin}/api/bidbox/ai" \\`,
+            '  -H "Content-Type: application/json" \\',
+            `  -d '${compactPayload.replace(/'/g, "'\\''")}'`,
           ],
         },
       } as Record<string, QuickstartFile>,
     },
     TypeScript: {
       files: {
-        "inference.ts": {
-          hl: [1, 4, 5, 6],
+        "review.ts": {
+          hl: [1, 4, 5],
           c: [
-            `const res = await fetch("${origin}/api/inference", {`,
+            `const res = await fetch("${origin}/api/bidbox/ai", {`,
             '  method: "POST",',
             '  headers: { "Content-Type": "application/json" },',
-            `  body: JSON.stringify(${payloadJson.split("\n").join("\n  ")}),`,
+            `  body: JSON.stringify(${prettyPayload.split("\n").join("\n  ")}),`,
             "});",
             "",
             "const data = await res.json();",
-            "console.log(data.providerName, data.latencyMs, data.usage, data.text);",
+            "// Quote verification ensures every extracted rule exists verbatim on page 1",
+            "console.log(res.status, data);",
           ],
         },
-        "providers.ts": {
+        "health.ts": {
           hl: [1, 2],
           c: [
-            `const res = await fetch("${origin}/api/providers");`,
-            "const { providers } = await res.json();",
-            "console.log(providers.map((p: { id: string; keyless: boolean }) => p));",
+            `const res = await fetch("${origin}/api/health");`,
+            "const health = await res.json();",
+            "console.log(health.service, health.aiConfigured, health.sandboxMode);",
           ],
         },
       } as Record<string, QuickstartFile>,
     },
     Python: {
       files: {
-        "inference.py": {
+        "review.py": {
           hl: [5, 7, 10],
           c: [
             "import json, urllib.request",
             "",
-            `url = "${origin}/api/inference"`,
+            `url = "${origin}/api/bidbox/ai"`,
             `payload = json.dumps(${compactPayload}).encode("utf-8")`,
             'req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})',
             "",
             "with urllib.request.urlopen(req) as resp:",
             '    data = json.loads(resp.read().decode("utf-8"))',
             "",
-            'print(data["providerName"], data["latencyMs"], data["text"])',
+            "print(data)",
           ],
         },
         ".env.local": {
           hl: [1, 2, 3],
           c: [
-            "# Optional server keys (Pollinations runs keyless without env vars)",
-            'OPENAI_API_KEY="$OPENAI_API_KEY"',
-            'GROQ_API_KEY="$GROQ_API_KEY"',
-            'PACTLINE_API_KEY="$PACTLINE_API_KEY"  # Minted in /app/mcp for MCP clients',
+            "# Leave unset to run deterministic Sandbox mode without external keys",
+            'GEMINI_API_KEY="$GEMINI_API_KEY"',
+            'BIDBOX_API_URL="$BIDBOX_API_URL"',
           ],
         },
       } as Record<string, QuickstartFile>,
     },
     MCP: {
       files: {
-        "mcp_client.json": {
-          hl: [4, 5],
+        "mcp_plan.json": {
+          hl: [4, 5, 6],
           c: [
             "{",
             '  "mcpServers": {',
-            '    "pactline": {',
-            `      "url": "${origin}/api/mcp",`,
-            '      "headers": { "Authorization": "Bearer $PACTLINE_API_KEY" }',
+            '    "bidbox-planned": {',
+            '      "status": "planned",',
+            '      "tools": ["list_cases", "verify_audit_log", "evaluate_case"],',
+            `      "restBridge": "${origin}/api/bidbox/ai"`,
             "    }",
             "  }",
             "}",
-          ],
-        },
-        "tools_list.sh": {
-          hl: [1, 2],
-          c: [
-            `curl -sS -X POST "${origin}/api/mcp" \\`,
-            '  -H "Authorization: Bearer $PACTLINE_API_KEY" \\',
-            '  -H "Content-Type: application/json" \\',
-            '  -H "Accept: application/json, text/event-stream" \\',
-            '  -d \'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\'',
           ],
         },
       } as Record<string, QuickstartFile>,
     },
   };
 }
-
-type LangKey = "cURL" | "TypeScript" | "Python" | "MCP";
-
-const INITIAL_NODES: Record<NodeId, { left: number; top: number }> = {
-  in: { left: 110, top: 180 },
-  a: { left: 330, top: 70 },
-  b: { left: 320, top: 310 },
-  cmp: { left: 590, top: 310 },
-  out: { left: 730, top: 180 },
-};
-
-const INITIAL_STATUS: Record<NodeId, NodeStatus> = {
-  in: { state: "", s1: "Explain the trade-offs between Rust…", s2: "Not run yet" },
-  a: { state: "", s1: "OpenAI · gpt-4.1-mini", s2: "Not run yet" },
-  b: { state: "", win: false, s1: "Anthropic · claude-haiku", s2: "Not run yet" },
-  cmp: { state: "", s1: "2 providers connected", s2: "Not run yet" },
-  out: { state: "", s1: "Final response", s2: "Not run yet" },
-};
-
-const EDGES: [NodeId, NodeId][] = [
-  ["in", "a"],
-  ["in", "b"],
-  ["a", "cmp"],
-  ["b", "cmp"],
-  ["cmp", "out"],
-];
 
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -346,7 +339,7 @@ function smoothstep(a: number, b: number, x: number): number {
 }
 
 function parseCssColor(rootEl: HTMLElement | null, name: string): [number, number, number] {
-  if (!rootEl) return [116, 128, 255];
+  if (!rootEl) return [79, 93, 224];
   const v = getComputedStyle(rootEl).getPropertyValue(name).trim();
   const m6 = /^#([0-9a-f]{6})$/i.exec(v);
   if (m6) {
@@ -368,7 +361,7 @@ function parseCssColor(rootEl: HTMLElement | null, name: string): [number, numbe
   if (rgb) {
     return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
   }
-  return name === "--ac2" ? [220, 220, 232] : [116, 128, 255];
+  return name === "--ac2" ? [26, 26, 36] : [79, 93, 224];
 }
 
 function renderCodeLine(line: string) {
@@ -405,90 +398,34 @@ function renderCodeLine(line: string) {
   );
 }
 
-const MK_DATA = [
-  {
-    k: "p50 ms",
-    r: [
-      ["Meridian GPU", "/providers/meridian", "312 ms"],
-      ["Tessera", "/providers/tessera", "297 ms"],
-      ["Halcyon Compute", "/providers/halcyon", "388 ms"],
-    ],
-  },
-  {
-    k: "USDC",
-    r: [
-      ["Halcyon Compute", "/providers/halcyon", "0.54 / 1M"],
-      ["Meridian GPU", "/providers/meridian", "0.62 / 1M"],
-      ["Tessera", "/providers/tessera", "0.68 / 1M"],
-    ],
-  },
-  {
-    k: "uptime",
-    r: [
-      ["Meridian GPU", "/providers/meridian", "99.98%"],
-      ["Tessera", "/providers/tessera", "99.95%"],
-      ["Halcyon Compute", "/providers/halcyon", "99.91%"],
-    ],
-  },
-  {
-    k: "tok/s",
-    r: [
-      ["Tessera", "/providers/tessera", "118 tok/s"],
-      ["Meridian GPU", "/providers/meridian", "104 tok/s"],
-      ["Halcyon Compute", "/providers/halcyon", "86 tok/s"],
-    ],
-  },
-] as const;
-
-function buildAgentPrompt(origin: string): string {
+function buildCommitteeBriefPrompt(origin: string): string {
   return [
-    "# Pactline",
+    "# BidBox — Public Procurement Review Assistant",
     "",
-    "> Inference routing, parallel workflow execution, live provider probing, and Solana devnet USDC settlement.",
+    "> Prepares a cited review file for human procurement committees. Never awards contracts, never ranks bidders, never uses accusatory language.",
     `> Base URL: ${origin}`,
     `> Full llms.txt: ${origin}/llms.txt`,
     "",
-    "## Key Web Routes",
-    `- ${origin}/ — Product overview and architecture preview`,
-    `- ${origin}/how-it-works — Architecture, parallel execution, and honest failure boundaries`,
-    `- ${origin}/marketplace — Public inference provider catalog and live endpoint probe snapshots`,
-    `- ${origin}/developers — Gateway HTTP, SSE workflow, and MCP integration reference`,
-    `- ${origin}/pricing — Token catalog pricing and Solana USDC settlement structure`,
-    `- ${origin}/docs — Full documentation`,
-    `- ${origin}/login — Sign in to access the authenticated workspace`,
-    `- ${origin}/app — Authenticated Pactline control plane`,
-    `- ${origin}/app/mcp — MCP integration console and API key management`,
+    "## Hard Safeguards",
+    "1. Evidence or nothing: every finding shows document, page, and verified verbatim quote.",
+    "2. Zero AI arithmetic or date logic: qty × unitPrice, totals, expiry vs deadline, and Median/MAD run in deterministic TypeScript.",
+    "3. Strict 4 statuses only: Met, Not met, Missing, Unclear.",
+    "4. Three named-person gates: (a) lock requirements, (b) approve clarifications, (c) finalise report.",
+    "5. Tamper-evident SHA-256 hash chain across all events.",
     "",
-    "## API Endpoints",
-    `- \`GET ${origin}/api/health\` — Service health status`,
-    `- \`GET ${origin}/api/providers\` — Catalog providers and live health/latency probe snapshots`,
-    `- \`POST ${origin}/api/inference\` — Execute inference against a provider/model (JSON: \`{"providerId":"pollinations","modelId":"openai-fast","prompt":"..."}\`)`,
-    `- \`GET ${origin}/api/workflows\` — List saved visual workflows`,
-    `- \`POST ${origin}/api/workflows/validate\` — Validate a DAG workflow graph`,
-    `- \`POST ${origin}/api/workflows/execute\` — Execute a workflow graph (JSON or \`text/event-stream\`)`,
-    `- \`GET ${origin}/api/payments/config\` — Solana devnet cluster, USDC mint, and treasury wallet status`,
-    `- \`POST ${origin}/api/payments/verify\` — Verify an on-chain Solana devnet USDC settlement signature`,
-    `- \`GET ${origin}/api/payments\` — List verified Solana devnet settlement receipts`,
-    `- \`POST ${origin}/api/mcp\` — Model Context Protocol endpoint (\`Authorization: Bearer $PACTLINE_API_KEY\`)`,
-    "",
-    "## MCP Tools",
-    "- `search_providers` — Filter providers and models by provider ID or capability",
-    "- `compare_models` — Compare catalog token rates and measured execution statistics",
-    "- `run_inference` — Run inference through the Pactline gateway",
-    "- `get_usage` — Inspect recorded request usage and spend for the authenticated key owner",
+    "## Routes",
+    `- ${origin}/app/cases — Tender & post-award case list`,
+    `- ${origin}/app/cases/case-et-med-2026-041 — Sample Ethiopia Medicine Tender`,
+    `- ${origin}/app/audit — SHA-256 hash-chained log & tamper verification`,
+    `- ${origin}/app/integrations — Live/Sandbox map, AI key config, and embed panel`,
+    `- ${origin}/embed/review — Embeddable procurement review panel`,
   ].join("\n");
 }
 
-interface QuickstartExecutionResult {
+interface QuickstartCheckResult {
   status: number;
   ok: boolean;
-  latencyMs?: number;
-  text?: string;
-  error?: string;
-  providerName?: string;
-  modelId?: string;
-  usage?: { promptTokens: number; completionTokens: number; totalTokens: number };
-  cost?: { totalUsd: number };
+  summary: string;
   raw: unknown;
 }
 
@@ -499,8 +436,7 @@ export function LandingPage() {
   const ctaCanvasRef = useRef<HTMLCanvasElement>(null);
   const wmCanvasRef = useRef<HTMLCanvasElement>(null);
 
-  const [theme, setTheme] = useState<ThemeMode | null>(null);
-  const [sysLight, setSysLight] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>("light");
   const [origin, setOrigin] = useState("http://127.0.0.1:3000");
   const [mobMenuOpen, setMobMenuOpen] = useState(false);
   const [mobSubmenu, setMobSubmenu] = useState<NavMenuKey | null>("product");
@@ -510,8 +446,8 @@ export function LandingPage() {
   const devTriggerRef = useRef<HTMLAnchorElement>(null);
   const megaPanelRef = useRef<HTMLDivElement>(null);
   const closeMenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [heroTab, setHeroTab] = useState<HeroCmdKey>("curl");
-  const [setupTab, setSetupTab] = useState<SetupCmdKey>("providers");
+  const [heroTab, setHeroTab] = useState<HeroCmdKey>("health");
+  const [setupTab, setSetupTab] = useState<SetupCmdKey>("health");
   const [toastMsg, setToastMsg] = useState("Copied");
   const [toastOn, setToastOn] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -524,56 +460,35 @@ export function LandingPage() {
   } | null>(null);
   const morphTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [mkIdx, setMkIdx] = useState(0);
-  const [ddHoverIdx, setDdHoverIdx] = useState(1);
+  const [countryIdx, setCountryIdx] = useState(0);
+  const [guardrailHoverIdx, setGuardrailHoverIdx] = useState(0);
   const [activeTab, setActiveTab] = useState("f1");
+  const [activeGateIdx, setActiveGateIdx] = useState(0);
 
   const [lang, setLang] = useState<LangKey>("cURL");
-  const [selectedFile, setSelectedFile] = useState<string>("inference.sh");
-  const [qsModelKey, setQsModelKey] = useState<string>("pollinations:openai-fast");
-  const [qsPrompt, setQsPrompt] = useState<string>(
-    "Explain in two concise sentences why measured p50 latency matters when routing LLM inference.",
+  const [selectedFile, setSelectedFile] = useState<string>("health.sh");
+  const [qsCheckKey, setQsCheckKey] = useState<string>("health");
+  const [qsSampleText, setQsSampleText] = useState<string>(
+    "Section 3.2: Bidders must hold a valid EFDA Certificate of Competence and GMP certificate valid beyond 2026-06-15.",
   );
   const [qsRunning, setQsRunning] = useState(false);
   const [qsRespView, setQsRespView] = useState<"parsed" | "json">("parsed");
-  const [qsResult, setQsResult] = useState<QuickstartExecutionResult | null>(null);
+  const [qsResult, setQsResult] = useState<QuickstartCheckResult | null>(null);
 
-  const [solWord, setSolWord] = useState("Solana.");
-  const [solHot, setSolHot] = useState(false);
-  const solBusyRef = useRef(false);
+  const [decideWord, setDecideWord] = useState("decide.");
+  const [decideHot, setDecideHot] = useState(false);
+  const decideBusyRef = useRef(false);
 
   // Terminal animations state
   const term1ElRef = useRef<HTMLDivElement>(null);
   const term2ElRef = useRef<HTMLDivElement>(null);
-  const [term1CmdLen, setTerm1CmdLen] = useState<number>(44);
+  const [term1CmdLen, setTerm1CmdLen] = useState<number>(40);
   const [term1Stage, setTerm1Stage] = useState<number>(6);
   const [term1Typing, setTerm1Typing] = useState(false);
 
-  const [term2CmdLen, setTerm2CmdLen] = useState<number>(41);
-  const [term2Stage, setTerm2Stage] = useState<number>(6);
+  const [term2CmdLen, setTerm2CmdLen] = useState<number>(28);
+  const [term2Stage, setTerm2Stage] = useState<number>(5);
   const [term2Typing, setTerm2Typing] = useState(false);
-
-  // Node editor state & refs
-  const nedWrapRef = useRef<HTMLDivElement>(null);
-  const nedRef = useRef<HTMLDivElement>(null);
-  const wiresSvgRef = useRef<SVGSVGElement>(null);
-  const nodeRefs = useRef<Record<NodeId, HTMLDivElement | null>>({
-    in: null,
-    a: null,
-    b: null,
-    cmp: null,
-    out: null,
-  });
-  const pathRefs = useRef<(SVGPathElement | null)[]>([]);
-  const scaleRef = useRef(1);
-  const [nodePos, setNodePos] = useState<Record<NodeId, { left: number; top: number }>>(INITIAL_NODES);
-  const [draggingId, setDraggingId] = useState<NodeId | null>(null);
-  const [nodeStatus, setNodeStatus] = useState<Record<NodeId, NodeStatus>>(INITIAL_STATUS);
-  const [edgeStates, setEdgeStates] = useState<Array<"" | "on" | "done">>(["", "", "", "", ""]);
-  const runGenRef = useRef(0);
-  const runCycleRef = useRef<(() => void) | null>(null);
-
-  const effectiveTheme: ThemeMode = theme ?? (sysLight ? "light" : "dark");
 
   const say = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -590,45 +505,39 @@ export function LandingPage() {
     [say],
   );
 
-  // Read origin, saved theme & system preference on mount
+  // Read origin & saved theme on mount — default strictly light
   useEffect(() => {
     if (typeof window !== "undefined" && window.location?.origin) {
       setOrigin(window.location.origin);
     }
     try {
-      const saved = localStorage.getItem("pl-theme");
+      const saved = localStorage.getItem("bb-theme");
       if (saved === "light" || saved === "dark") {
         setTheme(saved);
       }
     } catch {
       // ignore
     }
-    const mq = window.matchMedia?.("(prefers-color-scheme: light)");
-    if (mq) {
-      setSysLight(mq.matches);
-      const onChange = (e: MediaQueryListEvent) => setSysLight(e.matches);
-      mq.addEventListener("change", onChange);
-      return () => mq.removeEventListener("change", onChange);
-    }
   }, []);
 
   const toggleTheme = useCallback(() => {
-    const next: ThemeMode = effectiveTheme === "dark" ? "light" : "dark";
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
     setTheme(next);
     try {
-      localStorage.setItem("pl-theme", next);
+      localStorage.setItem("bb-theme", next);
     } catch {
       // ignore
     }
-  }, [effectiveTheme]);
+  }, [theme]);
 
-  // Global Cmd+K / Ctrl+K shortcut, dropdown dismissal & prefetch /app for morph transition
+  // Global Cmd+K / Ctrl+K shortcut -> /app/cases, dropdown dismissal & prefetch /app
   useEffect(() => {
     router.prefetch("/app");
+    router.prefetch("/app/cases");
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        router.push("/app/marketplace");
+        router.push("/app/cases");
       } else if (e.key === "Escape" && openNavMenu) {
         const prev = openNavMenu;
         setOpenNavMenu(null);
@@ -688,11 +597,11 @@ export function LandingPage() {
         });
       } else if (e.key === "ArrowRight") {
         if (menu === "product" && openNavMenu === "product") {
-          setOpenNavMenu("developers");
+          setOpenNavMenu("governance");
           devTriggerRef.current?.focus();
         }
       } else if (e.key === "ArrowLeft") {
-        if (menu === "developers" && openNavMenu === "developers") {
+        if (menu === "governance" && openNavMenu === "governance") {
           setOpenNavMenu("product");
           productTriggerRef.current?.focus();
         }
@@ -859,9 +768,9 @@ export function LandingPage() {
         const side = smoothstep(0.38, 1, Math.abs(u - 0.5) * 2);
         const top = Math.pow(1 - v, 2.2);
         const m = Math.min(1, side * 0.9 + top * 0.14) * smoothstep(1, 0.1, v);
-        return w * m * 0.9;
+        return w * m * 0.85;
       },
-      125,
+      105,
     );
 
     setupDither(
@@ -872,17 +781,17 @@ export function LandingPage() {
         const y = v * 5;
         const w = (Math.sin(x * 1.4 - t * 0.6 + Math.sin(y * 2 + t * 0.4) * 1.4) + 1) / 2;
         const m = Math.pow(v, 1.6) * (0.55 + 0.45 * smoothstep(0, 0.5, Math.abs(u - 0.5) * 2 + 0.15));
-        return w * m * 1.05;
+        return w * m * 0.95;
       },
-      140,
+      115,
     );
 
     return () => {
       cleanups.forEach((fn) => fn());
     };
-  }, [effectiveTheme]);
+  }, [theme]);
 
-  // Footer wordmark dithered canvas (#wm)
+  // Footer wordmark dithered canvas (#wm) drawing BIDBOX
   const drawWordmark = useCallback(() => {
     try {
       const cv = wmCanvasRef.current;
@@ -896,7 +805,7 @@ export function LandingPage() {
       if (!o) return;
       o.clearRect(0, 0, COLS, ROWS);
 
-      const txt = "PACTLINE";
+      const txt = "BIDBOX";
       let fs = ROWS / 0.72;
       let widths: number[] = [];
       let totalW = 0;
@@ -904,7 +813,7 @@ export function LandingPage() {
         o.font = `600 ${fs}px "Geist", "Inter", "Helvetica Neue", Arial, sans-serif`;
         widths = Array.from(txt).map((ch) => o.measureText(ch).width);
         totalW = widths.reduce((sum, w) => sum + w, 0);
-        if (totalW <= COLS - 10) break;
+        if (totalW <= COLS - 16) break;
         fs *= 0.93;
       }
 
@@ -943,7 +852,7 @@ export function LandingPage() {
       }
       c.putImageData(img, 0, 0);
     } catch {
-      // Keep canvas clean if font or 2d context is temporarily unavailable
+      // ignore if canvas context unavailable
     }
   }, []);
 
@@ -976,15 +885,15 @@ export function LandingPage() {
       clearTimeout(t2);
       io?.disconnect();
     };
-  }, [drawWordmark, effectiveTheme]);
+  }, [drawWordmark, theme]);
 
-  // Solana word scramble + shimmer
+  // "decide." word scramble
   const triggerScramble = useCallback(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
-    if (solBusyRef.current || reduce) return;
-    solBusyRef.current = true;
-    const finalWord = "Solana.";
-    const chars = "01$#▯◇+*/<>";
+    if (decideBusyRef.current || reduce) return;
+    decideBusyRef.current = true;
+    const finalWord = "decide.";
+    const chars = "01✓§▯◇+*/<>";
     const steps = finalWord.length * 3;
     let n = 0;
 
@@ -993,15 +902,15 @@ export function LandingPage() {
       for (let i = 0; i < finalWord.length; i++) {
         out += i < n / 3 ? finalWord[i] : chars[Math.floor(Math.random() * chars.length)];
       }
-      setSolWord(out);
+      setDecideWord(out);
       n++;
       if (n <= steps) {
         setTimeout(tick, 38);
       } else {
-        setSolWord(finalWord);
-        solBusyRef.current = false;
-        setSolHot(false);
-        requestAnimationFrame(() => setSolHot(true));
+        setDecideWord(finalWord);
+        decideBusyRef.current = false;
+        setDecideHot(false);
+        requestAnimationFrame(() => setDecideHot(true));
       }
     };
     tick();
@@ -1016,15 +925,15 @@ export function LandingPage() {
     };
   }, [triggerScramble]);
 
-  // Terminal typers (#term1 once, #term2 loop)
+  // Terminal typers (#term1 deterministic math check, #term2 health/sandbox)
   useEffect(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     if (reduce) {
-      setTerm1CmdLen(44);
+      setTerm1CmdLen(40);
       setTerm1Stage(6);
       setTerm1Typing(false);
-      setTerm2CmdLen(41);
-      setTerm2Stage(6);
+      setTerm2CmdLen(28);
+      setTerm2Stage(5);
       setTerm2Typing(false);
       return;
     }
@@ -1035,7 +944,7 @@ export function LandingPage() {
     let alive = true;
 
     const runTerm1 = () => {
-      const cmd = "curl -sS -X POST /api/inference -d @run.json";
+      const cmd = "bidbox check --math --mad MOH-ET-2026-041";
       setTerm1CmdLen(0);
       setTerm1Stage(0);
       setTerm1Typing(true);
@@ -1045,7 +954,7 @@ export function LandingPage() {
         n++;
         setTerm1CmdLen(n);
         if (n < cmd.length) {
-          timers.push(setTimeout(typeChar, 26));
+          timers.push(setTimeout(typeChar, 24));
         } else {
           setTerm1Typing(false);
           timers.push(
@@ -1056,11 +965,11 @@ export function LandingPage() {
                 setTerm1Stage(s);
                 s++;
                 if (s <= 6) {
-                  timers.push(setTimeout(advance, s === 2 ? 80 : s === 6 ? 60 : 110));
+                  timers.push(setTimeout(advance, s === 2 ? 90 : s === 6 ? 80 : 120));
                 }
               };
               advance();
-            }, 260),
+            }, 220),
           );
         }
       };
@@ -1068,7 +977,7 @@ export function LandingPage() {
     };
 
     const runTerm2 = () => {
-      const cmd = "curl -sS -X POST /api/marketplace/ingest";
+      const cmd = "curl -sS /api/health";
       setTerm2CmdLen(0);
       setTerm2Stage(0);
       setTerm2Typing(true);
@@ -1089,13 +998,13 @@ export function LandingPage() {
                 setTerm2Stage(s);
                 s++;
                 if (s <= 5) {
-                  timers.push(setTimeout(advance, s === 5 ? 200 : 420));
+                  timers.push(setTimeout(advance, s === 5 ? 200 : 380));
                 } else {
-                  timers.push(setTimeout(runTerm2, 3200));
+                  timers.push(setTimeout(runTerm2, 3400));
                 }
               };
               advance();
-            }, 260),
+            }, 240),
           );
         }
       };
@@ -1152,269 +1061,23 @@ export function LandingPage() {
     return () => io.disconnect();
   }, []);
 
-  // Edge path helper for Node Editor
-  const getEdgePaths = useCallback(() => {
-    return EDGES.map(([fromId, toId]) => {
-      const aEl = nodeRefs.current[fromId];
-      const bEl = nodeRefs.current[toId];
-      const aW = aEl ? aEl.offsetWidth : 168;
-      const aH = aEl ? aEl.offsetHeight : 80;
-      const bH = bEl ? bEl.offsetHeight : 80;
-      const x1 = nodePos[fromId].left + aW;
-      const y1 = nodePos[fromId].top + aH / 2;
-      const x2 = nodePos[toId].left - 1;
-      const y2 = nodePos[toId].top + bH / 2;
-      const dx = Math.max(70, Math.abs(x2 - x1) * 0.5);
-      return `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`;
-    });
-  }, [nodePos]);
-
-  const edgePaths = useMemo(() => getEdgePaths(), [getEdgePaths]);
-
-  // Fit scale-to-width on nedwrap
-  useEffect(() => {
-    const wrap = nedWrapRef.current;
-    const ned = nedRef.current;
-    if (!wrap || !ned) return;
-    let raf = 0;
-    const fit = () => {
-      const width = wrap.clientWidth || wrap.getBoundingClientRect().width;
-      if (width <= 0) {
-        raf = requestAnimationFrame(fit);
-        return;
-      }
-      const scale = width / 1000;
-      scaleRef.current = scale;
-      ned.style.transform = `scale(${scale})`;
-      wrap.style.height = `${470 * scale}px`;
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    const ro = new ResizeObserver(fit);
-    ro.observe(wrap);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", fit);
-      ro.disconnect();
-    };
-  }, []);
-
-  // Pointer drag for nodes
-  const dragInfoRef = useRef<{
-    id: NodeId;
-    sx: number;
-    sy: number;
-    ox: number;
-    oy: number;
-  } | null>(null);
-
-  const handleNodePointerDown = (id: NodeId, e: React.PointerEvent<HTMLDivElement>) => {
-    const el = nodeRefs.current[id];
-    if (!el) return;
-    el.setPointerCapture(e.pointerId);
-    setDraggingId(id);
-    dragInfoRef.current = {
-      id,
-      sx: e.clientX,
-      sy: e.clientY,
-      ox: nodePos[id].left,
-      oy: nodePos[id].top,
-    };
-  };
-
-  const handleNodePointerMove = (id: NodeId, e: React.PointerEvent<HTMLDivElement>) => {
-    const d = dragInfoRef.current;
-    if (!d || d.id !== id) return;
-    const el = nodeRefs.current[id];
-    const w = el ? el.offsetWidth : 168;
-    const h = el ? el.offsetHeight : 80;
-    const scale = scaleRef.current || 1;
-    const x = d.ox + (e.clientX - d.sx) / scale;
-    const y = d.oy + (e.clientY - d.sy) / scale;
-    setNodePos((prev) => ({
-      ...prev,
-      [id]: {
-        left: Math.max(8, Math.min(1000 - w - 8, x)),
-        top: Math.max(8, Math.min(470 - h - 8, y)),
-      },
-    }));
-  };
-
-  const handleNodePointerUp = () => {
-    dragInfoRef.current = null;
-    setDraggingId(null);
-  };
-
-  // Node pipeline execution timeline
-  useEffect(() => {
-    const wrap = nedWrapRef.current;
-    const svg = wiresSvgRef.current;
-    if (!wrap || !svg) return;
-    const NS = "http://www.w3.org/2000/svg";
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
-
-    const timers: Array<ReturnType<typeof setTimeout>> = [];
-    const wait = (ms: number, g: number) =>
-      new Promise<boolean>((res) => {
-        timers.push(setTimeout(() => res(g === runGenRef.current), ms));
-      });
-
-    const clearPackets = () => {
-      svg.querySelectorAll(".pk").forEach((c) => c.remove());
-    };
-
-    const packet = (edgeIdx: number, dur: number, g: number) =>
-      new Promise<boolean>((res) => {
-        const p = pathRefs.current[edgeIdx];
-        if (!p) {
-          res(false);
-          return;
-        }
-        const L = p.getTotalLength();
-        const c = document.createElementNS(NS, "circle");
-        c.setAttribute("r", "4.5");
-        c.setAttribute("class", "pk");
-        svg.appendChild(c);
-        setEdgeStates((prev) => prev.map((v, idx) => (idx === edgeIdx ? "on" : v)));
-        const t0 = performance.now();
-        const frame = (t: number) => {
-          if (g !== runGenRef.current) {
-            c.remove();
-            res(false);
-            return;
-          }
-          const k = Math.min(1, (t - t0) / dur);
-          const pt = p.getPointAtLength(L * k);
-          c.setAttribute("cx", String(pt.x));
-          c.setAttribute("cy", String(pt.y));
-          if (k < 1) {
-            requestAnimationFrame(frame);
-          } else {
-            c.remove();
-            setEdgeStates((prev) => prev.map((v, idx) => (idx === edgeIdx ? "done" : v)));
-            res(true);
-          }
-        };
-        requestAnimationFrame(frame);
-      });
-
-    const cycle = async () => {
-      const g = ++runGenRef.current;
-      timers.forEach(clearTimeout);
-      timers.length = 0;
-      clearPackets();
-
-      if (reduce) {
-        setNodeStatus({
-          in: { state: "ok", s1: INITIAL_STATUS.in.s1, s2: "42 tokens" },
-          a: { state: "ok", s1: INITIAL_STATUS.a.s1, s2: "388 ms · $0.0034" },
-          b: { state: "ok", win: true, s1: INITIAL_STATUS.b.s1, s2: "312 ms · $0.0041" },
-          cmp: { state: "ok", s1: "2 providers compared", s2: "Winner: Provider B" },
-          out: { state: "ok", s1: "Final response", s2: "Ready · 312 ms" },
-        });
-        setEdgeStates(["done", "done", "done", "done", "done"]);
-        return;
-      }
-
-      setNodeStatus(INITIAL_STATUS);
-      setEdgeStates(["", "", "", "", ""]);
-
-      if (!(await wait(1000, g))) return;
-      setNodeStatus((prev) => ({
-        ...prev,
-        in: { ...prev.in, state: "run", s2: "Reading prompt…" },
-      }));
-      if (!(await wait(600, g))) return;
-      setNodeStatus((prev) => ({
-        ...prev,
-        in: { ...prev.in, state: "ok", s2: "42 tokens" },
-      }));
-
-      let r = await Promise.all([packet(0, 800, g), packet(1, 900, g)]);
-      if (!r[0] || !r[1]) return;
-
-      setNodeStatus((prev) => ({
-        ...prev,
-        a: { ...prev.a, state: "run", s2: "Running…" },
-        b: { ...prev.b, state: "run", s2: "Running…" },
-      }));
-      if (!(await wait(1100, g))) return;
-
-      setNodeStatus((prev) => ({
-        ...prev,
-        b: { ...prev.b, state: "ok", s2: "312 ms · $0.0041" },
-      }));
-      if (!(await wait(450, g))) return;
-
-      setNodeStatus((prev) => ({
-        ...prev,
-        a: { ...prev.a, state: "ok", s2: "388 ms · $0.0034" },
-      }));
-
-      r = await Promise.all([packet(2, 800, g), packet(3, 700, g)]);
-      if (!r[0] || !r[1]) return;
-
-      setNodeStatus((prev) => ({
-        ...prev,
-        cmp: { state: "run", s1: "Scoring latency and cost", s2: "Comparing…" },
-      }));
-      if (!(await wait(1000, g))) return;
-
-      setNodeStatus((prev) => ({
-        ...prev,
-        b: { ...prev.b, win: true },
-        cmp: { state: "ok", s1: "2 providers compared", s2: "Winner: Provider B" },
-      }));
-
-      if (!(await packet(4, 900, g))) return;
-
-      setNodeStatus((prev) => ({
-        ...prev,
-        out: { state: "ok", s1: "Final response saved", s2: "Ready · 312 ms" },
-      }));
-
-      if (!(await wait(4200, g))) return;
-      cycle();
-    };
-
-    runCycleRef.current = cycle;
-    let started = false;
-    const io = new IntersectionObserver(
-      (es) => {
-        if (es[0]?.isIntersecting && !started) {
-          started = true;
-          cycle();
-        }
-      },
-      { threshold: 0.25 },
-    );
-    io.observe(wrap);
-
-    return () => {
-      runGenRef.current++;
-      timers.forEach(clearTimeout);
-      clearPackets();
-      io.disconnect();
-    };
-  }, []);
-
-  const usageBars = useMemo(
+  const auditBars = useMemo(
     () =>
-      Array.from({ length: 30 }, (_, i) => ({
-        dim: i > 25,
-        height: `${40 + Math.round(60 * Math.abs(Math.sin(i * 1.3 + 2)))}%`,
+      Array.from({ length: 28 }, (_, i) => ({
+        dim: i > 23,
+        height: `${44 + Math.round(52 * Math.abs(Math.sin(i * 1.15 + 1.8)))}%`,
       })),
     [],
   );
 
-  const selectedModel = useMemo(
-    () => QUICKSTART_MODELS.find((m) => m.key === qsModelKey) ?? QUICKSTART_MODELS[0],
-    [qsModelKey],
+  const selectedCheck = useMemo(
+    () => QUICKSTART_CHECKS.find((c) => c.key === qsCheckKey) ?? QUICKSTART_CHECKS[0],
+    [qsCheckKey],
   );
 
   const qsData = useMemo(
-    () => buildQuickstartData(origin, selectedModel.providerId, selectedModel.modelId, qsPrompt),
-    [origin, selectedModel.providerId, selectedModel.modelId, qsPrompt],
+    () => buildQuickstartData(origin, qsSampleText),
+    [origin, qsSampleText],
   );
 
   const langFiles = Object.keys(qsData[lang].files);
@@ -1422,7 +1085,7 @@ export function LandingPage() {
   const currentFileData = qsData[lang].files[currentFileName];
 
   const themeIcon =
-    effectiveTheme === "dark" ? (
+    theme === "dark" ? (
       <svg viewBox="0 0 16 16" strokeWidth="1.3" strokeLinecap="round">
         <circle cx="8" cy="8" r="3" />
         <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" />
@@ -1433,66 +1096,63 @@ export function LandingPage() {
       </svg>
     );
 
-  const themeTitle = effectiveTheme === "dark" ? "Switch to light mode" : "Switch to dark mode";
-
+  const themeTitle = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   const heroCmdText = useMemo(() => getHeroCmd(heroTab, origin), [heroTab, origin]);
   const setupCmdText = useMemo(() => getSetupCmd(setupTab, origin), [setupTab, origin]);
 
-  const copyHeroCmd = () => {
-    copyText(heroCmdText);
-  };
-
-  const copySetupCmd = () => {
-    copyText(setupCmdText);
-  };
-
-  const runQuickstartInference = useCallback(async () => {
-    const trimmedPrompt = qsPrompt.trim();
-    if (!trimmedPrompt) {
-      say("Enter a prompt first");
-      return;
-    }
+  const runQuickstartCheck = useCallback(async () => {
     setQsRunning(true);
     try {
-      const response = await fetch("/api/inference", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          providerId: selectedModel.providerId,
-          modelId: selectedModel.modelId,
-          prompt: trimmedPrompt,
-          temperature: 0.6,
-          maxTokens: 256,
-        }),
-      });
+      const safeSample =
+        qsSampleText.trim() ||
+        "Section 3.2: Bidders must hold a valid EFDA Certificate of Competence and GMP certificate valid beyond 2026-06-15.";
+      const response =
+        selectedCheck.method === "GET"
+          ? await fetch(selectedCheck.endpoint, { cache: "no-store" })
+          : await fetch(selectedCheck.endpoint, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                task: "extract_requirements",
+                tenderDocument: {
+                  id: "doc_qs_1",
+                  role: "tender",
+                  filename: "moh-et-2026-041.txt",
+                  mimeType: "text/plain",
+                  uploadedAt: "2026-06-01T00:00:00Z",
+                  redactedCount: 0,
+                  redactionSummary: { emails: 0, phones: 0, ids: 0, names: 0 },
+                  pages: [
+                    {
+                      pageNumber: 1,
+                      text: safeSample,
+                      readability: "Readable",
+                      charCount: safeSample.length,
+                    },
+                  ],
+                },
+              }),
+            });
+
       const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
       if (response.ok && payload) {
         setQsResult({
           status: response.status,
           ok: true,
-          latencyMs: typeof payload.latencyMs === "number" ? payload.latencyMs : undefined,
-          text: typeof payload.text === "string" ? payload.text : "",
-          providerName: typeof payload.providerName === "string" ? payload.providerName : selectedModel.providerId,
-          modelId: typeof payload.modelId === "string" ? payload.modelId : selectedModel.modelId,
-          usage:
-            payload.usage && typeof payload.usage === "object"
-              ? (payload.usage as { promptTokens: number; completionTokens: number; totalTokens: number })
-              : undefined,
-          cost:
-            payload.cost && typeof payload.cost === "object"
-              ? (payload.cost as { totalUsd: number })
-              : undefined,
+          summary:
+            selectedCheck.method === "GET"
+              ? `Service: ${String(payload.service ?? "bidbox-web")} · Mode: ${payload.geminiConfigured ? "Live Gemini AI + Deterministic Core" : "Sandbox Deterministic Core (GEMINI_API_KEY unset)"}`
+              : `Extracted ${Array.isArray(payload.requirements) ? payload.requirements.length : 0} tender requirement(s) verified verbatim on page 1.`,
           raw: payload,
         });
       } else {
         setQsResult({
           status: response.status,
           ok: false,
-          latencyMs: payload && typeof payload.latencyMs === "number" ? payload.latencyMs : undefined,
-          error:
+          summary:
             payload && typeof payload.error === "string"
               ? payload.error
-              : `Request failed with HTTP ${response.status}`,
+              : `HTTP ${response.status} — deterministic engine remains available in /app/cases`,
           raw: payload ?? { error: `HTTP ${response.status}` },
         });
       }
@@ -1500,30 +1160,33 @@ export function LandingPage() {
       setQsResult({
         status: 0,
         ok: false,
-        error: err instanceof Error ? err.message : "Network error",
+        summary: err instanceof Error ? err.message : "Network error",
         raw: { error: err instanceof Error ? err.message : String(err) },
       });
     } finally {
       setQsRunning(false);
     }
-  }, [qsPrompt, say, selectedModel.modelId, selectedModel.providerId]);
+  }, [qsSampleText, selectedCheck.endpoint, selectedCheck.method]);
 
-  const scrollToQuickstart = useCallback((e?: React.MouseEvent<HTMLElement>, autoRun = false) => {
-    if (e) e.preventDefault();
-    const el = document.getElementById("quickstart");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-      if (typeof window !== "undefined" && window.history?.replaceState) {
-        window.history.replaceState(null, "", "#quickstart");
+  const scrollToQuickstart = useCallback(
+    (e?: React.MouseEvent<HTMLElement>, autoRun = false) => {
+      if (e) e.preventDefault();
+      const el = document.getElementById("quickstart");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (typeof window !== "undefined" && window.history?.replaceState) {
+          window.history.replaceState(null, "", "#quickstart");
+        }
       }
-    }
-    if (autoRun) {
-      void runQuickstartInference();
-    }
-  }, [runQuickstartInference]);
+      if (autoRun) {
+        void runQuickstartCheck();
+      }
+    },
+    [runQuickstartCheck],
+  );
 
   return (
-    <div className="pl-landing" ref={rootRef} data-pl-theme={theme ?? undefined}>
+    <div className="pl-landing" ref={rootRef} data-pl-theme={theme}>
       {/* SVG sprite definitions */}
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
         <defs>
@@ -1552,10 +1215,7 @@ export function LandingPage() {
           </symbol>
           <symbol id="i-coin" viewBox="0 0 16 16" fill="none" strokeWidth="1.2">
             <circle cx="8" cy="8" r="6" />
-            <path
-              d="M8 4.5v7M10 6.2C9.6 5.6 8.9 5.4 8 5.4c-1.1 0-1.9.5-1.9 1.3S7 7.7 8 8c1 .3 1.9.7 1.9 1.4S9.1 10.6 8 10.6c-.9 0-1.6-.3-2-.9"
-              strokeLinecap="round"
-            />
+            <path d="M8 4.5v7M5.5 8h5" strokeLinecap="round" />
           </symbol>
           <symbol id="i-plug" viewBox="0 0 16 16" fill="none" strokeWidth="1.2" strokeLinecap="round">
             <path d="M5.5 2v3M10.5 2v3M4 5h8v2.5a4 4 0 0 1-8 0zM8 11.5V14" />
@@ -1568,9 +1228,6 @@ export function LandingPage() {
           </symbol>
           <symbol id="i-warn" viewBox="0 0 16 16" fill="none" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round">
             <path d="M8 2.2l6.2 11H1.8zM8 6.5v3M8 11.5v.01" />
-          </symbol>
-          <symbol id="i-moon" viewBox="0 0 16 16" fill="none" strokeWidth="1.3" strokeLinejoin="round">
-            <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" />
           </symbol>
           <symbol id="i-lock" viewBox="0 0 12 12" fill="none" strokeWidth="1.1">
             <rect x="2.5" y="5.5" width="7" height="5" rx="1" />
@@ -1592,28 +1249,19 @@ export function LandingPage() {
             <rect x="2" y="9" width="5" height="5" rx="1" />
             <rect x="9" y="9" width="5" height="5" rx="1" />
           </symbol>
-          <symbol id="i-gh" viewBox="0 0 16 16">
-            <path
-              fill="currentColor"
-              d="M8 .2a8 8 0 0 0-2.5 15.6c.4.1.5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.2 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.6 7.6 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.5.8.5 1.5v2.2c0 .2.1.5.5.4A8 8 0 0 0 8 .2z"
-            />
-          </symbol>
-          <symbol id="logo" viewBox="0 0 20 20">
-            <g fill="currentColor">
-              <rect x="1" y="2" width="18" height="3.4" rx=".6" />
-              <rect x="1" y="8.3" width="11" height="3.4" rx=".6" />
-              <rect x="14" y="8.3" width="5" height="3.4" rx=".6" />
-              <rect x="1" y="14.6" width="18" height="3.4" rx=".6" opacity=".55" />
-            </g>
+          <symbol id="logo" viewBox="0 0 26 26" fill="none">
+            <rect x="1" y="1" width="24" height="24" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="6" y="6" width="14" height="14" stroke="currentColor" strokeWidth="1.35" />
+            <path d="M9.5 13.2 12 15.6 16.8 10.4" stroke="#4f5de0" strokeWidth="1.8" strokeLinecap="square" />
           </symbol>
         </defs>
       </svg>
 
       <div className="wrap">
         <div className="banner">
-          <span className="tag">LATEST</span>
-          <b>v0.4.2</b>
-          <span>USDC settlement on Solana mainnet-beta ↗</span>
+          <span className="tag">SANDBOX</span>
+          <b>Public Procurement Assistant</b>
+          <span>Evidence or nothing · Zero AI math · Human committees decide</span>
         </div>
 
         <header className="nav">
@@ -1623,7 +1271,7 @@ export function LandingPage() {
             </svg>
             <span className="slash">/</span>
             <span>
-              pactline<span>/inference</span>
+              bidbox<span>/review-desk</span>
             </span>
           </Link>
           <div
@@ -1635,7 +1283,7 @@ export function LandingPage() {
             <div className="nav-dd" onMouseEnter={() => openDropdownMenu("product")}>
               <Link
                 ref={productTriggerRef}
-                href="/app/workspace"
+                href="/app/cases"
                 prefetch={false}
                 className="nav-dd-trigger"
                 aria-expanded={openNavMenu === "product"}
@@ -1649,40 +1297,36 @@ export function LandingPage() {
                 <svg fill="none">
                   <use href="#i-flow" />
                 </svg>
-                Product
+                Cases
                 <ChevronDown className="nav-dd-chev" aria-hidden="true" />
               </Link>
             </div>
 
-            <Link
-              href="/app/marketplace"
-              prefetch={false}
-              onMouseEnter={() => setOpenNavMenu(null)}
-            >
+            <Link href="/how-it-works" onMouseEnter={() => setOpenNavMenu(null)}>
               <i>02 /</i>
               <svg fill="none">
                 <use href="#i-book" />
               </svg>
-              Marketplace
+              How it works
             </Link>
 
-            <div className="nav-dd" onMouseEnter={() => openDropdownMenu("developers")}>
+            <div className="nav-dd" onMouseEnter={() => openDropdownMenu("governance")}>
               <Link
                 ref={devTriggerRef}
                 href="/docs"
                 className="nav-dd-trigger"
-                aria-expanded={openNavMenu === "developers"}
+                aria-expanded={openNavMenu === "governance"}
                 aria-haspopup="true"
-                aria-controls="nav-mega-developers"
-                onFocus={() => openDropdownMenu("developers")}
+                aria-controls="nav-mega-governance"
+                onFocus={() => openDropdownMenu("governance")}
                 onClick={() => setOpenNavMenu(null)}
-                onKeyDown={(e) => handleNavTriggerKeyDown("developers", e)}
+                onKeyDown={(e) => handleNavTriggerKeyDown("governance", e)}
               >
                 <i>03 /</i>
                 <svg fill="none">
                   <use href="#i-term" />
                 </svg>
-                Developers
+                Governance
                 <ChevronDown className="nav-dd-chev" aria-hidden="true" />
               </Link>
             </div>
@@ -1692,7 +1336,7 @@ export function LandingPage() {
               <svg fill="none">
                 <use href="#i-plug" />
               </svg>
-              Documentation
+              Docs
             </Link>
 
             {openNavMenu === "product" ? (
@@ -1701,14 +1345,14 @@ export function LandingPage() {
                 ref={megaPanelRef}
                 className="nav-mega"
                 role="region"
-                aria-label="Product navigation"
+                aria-label="Review workspace navigation"
                 onMouseEnter={cancelCloseNavMenu}
                 onKeyDown={(e) => handleMegaPanelKeyDown("product", e)}
               >
                 <div className="nav-mega-col">
                   <div className="nav-mega-label">
-                    <span>Product Suite</span>
-                    <span>4 Modules</span>
+                    <span>Committee Workspace</span>
+                    <span>4 Views</span>
                   </div>
                   <div className="nav-mega-grid">
                     {PRODUCT_MENU_ITEMS.map((item) => (
@@ -1736,53 +1380,52 @@ export function LandingPage() {
 
                 <div className="nav-mega-spotlight">
                   <div className="nav-mega-spot-top">
-                    <span className="nav-mega-spot-kicker">Control Plane</span>
+                    <span className="nav-mega-spot-kicker">Synthetic Sample</span>
                     <div className="nav-mega-spot-title">
-                      Visual orchestration from prompt to settlement.
+                      Ethiopia Medicine Tender (MOH-ET-2026-041)
                     </div>
                     <p className="nav-mega-spot-desc">
-                      Fan out identical prompts concurrently, score measured latency, and verify
-                      devnet USDC deltas.
+                      Inspect 5 submission-ordered bids with verified quotes, expiry checks, arithmetic verification, and 3 human gates.
                     </p>
                   </div>
                   <div className="nav-mega-spot-preview">
                     <div>
-                      <b>DAG</b> Prompt → Parallel → Router
+                      <b>GATES</b> (a) Criteria · (b) Clarifications · (c) Report
                     </div>
                     <div>
-                      <b>SLA</b> Verified on Solana Devnet
+                      <b>LOG</b> SHA-256 hash chain verified
                     </div>
                   </div>
                   <Link
-                    href="/app/workspace/smart-inference-route"
+                    href="/app/cases/case-et-med-2026-041"
                     prefetch={false}
                     className="nav-mega-spot-cta"
                     onClick={() => setOpenNavMenu(null)}
                   >
-                    <span>Open Smart Route</span>
+                    <span>Open Sample Case</span>
                     <ArrowRight size={13} aria-hidden="true" />
                   </Link>
                 </div>
               </div>
             ) : null}
 
-            {openNavMenu === "developers" ? (
+            {openNavMenu === "governance" ? (
               <div
-                id="nav-mega-developers"
+                id="nav-mega-governance"
                 ref={megaPanelRef}
                 className="nav-mega is-dev"
                 role="region"
-                aria-label="Developers navigation"
+                aria-label="Governance and developer navigation"
                 onMouseEnter={cancelCloseNavMenu}
-                onKeyDown={(e) => handleMegaPanelKeyDown("developers", e)}
+                onKeyDown={(e) => handleMegaPanelKeyDown("governance", e)}
               >
                 <div className="nav-mega-col">
                   <div className="nav-mega-label">
-                    <span>Developer Surface</span>
-                    <span>Docs · SDK · MCP</span>
+                    <span>Rules, Glossary &amp; API</span>
+                    <span>Docs · Audit · Embed</span>
                   </div>
                   <div className="nav-mega-grid">
-                    {DEVELOPER_MENU_ITEMS.map((item) => (
+                    {GOVERNANCE_MENU_ITEMS.map((item) => (
                       <Link
                         key={item.href}
                         href={item.href}
@@ -1807,25 +1450,25 @@ export function LandingPage() {
 
                 <div className="nav-mega-spotlight">
                   <div className="nav-mega-spot-top">
-                    <span className="nav-mega-spot-kicker">Streamable HTTP</span>
-                    <div className="nav-mega-spot-title">Pactline MCP Server</div>
+                    <span className="nav-mega-spot-kicker">Embeddable Surface</span>
+                    <div className="nav-mega-spot-title">Agency Portal Iframe</div>
                     <p className="nav-mega-spot-desc">
-                      Connect Claude, Cursor, Windsurf, or Claude Code with scoped bearer API keys.
+                      Embed BidBox&apos;s evidence review panel inside existing e-GP portals with strict read-only status discipline.
                     </p>
                   </div>
                   <div className="nav-mega-spot-preview">
                     <div>
-                      <b>POST</b> /api/mcp
+                      <b>EMBED</b> /embed/review
                     </div>
-                    <div>search_providers · run_inference</div>
+                    <div>Zero AI math · Verbatim quote checks</div>
                   </div>
                   <Link
-                    href="/app/mcp"
+                    href="/embed/review"
                     prefetch={false}
                     className="nav-mega-spot-cta"
                     onClick={() => setOpenNavMenu(null)}
                   >
-                    <span>Open MCP Console</span>
+                    <span>Preview Embed Panel</span>
                     <ArrowRight size={13} aria-hidden="true" />
                   </Link>
                 </div>
@@ -1853,7 +1496,7 @@ export function LandingPage() {
             prefetch={false}
             onClick={(e) => handleLaunchMorph(e, "/app")}
           >
-            Launch App{" "}
+            Open Review Desk{" "}
             <svg fill="none">
               <use href="#i-arrow" />
             </svg>
@@ -1880,11 +1523,9 @@ export function LandingPage() {
             type="button"
             className="mob-dd-btn"
             aria-expanded={mobSubmenu === "product"}
-            onClick={() =>
-              setMobSubmenu((cur) => (cur === "product" ? null : "product"))
-            }
+            onClick={() => setMobSubmenu((cur) => (cur === "product" ? null : "product"))}
           >
-            <span>Product</span>
+            <span>Cases &amp; Workspace</span>
             <ChevronDown size={14} aria-hidden="true" />
           </button>
           {mobSubmenu === "product" ? (
@@ -1909,28 +1550,22 @@ export function LandingPage() {
             </div>
           ) : null}
 
-          <Link
-            href="/app/marketplace"
-            prefetch={false}
-            onClick={() => setMobMenuOpen(false)}
-          >
-            Marketplace
+          <Link href="/how-it-works" onClick={() => setMobMenuOpen(false)}>
+            How it works
           </Link>
 
           <button
             type="button"
             className="mob-dd-btn"
-            aria-expanded={mobSubmenu === "developers"}
-            onClick={() =>
-              setMobSubmenu((cur) => (cur === "developers" ? null : "developers"))
-            }
+            aria-expanded={mobSubmenu === "governance"}
+            onClick={() => setMobSubmenu((cur) => (cur === "governance" ? null : "governance"))}
           >
-            <span>Developers</span>
+            <span>Governance &amp; Docs</span>
             <ChevronDown size={14} aria-hidden="true" />
           </button>
-          {mobSubmenu === "developers" ? (
+          {mobSubmenu === "governance" ? (
             <div className="mob-dd-panel">
-              {DEVELOPER_MENU_ITEMS.map((item) => (
+              {GOVERNANCE_MENU_ITEMS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -1963,7 +1598,7 @@ export function LandingPage() {
               prefetch={false}
               onClick={(e) => handleLaunchMorph(e, "/app")}
             >
-              Launch App
+              Open Review Desk
             </Link>
           </div>
         </div>
@@ -1973,68 +1608,61 @@ export function LandingPage() {
           <h1>
             <span className="rb ic" aria-hidden="true">
               <svg viewBox="0 0 24 24">
-                <rect x="6" y="6" width="12" height="12" rx="2" />
-                <path
-                  className="pin"
-                  d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3"
-                />
-                <path d="M10 10h4v4h-4z" />
+                <path d="M7 3h7l5 5v13H7z" />
+                <path className="pin" d="M14 3v5h5M10 13h6M10 17h4" />
               </svg>
             </span>
-            Inference that just
+            Cited tender review.
             <br />
             <span className="rb coin" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="8.5" />
-                <path d="M12 7v10M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.5 0-2.6.8-2.6 1.9s1.1 1.6 2.6 2 2.6.9 2.6 2-1.1 1.9-2.6 1.9c-1.2 0-2.1-.4-2.7-1.2" />
+                <path d="M9 12.2l2 2 4-4.2" />
               </svg>
             </span>
-            settles on{" "}
-            <span className="rb sl" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path className="b1" d="M7 5h13.5l-3.5 4H3.5z" />
-                <path className="b2" d="M3.5 10.2H17l3.5 4H7z" transform="translate(0 0)" />
-                <path className="b3" d="M7 15.5h13.5L17 19.5H3.5z" />
-              </svg>
-            </span>
-            <span className={`sel${solHot ? " hot" : ""}`} id="solsel" onMouseEnter={triggerScramble}>
+            People{" "}
+            <span className={`sel${decideHot ? " hot" : ""}`} id="solsel" onMouseEnter={triggerScramble}>
               <span className="solw" id="solw">
-                {solWord}
+                {decideWord}
               </span>
             </span>
           </h1>
           <p className="sub">
-            Compare providers by measured speed and price. Pay in USDC. One gateway, visual pipelines, and an{" "}
-            <b>MCP server</b> built in for your agents.
+            BidBox reads procurement documents, checks bids strictly against locked tender rules with verbatim page quotes,
+            runs price math in code, and prepares a review file. <b>Never awards a contract.</b>
           </p>
           <div className="ctas">
-            <a className="btn w" href="#quickstart" onClick={(e) => scrollToQuickstart(e)}>
-              Get started{" "}
+            <Link
+              className="btn w"
+              href="/app/cases/case-et-med-2026-041"
+              prefetch={false}
+              onClick={(e) => handleLaunchMorph(e, "/app/cases/case-et-med-2026-041")}
+            >
+              Open sample tender{" "}
               <svg fill="none">
                 <use href="#i-arrow" />
               </svg>
-            </a>
-            <button type="button" className="agent" onClick={() => copyText(buildAgentPrompt(origin))}>
+            </Link>
+            <button type="button" className="agent" onClick={() => copyText(buildCommitteeBriefPrompt(origin))}>
               <span className="ic">
                 <span>
                   <svg viewBox="0 0 16 16">
-                    <use href="#i-spark" />
+                    <use href="#i-book" />
                   </svg>
                 </span>
                 <span>
                   <svg viewBox="0 0 16 16">
-                    <circle cx="8" cy="8" r="5.5" />
-                    <path d="M8 2.5v11M2.5 8h11" opacity=".6" />
+                    <use href="#i-check" />
                   </svg>
                 </span>
                 <span>
                   <svg viewBox="0 0 16 16">
-                    <path d="M8 1.8l5.5 3.2v6L8 14.2 2.5 11V5z M8 8v6.2M2.5 5L8 8l5.5-3" />
+                    <use href="#i-lock" />
                   </svg>
                 </span>
               </span>
               <span className="t">
-                Copy agent prompt{" "}
+                Copy committee brief{" "}
                 <svg viewBox="0 0 16 16" fill="none">
                   <use href="#i-copy" />
                 </svg>
@@ -2043,7 +1671,7 @@ export function LandingPage() {
           </div>
           <div className="install" data-install>
             <div className="pm">
-              {(["curl", "env", "mcp"] as HeroCmdKey[]).map((tab) => (
+              {(["health", "ai", "embed"] as HeroCmdKey[]).map((tab) => (
                 <button
                   key={tab}
                   type="button"
@@ -2058,13 +1686,18 @@ export function LandingPage() {
                 className="pm-try"
                 onClick={(e) => scrollToQuickstart(e, true)}
               >
-                Run live ↓
+                Run check ↓
               </button>
             </div>
             <div className="cmd">
               <span className="s">$</span>
               <span className="c">{heroCmdText}</span>
-              <button type="button" className="cp" aria-label="Copy command" onClick={copyHeroCmd}>
+              <button
+                type="button"
+                className="cp"
+                aria-label="Copy command"
+                onClick={() => copyText(heroCmdText)}
+              >
                 <svg fill="none" viewBox="0 0 16 16">
                   <use href="#i-copy" />
                 </svg>
@@ -2074,43 +1707,39 @@ export function LandingPage() {
           <div className="stacks">
             <span>
               <svg viewBox="0 0 16 16">
-                <path d="M3 4h10M3 8h10M3 12h10" strokeLinecap="round" />
+                <use href="#i-check" />
               </svg>
-              Solana
+              Evidence or nothing
             </span>
             <span>
               <svg viewBox="0 0 16 16">
-                <circle cx="8" cy="8" r="5.5" />
-                <path
-                  d="M8 5v6M6.2 6.5C6.5 5.9 7.1 5.7 8 5.7s1.5.4 1.5 1-.6.9-1.5 1.1-1.6.5-1.6 1.1.7 1.1 1.6 1.1c.8 0 1.4-.2 1.7-.8"
-                  strokeLinecap="round"
-                />
+                <path d="M4 4h8M4 8h8M4 12h5" strokeLinecap="round" />
               </svg>
-              USDC
+              Zero AI math
             </span>
             <span>
               <svg viewBox="0 0 16 16">
-                <path d="M5.5 4L2 8l3.5 4M10.5 4L14 8l-3.5 4" strokeLinecap="round" strokeLinejoin="round" />
+                <use href="#i-grid" />
               </svg>
-              TypeScript
+              4 statuses only
             </span>
             <span>
               <svg viewBox="0 0 16 16">
-                <path d="M8 2.5c-3 0-2.5 1.5-2.5 1.5v1.5H8v.5H3.5S2 6 2 8.5s1.3 2.5 1.3 2.5H5V9.5s0-1.5 1.5-1.5h2.5s1.5 0 1.5-1.5V4s.2-1.5-2.5-1.5z M8 13.5c3 0 2.5-1.5 2.5-1.5v-1.5H8V10h4.5S14 10 14 7.5 12.7 5 12.7 5H11v1.5s0 1.5-1.5 1.5H7s-1.5 0-1.5 1.5V12s-.2 1.5 2.5 1.5z" />
+                <use href="#i-lock" />
               </svg>
-              Python
+              3 human gates
             </span>
             <span>
               <svg viewBox="0 0 16 16">
-                <path d="M2 5l3 3-3 3M7 12h7" strokeLinecap="round" strokeLinejoin="round" />
+                <use href="#i-flow" />
               </svg>
-              REST
+              SHA-256 log
             </span>
             <span>
               <svg viewBox="0 0 16 16">
-                <use href="#i-plug" />
+                <use href="#i-panel" />
               </svg>
-              MCP
+              Company data only
             </span>
           </div>
 
@@ -2124,13 +1753,13 @@ export function LandingPage() {
                   <svg fill="none">
                     <use href="#i-lock" />
                   </svg>
-                  /app/marketplace
+                  /app/cases/case-et-med-2026-041
                 </div>
               </div>
               <div className="app">
                 <aside className="side">
                   <div className="crumb">
-                    <span>HOME &nbsp;/&nbsp; ◫ MARKETPLACE</span>
+                    <span>CASES &nbsp;/&nbsp; ◫ MOH-ET-2026-041</span>
                     <svg fill="none">
                       <use href="#i-panel" />
                     </svg>
@@ -2139,155 +1768,140 @@ export function LandingPage() {
                     <svg fill="none">
                       <use href="#i-search" />
                     </svg>
-                    Search
+                    Jump to cases
                     <kbd>⌘</kbd>
                     <kbd>K</kbd>
-                    <span className="chip" style={{ left: "170px", top: "40px" }}>
-                      ⌘K search
+                    <span className="chip" style={{ left: "160px", top: "40px" }}>
+                      Sandbox · Synthetic
                     </span>
                   </div>
                   <div className="rel">
-                    <b>⌥ devnet / http + mcp</b>
+                    <b>⌥ Gate (a) · Locked</b>
                     <br />
-                    Compare measured provider probes, run gateway calls, and verify devnet USDC settlements.
-                    <div style={{ marginTop: "12px", color: "var(--t1)" }}>▦ Open the marketplace</div>
-                    <div style={{ color: "var(--t1)", marginTop: "4px" }}>∿ Score your providers</div>
+                    Ethiopia (ETB) public medicine tender. 6 rules from tender document · Deadline 2026-06-15.
+                    <div style={{ marginTop: "12px", color: "var(--t1)" }}>▦ Inspect page quotes</div>
+                    <div style={{ color: "var(--t1)", marginTop: "4px" }}>∿ Verify math &amp; MAD</div>
                   </div>
                   <nav style={{ marginTop: "6px" }}>
-                    <Link href="/app/marketplace" className="on">
+                    <Link href="/app/cases/case-et-med-2026-041" prefetch={false} className="on">
                       <svg fill="none">
                         <use href="#i-book" />
                       </svg>
-                      Marketplace
+                      Evidence matrix
                     </Link>
-                    <Link href="/app/gateway/playground">
-                      <svg fill="none">
-                        <use href="#i-spark" />
-                      </svg>
-                      Playground
-                    </Link>
-                    <Link href="/app/gateway">
-                      <svg fill="none">
-                        <use href="#i-term" />
-                      </svg>
-                      Gateway
-                    </Link>
-                    <Link href="/app/workspace">
-                      <svg fill="none">
-                        <use href="#i-flow" />
-                      </svg>
-                      Pipelines<em>›</em>
-                    </Link>
-                    <Link href="/app/settlement">
-                      <svg fill="none">
-                        <use href="#i-coin" />
-                      </svg>
-                      Settlement
-                    </Link>
-                    <Link href="/app/activity">
+                    <Link href="/app/cases" prefetch={false}>
                       <svg fill="none">
                         <use href="#i-grid" />
                       </svg>
-                      Usage &amp; costs
+                      All cases<em>5</em>
                     </Link>
-                    <Link href="/app/settings">
+                    <Link href="/app/cases" prefetch={false}>
+                      <svg fill="none">
+                        <use href="#i-flow" />
+                      </svg>
+                      Kenya profile (KES)
+                    </Link>
+                    <Link href="/app/cases/case-post-award-2026-019" prefetch={false}>
+                      <svg fill="none">
+                        <use href="#i-term" />
+                      </svg>
+                      Post-award review
+                    </Link>
+                    <Link href="/app/audit" prefetch={false}>
                       <svg fill="none">
                         <use href="#i-lock" />
                       </svg>
-                      API keys
+                      Audit log · SHA-256
                     </Link>
-                    <Link href="/app/marketplace">
+                    <Link href="/app/glossary" prefetch={false}>
+                      <svg fill="none">
+                        <use href="#i-book" />
+                      </svg>
+                      Words explained
+                    </Link>
+                    <Link href="/app/integrations" prefetch={false}>
                       <svg fill="none">
                         <use href="#i-plug" />
                       </svg>
-                      Providers<em>›</em>
+                      Integrations<em>›</em>
                     </Link>
                   </nav>
                 </aside>
                 <div className="main">
-                  <span className="h sel">Marketplace</span>
-                  <span className="chip" style={{ left: "230px", top: "76px" }}>
-                    live benchmarks
+                  <span className="h sel">Information for the committee</span>
+                  <span className="chip" style={{ left: "340px", top: "76px" }}>
+                    Submission order
                   </span>
                   <div className="lead" style={{ marginTop: "34px", borderBottom: "1px solid var(--line)" }}>
-                    Compare inference providers by measured latency, price, and uptime.
+                    Essential Medicines Lot A (ETB) — compliance status &amp; code-verified totals. No ranking or award pick.
                   </div>
                   <div className="acts">
-                    <button
-                      type="button"
-                      className="sel"
-                      onClick={() => void copyText(getHeroCmd("curl", origin))}
-                    >
+                    <Link href="/app/cases/case-et-med-2026-041" prefetch={false} className="sel">
                       <svg fill="none">
-                        <use href="#i-copy" />
+                        <use href="#i-check" />
                       </svg>
-                      Copy cURL
-                    </button>
-                    <span className="sel">
-                      Run in{" "}
-                      <svg fill="none" style={{ marginLeft: "2px" }}>
-                        <use href="#i-chev" />
-                      </svg>
-                    </span>
+                      Verify Quotes
+                    </Link>
+                    <Link href="/app/audit" prefetch={false} className="sel">
+                      SHA-256 Log
+                    </Link>
                   </div>
                   <span className="chip" style={{ right: "24px", top: "158px" }}>
-                    Quote · Pay · Replay
+                    Met · Not met · Missing · Unclear
                   </span>
                   <p style={{ marginTop: "34px" }}>
-                    Pick a model, see who serves it, and what each provider actually delivered in the last hour. Every
-                    figure comes from live probes, not a rate card.
+                    Every compliance check cites exact document text and page number. Arithmetic, certificate dates, and MAD
+                    price outliers are computed purely in deterministic TypeScript.
                   </p>
-                  <h3 className="q">Why Pactline?</h3>
+                  <h3 className="q">Submitted Bids (Submission Order · Synthetic)</h3>
                   <table className="tbl">
                     <thead>
                       <tr>
-                        <th>Provider</th>
-                        <th>Model</th>
-                        <th className="num">p50 latency</th>
-                        <th className="num">USDC / 1M tok</th>
-                        <th className="num">Uptime</th>
-                        <th>Status</th>
+                        <th># · Bidder</th>
+                        <th>Quoted Total</th>
+                        <th>Code Check</th>
+                        <th>Criteria Status</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td>Meridian GPU</td>
-                        <td>llama-3.3-70b</td>
-                        <td className="num">312 ms</td>
-                        <td className="num">0.62</td>
-                        <td className="num">99.98%</td>
+                        <td>1 · Abay Pharma (Synthetic)</td>
+                        <td className="num">ETB 12,480,000</td>
+                        <td>Math &amp; dates consistent</td>
                         <td>
-                          <span className="pill">Live</span>
+                          <span className="pill">5 Met · 1 Unclear</span>
                         </td>
                       </tr>
                       <tr>
-                        <td>Halcyon Compute</td>
-                        <td>llama-3.3-70b</td>
-                        <td className="num">388 ms</td>
-                        <td className="num">0.54</td>
-                        <td className="num">99.91%</td>
+                        <td>2 · Rift Valley Medical (Synthetic)</td>
+                        <td className="num">ETB 12,920,000</td>
+                        <td>Math &amp; dates consistent</td>
                         <td>
-                          <span className="pill">Live</span>
+                          <span className="pill w">5 Met · 1 Missing</span>
                         </td>
                       </tr>
                       <tr>
-                        <td>Quarry Labs</td>
-                        <td>mixtral-8x22b</td>
-                        <td className="num">441 ms</td>
-                        <td className="num">0.71</td>
-                        <td className="num">99.40%</td>
+                        <td>3 · Kaffa Health (Synthetic)</td>
+                        <td className="num">ETB 11,850,000</td>
+                        <td>GMP expired 2026-05-01</td>
                         <td>
-                          <span className="pill w">Degraded</span>
+                          <span className="pill w">4 Met · 1 Not met</span>
                         </td>
                       </tr>
                       <tr>
-                        <td>Tessera</td>
-                        <td>qwen-2.5-72b</td>
-                        <td className="num">297 ms</td>
-                        <td className="num">0.68</td>
-                        <td className="num">99.95%</td>
+                        <td>4 · Awash Pharma (Synthetic)</td>
+                        <td className="num">ETB 9,100,000</td>
+                        <td>Qty×Price mismatch · MAD low</td>
                         <td>
-                          <span className="pill">Live</span>
+                          <span className="pill w">Flagged · Prompt ignored</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>5 · Nile Basin MedTech (Synthetic)</td>
+                        <td className="num">—</td>
+                        <td>Unreadable scanned pages</td>
+                        <td>
+                          <span className="pill w">Unclear · Human review</span>
                         </td>
                       </tr>
                     </tbody>
@@ -2299,67 +1913,66 @@ export function LandingPage() {
         </section>
 
         <div className="dstrip" aria-hidden="true" />
-        <div className="cap">Powering inference for 100+ teams building with AI</div>
+        <div className="cap">Configurable country profiles &amp; procurement modes</div>
         <div className="logos">
           <div>
             <svg viewBox="0 0 20 20">
-              <rect x="3" y="3" width="14" height="14" rx="3" />
+              <rect x="3" y="3" width="14" height="14" rx="2" />
               <path d="M7 8h6M7 12h4" />
             </svg>
-            Lattice
+            Ethiopia (ETB)
           </div>
           <div>
             <svg viewBox="0 0 20 20">
-              <path d="M10 2l7 4v8l-7 4-7-4V6z" />
+              <circle cx="10" cy="10" r="7" />
+              <path d="M7 10l2 2 4-4" />
             </svg>
-            Hexcore
+            Kenya (KES)
           </div>
           <div>
             <svg viewBox="0 0 20 20">
-              <path d="M3 16L10 4l7 12z" />
+              <path d="M4 15L10 4l6 11z" />
             </svg>
-            Vantage
+            Medicine Tenders
           </div>
           <div>
             <svg viewBox="0 0 20 20">
-              <circle cx="5" cy="10" r="2" />
-              <circle cx="15" cy="5" r="2" />
-              <circle cx="15" cy="15" r="2" />
-              <path d="M7 10l6-4M7 10l6 4" />
+              <rect x="4" y="4" width="5" height="5" />
+              <rect x="11" y="4" width="5" height="5" />
+              <rect x="4" y="11" width="12" height="5" />
             </svg>
-            Nodeflow
+            Post-Award Audit
           </div>
           <div>
             <svg viewBox="0 0 20 20">
-              <circle cx="10" cy="10" r="3" />
-              <ellipse cx="10" cy="10" rx="8" ry="3.5" />
+              <path d="M5 10h10M10 5v10" />
             </svg>
-            Orbit
+            Custom Profiles
           </div>
           <div className="big">
-            <i>100+</i>
-            <small>MORE TEAMS</small>
+            <i>3</i>
+            <small>HUMAN GATES</small>
           </div>
         </div>
 
         <nav className="ftabs sec" id="features" aria-label="Features">
           <a href="#f1" className={activeTab === "f1" ? "on" : ""}>
-            <i>01</i>MCP server
+            <i>01</i>Citations
           </a>
           <a href="#f2" className={activeTab === "f2" ? "on" : ""}>
-            <i>02</i>Marketplace
+            <i>02</i>Profiles
           </a>
           <a href="#f3" className={activeTab === "f3" ? "on" : ""}>
-            <i>03</i>Gateway
+            <i>03</i>Code Math
           </a>
           <a href="#f4" className={activeTab === "f4" ? "on" : ""}>
-            <i>04</i>Settlement
+            <i>04</i>Guardrails
           </a>
-          <a href="#f5" id="builder" className={activeTab === "f5" ? "on" : ""}>
-            <i>05</i>Builder
+          <a href="#f5" id="gates" className={activeTab === "f5" ? "on" : ""}>
+            <i>05</i>3 Gates
           </a>
           <a href="#f6" className={activeTab === "f6" ? "on" : ""}>
-            <i>06</i>Analytics
+            <i>06</i>Audit Log
           </a>
         </nav>
 
@@ -2367,46 +1980,48 @@ export function LandingPage() {
           {/* 01 */}
           <article className="fc" id="f1">
             <div className="top">
-              <span>01 / MCP server</span>
-              <Link href="/docs/agent-integration/mcp-overview">
+              <span>01 / Evidence or nothing</span>
+              <Link href="/docs/start-here/core-concepts">
                 Docs{" "}
                 <svg width="11" height="11" fill="none" stroke="currentColor">
                   <use href="#i-arrow" />
                 </svg>
               </Link>
             </div>
-            <h3>Ask Claude</h3>
-            <p>Discover providers and run real inference from chat.</p>
+            <h3>Verbatim quote verification</h3>
+            <p>Findings without an exact page quote in extracted text are dropped.</p>
             <div className="stage">
               <div className="win">
                 <div className="wh">
                   <span>
                     <svg fill="none">
-                      <use href="#i-spark" />
+                      <use href="#i-check" />
                     </svg>
-                    Claude &nbsp; pactline-mcp
+                    verifyQuoteOnPage()
                   </span>
-                  <span>CONNECTED</span>
+                  <span>EXACT MATCH</span>
                 </div>
-                <div className="bubble">Cheapest llama-3.3-70b under 400 ms?</div>
+                <div className="bubble">Bid #1 · Requirement CR-01 (EFDA License)</div>
                 <div className="who">
                   <svg fill="none">
-                    <use href="#i-plug" />
+                    <use href="#i-book" />
                   </svg>
-                  PACTLINE TOOLS <span style={{ color: "var(--ok)" }}>●</span>
+                  ABAY_BID.PDF · PAGE 3 <span style={{ color: "var(--ok)" }}>● VERIFIED</span>
                 </div>
                 <div className="ans">
-                  Halcyon is cheapest at <code>0.54</code> USDC, but Meridian is faster at <code>312 ms</code>{" "}
-                  <sup>[1]</sup>
-                  <br />I ran both. Meridian cost <code>0.0041</code> USDC, settled <sup>[2]</sup>
+                  &ldquo;EFDA Certificate of Competence No. EFDA/WH/2024/0892 valid until <code>2027-03-31</code>.&rdquo;
+                  <sup>[p.3]</sup>
+                  <br />
+                  Deadline check: <code>2027-03-31 &gt; 2026-06-15</code> → Status: <code>Met</code>
                 </div>
                 <div className="src">
-                  <span>1 · compare_models</span>
-                  <span>2 · run_inference</span>
+                  <span>doc: Abay_Bid.pdf</span>
+                  <span>page: 3</span>
+                  <span>numbers: exact</span>
                 </div>
                 <div className="askin">
-                  <span>Ask anything…</span>
-                  <span>⌘ ↵</span>
+                  <span>Click any cell in the workspace to open Evidence Drawer</span>
+                  <span>[p.3]</span>
                 </div>
               </div>
             </div>
@@ -2415,54 +2030,52 @@ export function LandingPage() {
           {/* 02 */}
           <article className="fc" id="f2">
             <div className="top">
-              <span>02 / Marketplace</span>
-              <Link href="/docs/marketplace/provider-discovery">
-                Docs{" "}
+              <span>02 / Country Profiles &amp; Modes</span>
+              <Link href="/app/cases" prefetch={false}>
+                Open Cases{" "}
                 <svg width="11" height="11" fill="none" stroke="currentColor">
                   <use href="#i-arrow" />
                 </svg>
               </Link>
             </div>
-            <h3>Compare before you commit</h3>
-            <p>Measured latency, price, and uptime per provider.</p>
+            <h3>Configurable per jurisdiction</h3>
+            <p>Start with Ethiopia or Kenya medicine profiles, or add your own rules.</p>
             <div className="stage">
               <div className="win" id="mk">
                 <div className="sbar">
                   <svg fill="none">
-                    <use href="#i-search" />
+                    <use href="#i-grid" />
                   </svg>
-                  llama
-                  <span className="caret" />
-                  <span className="esc">ESC</span>
+                  {COUNTRY_PROFILES[countryIdx].authority}
                 </div>
-                <div className="grp">Providers</div>
-                <div id="mkrows">
-                  {MK_DATA[mkIdx].r.map((row, j) => (
+                <div className="grp">Profile Checks</div>
+                <div>
+                  {COUNTRY_PROFILES[countryIdx].rows.map((row, j) => (
                     <div key={row[0]} className={`row${j === 0 ? " hi" : ""}`}>
                       <svg fill="none" viewBox="0 0 16 16">
                         <use href="#i-book" />
                       </svg>
                       {row[0]}
-                      <span className="p">{row[2]}</span>
+                      <span className="p">{row[1]}</span>
                     </div>
                   ))}
                 </div>
-                <div className="grp">Ask Claude</div>
+                <div className="grp">Committee Rule Lock</div>
                 <div className="row">
                   <svg fill="none">
-                    <use href="#i-spark" />
+                    <use href="#i-lock" />
                   </svg>
-                  “Fastest for 8k context?”
+                  No hidden criteria — only Gate (a) locked items evaluated
                 </div>
                 <div className="seg" id="mkseg">
-                  {["LATENCY", "PRICE", "UPTIME", "TOKENS/S"].map((label, idx) => (
+                  {COUNTRY_PROFILES.map((item, idx) => (
                     <button
-                      key={label}
+                      key={item.key}
                       type="button"
-                      className={mkIdx === idx ? "on" : ""}
-                      onClick={() => setMkIdx(idx)}
+                      className={countryIdx === idx ? "on" : ""}
+                      onClick={() => setCountryIdx(idx)}
                     >
-                      {label}
+                      {item.tab}
                     </button>
                   ))}
                 </div>
@@ -2473,16 +2086,16 @@ export function LandingPage() {
           {/* 03 */}
           <article className="fc" id="f3">
             <div className="top">
-              <span>03 / Gateway</span>
-              <Link href="/docs/inference/inference-gateway">
+              <span>03 / Zero AI Arithmetic</span>
+              <Link href="/docs/start-here/pactline-architecture">
                 Docs{" "}
                 <svg width="11" height="11" fill="none" stroke="currentColor">
                   <use href="#i-arrow" />
                 </svg>
               </Link>
             </div>
-            <h3>One endpoint, every provider</h3>
-            <p>No per-provider keys, SDKs, or billing.</p>
+            <h3>Deterministic math &amp; MAD outliers</h3>
+            <p>Line totals, mixed currencies, certificate dates, and stats run in code.</p>
             <div className="stage">
               <div className="win">
                 <div className="wh">
@@ -2492,41 +2105,39 @@ export function LandingPage() {
                       <i />
                       <i />
                     </span>
-                    gateway
+                    math.ts
                   </span>
-                  <span>HTTPS</span>
+                  <span>TYPESCRIPT</span>
                 </div>
                 <div className="term" id="term1" ref={term1ElRef}>
                   <span className="d">$ </span>
-                  {"curl -sS -X POST /api/inference -d @run.json".slice(0, term1CmdLen)}
+                  {"bidbox check --math --mad MOH-ET-2026-041".slice(0, term1CmdLen)}
                   {term1Typing && <span className="caret" />}
                   {term1Stage >= 1 ? "\n\n" : ""}
                   {term1Stage >= 2 ? (
                     <>
-                      <b>{"{"}</b> <span className="m">{'"providerId"'}</span>: <span className="g">{'"pollinations"'}</span>,
+                      <b>[Bid #4]</b> <span className="m">Amoxicillin qty×price</span>:{" "}
+                      <span className="g">stated 1,500,000 ≠ calc 1,800,000 ETB</span>
                       {"\n"}
                     </>
                   ) : null}
                   {term1Stage >= 3 ? (
                     <>
-                      {"  "}
-                      <span className="m">{'"modelId"'}</span>: <span className="g">{'"openai-fast"'}</span>,{" "}
-                      <span className="m">{'"latencyMs"'}</span>: 312,
+                      <b>[Bid #3]</b> <span className="m">GMP expiry</span>: 2026-05-01 &lt; deadline 2026-06-15
                       {"\n"}
                     </>
                   ) : null}
                   {term1Stage >= 4 ? (
                     <>
-                      {"  "}
-                      <span className="m">{'"evidence"'}</span>: <span className="g">{'"measured"'}</span> <b>{"}"}</b>
+                      <b>[MAD]</b> <span className="m">Median unit check</span>: Bid #4{" "}
+                      <span className="g">outlier flagged (4 comparisons)</span>
                       {"\n"}
                     </>
                   ) : null}
                   {term1Stage >= 5 ? "\n" : null}
                   {term1Stage >= 6 ? (
                     <>
-                      <span className="g">200</span> <span className="d">|</span> application/json{" "}
-                      <span className="d">|</span> no-store
+                      <span className="g">OK</span> <span className="d">|</span> 0% LLM arithmetic used
                     </>
                   ) : null}
                 </div>
@@ -2537,66 +2148,63 @@ export function LandingPage() {
           {/* 04 */}
           <article className="fc" id="f4">
             <div className="top">
-              <span>04 / Settlement</span>
-              <Link href="/docs/solana-payments/solana-integration-overview">
+              <span>04 / Safety &amp; Privacy</span>
+              <Link href="/docs/reference/authentication">
                 Docs{" "}
                 <svg width="11" height="11" fill="none" stroke="currentColor">
                   <use href="#i-arrow" />
                 </svg>
               </Link>
             </div>
-            <h3 id="settlement">Pay per run in USDC</h3>
-            <p>Quote, approve in your wallet, verify on-chain.</p>
+            <h3>Untrusted text &amp; PII redaction</h3>
+            <p>Personal contacts stripped at upload; bidder instructions ignored.</p>
             <div className="stage">
               <div className="win">
                 <div className="wh">
                   <span>
                     <svg fill="none">
-                      <use href="#i-coin" />
+                      <use href="#i-lock" />
                     </svg>
-                    quote_7Hq2 / run_0412
+                    policy.ts · sanitizer
                   </span>
-                  <span>DEVNET</span>
+                  <span>ACTIVE</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "20px" }}>
                   <div style={{ fontSize: "19px", fontWeight: 500, letterSpacing: "-.02em" }}>
-                    Quote{" "}
-                    <span className="mono" style={{ fontSize: "13px", color: "var(--mute)", marginLeft: "6px" }}>
-                      0.0041 USDC
+                    Upload Guard
+                    <span className="mono" style={{ fontSize: "12px", color: "var(--mute)", marginLeft: "8px" }}>
+                      Company-level only
                     </span>
                   </div>
                   <div className="cbtn">
                     <svg fill="none">
-                      <use href="#i-coin" />
+                      <use href="#i-check" />
                     </svg>
-                    Approve
-                    <svg fill="none" style={{ marginLeft: "2px" }}>
-                      <use href="#i-chev" />
-                    </svg>
+                    Protected
                   </div>
                 </div>
                 <div style={{ color: "var(--mute)", fontSize: "12.5px", marginTop: "6px" }}>
-                  412 input + 188 output tokens on Meridian.
+                  Emails, phone numbers, personal IDs, and signatory names are redacted on import.
                 </div>
                 <div className="skel" style={{ width: "70%", marginTop: "18px" }} />
                 <div className="skel" style={{ width: "55%" }} />
                 <div className="dd" id="dd">
                   {[
-                    { label: "Approve in Phantom", icon: "#i-lock" },
-                    { label: "Approve in Solflare", icon: "#i-lock" },
-                    { label: "Approve in Backpack", icon: "#i-lock" },
-                    { label: "View on Explorer", icon: "#i-ext" },
+                    { label: "PII auto-redacted", icon: "#i-lock" },
+                    { label: "Prompt injection ignored", icon: "#i-warn" },
+                    { label: "Award terms linted", icon: "#i-check" },
+                    { label: "No accusing words", icon: "#i-check" },
                   ].map((item, idx) => (
                     <div
                       key={item.label}
-                      className={`row${ddHoverIdx === idx ? " hi" : ""}`}
-                      onMouseEnter={() => setDdHoverIdx(idx)}
+                      className={`row${guardrailHoverIdx === idx ? " hi" : ""}`}
+                      onMouseEnter={() => setGuardrailHoverIdx(idx)}
                     >
                       <svg fill="none">
                         <use href={item.icon} />
                       </svg>
                       {item.label}
-                      <span className="p">↗</span>
+                      <span className="p">ON</span>
                     </div>
                   ))}
                 </div>
@@ -2604,228 +2212,68 @@ export function LandingPage() {
             </div>
           </article>
 
-          {/* 05 */}
+          {/* 05 — 3 Human Gates (replacing node editor) */}
           <article className="fc wide" id="f5">
             <div className="top">
-              <span>05 / Builder</span>
-              <Link href="/docs/visual-workflows/workflow-overview">
-                Docs{" "}
+              <span>05 / Three Named-Person Gates</span>
+              <Link href="/app/cases/case-et-med-2026-041" prefetch={false}>
+                Try Gates{" "}
                 <svg width="11" height="11" fill="none" stroke="currentColor">
                   <use href="#i-arrow" />
                 </svg>
               </Link>
             </div>
-            <h3>Pipelines, run in parallel</h3>
-            <p>Input, Provider, Compare, and Output nodes. Run them side by side, then save and replay.</p>
-            <div className="stage nedstage">
-              <div className="win nw">
+            <h3>AI prepares the pass. People sign every gate.</h3>
+            <p>Submit buttons stay disabled until both full name and committee role are entered.</p>
+            <div className="stage" style={{ height: "auto" }}>
+              <div className="win" style={{ height: "auto", gap: "16px", padding: "18px" }}>
                 <div className="wh">
                   <span>
                     <svg fill="none">
-                      <use href="#i-flow" />
+                      <use href="#i-lock" />
                     </svg>
-                    pipeline / summarize-v2
+                    committee-signoff / 3 mandatory checkpoints
                   </span>
-                  <button
-                    type="button"
-                    className="rbtn"
-                    id="runbtn"
-                    onClick={() => runCycleRef.current?.()}
-                  >
-                    <svg viewBox="0 0 10 10">
-                      <path d="M2 1l7 4-7 4z" />
-                    </svg>
-                    RUN
-                  </button>
+                  <span>AUDIT-LOGGED</span>
                 </div>
-                <div className="nedwrap" id="nedwrap" ref={nedWrapRef}>
-                  <div className="insp">Inspector «</div>
-                  <div className="ned" id="ned" ref={nedRef}>
-                    <svg
-                      className="wires"
-                      id="wires"
-                      ref={wiresSvgRef}
-                      width="1000"
-                      height="470"
-                      viewBox="0 0 1000 470"
-                    >
-                      <defs>
-                        <marker
-                          id="ah"
-                          viewBox="0 0 10 10"
-                          refX="8"
-                          refY="5"
-                          markerWidth="7"
-                          markerHeight="7"
-                          orient="auto"
-                        >
-                          <path d="M0 1l9 4-9 4z" style={{ fill: "var(--t2)" }} />
-                        </marker>
-                      </defs>
-                      {edgePaths.map((d, i) => (
-                        <path
-                          key={i}
-                          ref={(el) => {
-                            pathRefs.current[i] = el;
-                          }}
-                          className={`e${edgeStates[i] ? ` ${edgeStates[i]}` : ""}`}
-                          markerEnd="url(#ah)"
-                          d={d}
-                        />
-                      ))}
-                    </svg>
-
-                    {/* Input node */}
-                    <div
-                      ref={(el) => {
-                        nodeRefs.current.in = el;
-                      }}
-                      className={`nd${draggingId === "in" ? " drag" : ""}${
-                        nodeStatus.in.state ? ` ${nodeStatus.in.state}` : ""
-                      }`}
-                      data-id="in"
-                      style={{ left: `${nodePos.in.left}px`, top: `${nodePos.in.top}px` }}
-                      onPointerDown={(e) => handleNodePointerDown("in", e)}
-                      onPointerMove={(e) => handleNodePointerMove("in", e)}
-                      onPointerUp={handleNodePointerUp}
-                      onPointerCancel={handleNodePointerUp}
-                    >
-                      <div className="nh">
-                        <span className="ico i">
-                          <svg viewBox="0 0 16 16">
-                            <path d="M2 8h8M7 4.5L10.5 8 7 11.5M13 3v10" />
-                          </svg>
-                        </span>
-                        Input
-                        <i className="sd" />
-                      </div>
-                      <div className="s1">{nodeStatus.in.s1}</div>
-                      <div className="s2">{nodeStatus.in.s2}</div>
-                      <u className="pt r" />
-                    </div>
-
-                    {/* Provider A */}
-                    <div
-                      ref={(el) => {
-                        nodeRefs.current.a = el;
-                      }}
-                      className={`nd${draggingId === "a" ? " drag" : ""}${
-                        nodeStatus.a.state ? ` ${nodeStatus.a.state}` : ""
-                      }`}
-                      data-id="a"
-                      style={{ left: `${nodePos.a.left}px`, top: `${nodePos.a.top}px` }}
-                      onPointerDown={(e) => handleNodePointerDown("a", e)}
-                      onPointerMove={(e) => handleNodePointerMove("a", e)}
-                      onPointerUp={handleNodePointerUp}
-                      onPointerCancel={handleNodePointerUp}
-                    >
-                      <div className="nh">
-                        <span className="ico p">
-                          <svg viewBox="0 0 16 16">
-                            <rect x="4" y="4" width="8" height="8" rx="1.5" />
-                            <path d="M6 1.5v2.5M10 1.5v2.5M6 12v2.5M10 12v2.5M1.5 6h2.5M1.5 10h2.5M12 6h2.5M12 10h2.5" />
-                          </svg>
-                        </span>
-                        Provider A
-                        <i className="sd" />
-                      </div>
-                      <div className="s1">{nodeStatus.a.s1}</div>
-                      <div className="s2">{nodeStatus.a.s2}</div>
-                      <u className="pt l" />
-                      <u className="pt r" />
-                    </div>
-
-                    {/* Provider B */}
-                    <div
-                      ref={(el) => {
-                        nodeRefs.current.b = el;
-                      }}
-                      className={`nd${draggingId === "b" ? " drag" : ""}${
-                        nodeStatus.b.state ? ` ${nodeStatus.b.state}` : ""
-                      }${nodeStatus.b.win ? " win" : ""}`}
-                      data-id="b"
-                      style={{ left: `${nodePos.b.left}px`, top: `${nodePos.b.top}px` }}
-                      onPointerDown={(e) => handleNodePointerDown("b", e)}
-                      onPointerMove={(e) => handleNodePointerMove("b", e)}
-                      onPointerUp={handleNodePointerUp}
-                      onPointerCancel={handleNodePointerUp}
-                    >
-                      <div className="nh">
-                        <span className="ico p">
-                          <svg viewBox="0 0 16 16">
-                            <rect x="4" y="4" width="8" height="8" rx="1.5" />
-                            <path d="M6 1.5v2.5M10 1.5v2.5M6 12v2.5M10 12v2.5M1.5 6h2.5M1.5 10h2.5M12 6h2.5M12 10h2.5" />
-                          </svg>
-                        </span>
-                        Provider B
-                        <i className="sd" />
-                      </div>
-                      <div className="s1">{nodeStatus.b.s1}</div>
-                      <div className="s2">{nodeStatus.b.s2}</div>
-                      <u className="pt l" />
-                      <u className="pt r" />
-                    </div>
-
-                    {/* Compare */}
-                    <div
-                      ref={(el) => {
-                        nodeRefs.current.cmp = el;
-                      }}
-                      className={`nd${draggingId === "cmp" ? " drag" : ""}${
-                        nodeStatus.cmp.state ? ` ${nodeStatus.cmp.state}` : ""
-                      }`}
-                      data-id="cmp"
-                      style={{ left: `${nodePos.cmp.left}px`, top: `${nodePos.cmp.top}px` }}
-                      onPointerDown={(e) => handleNodePointerDown("cmp", e)}
-                      onPointerMove={(e) => handleNodePointerMove("cmp", e)}
-                      onPointerUp={handleNodePointerUp}
-                      onPointerCancel={handleNodePointerUp}
-                    >
-                      <div className="nh">
-                        <span className="ico c">
-                          <svg viewBox="0 0 16 16">
-                            <path d="M2 5h10M9 2l3 3-3 3M14 11H4M7 8l-3 3 3 3" />
-                          </svg>
-                        </span>
-                        Compare
-                        <i className="sd" />
-                      </div>
-                      <div className="s1">{nodeStatus.cmp.s1}</div>
-                      <div className="s2">{nodeStatus.cmp.s2}</div>
-                      <u className="pt l" />
-                      <u className="pt r" />
-                    </div>
-
-                    {/* Output */}
-                    <div
-                      ref={(el) => {
-                        nodeRefs.current.out = el;
-                      }}
-                      className={`nd${draggingId === "out" ? " drag" : ""}${
-                        nodeStatus.out.state ? ` ${nodeStatus.out.state}` : ""
-                      }`}
-                      data-id="out"
-                      style={{ left: `${nodePos.out.left}px`, top: `${nodePos.out.top}px` }}
-                      onPointerDown={(e) => handleNodePointerDown("out", e)}
-                      onPointerMove={(e) => handleNodePointerMove("out", e)}
-                      onPointerUp={handleNodePointerUp}
-                      onPointerCancel={handleNodePointerUp}
-                    >
-                      <div className="nh">
-                        <span className="ico o">
-                          <svg viewBox="0 0 16 16">
-                            <path d="M14 8H6M9 4.5L5.5 8 9 11.5M2 3v10" />
-                          </svg>
-                        </span>
-                        Output
-                        <i className="sd" />
-                      </div>
-                      <div className="s1">{nodeStatus.out.s1}</div>
-                      <div className="s2">{nodeStatus.out.s2}</div>
-                      <u className="pt l" />
-                    </div>
-                  </div>
-                  <div className="hint">Drag nodes to rearrange · RUN replays the pipeline</div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: "12px",
+                  }}
+                >
+                  {GATE_PREVIEW_STEPS.map((gate, idx) => {
+                    const active = activeGateIdx === idx;
+                    return (
+                      <button
+                        key={gate.id}
+                        type="button"
+                        onClick={() => setActiveGateIdx(idx)}
+                        style={{
+                          textAlign: "left",
+                          padding: "14px",
+                          borderRadius: "6px",
+                          border: active ? "1px solid var(--ac)" : "1px solid var(--line)",
+                          background: active ? "var(--p1)" : "var(--bg)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "8px",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                          <span className="mono" style={{ fontSize: "10px", color: "var(--ac)", letterSpacing: "0.05em" }}>
+                            {gate.badge}
+                          </span>
+                          <span className="mono" style={{ fontSize: "10px", color: "var(--dim)" }}>
+                            {gate.who}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "15px", fontWeight: 500, color: "var(--fg)" }}>{gate.title}</div>
+                        <div style={{ fontSize: "12.5px", color: "var(--t2)", lineHeight: 1.5 }}>{gate.detail}</div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -2834,16 +2282,16 @@ export function LandingPage() {
           {/* 06 */}
           <article className="fc wide" id="f6">
             <div className="top">
-              <span>06 / Analytics</span>
-              <Link href="/docs/inference/execution-records">
-                Docs{" "}
+              <span>06 / Tamper-Evident Audit</span>
+              <Link href="/app/audit" prefetch={false}>
+                Open Audit Log{" "}
                 <svg width="11" height="11" fill="none" stroke="currentColor">
                   <use href="#i-arrow" />
                 </svg>
               </Link>
             </div>
-            <h3>Spend you can read</h3>
-            <p>Executions, latency, and settlements in one place.</p>
+            <h3>SHA-256 hash chain you can verify in one click</h3>
+            <p>Every upload, criteria edit, gate signature, and export links cryptographically to the previous event.</p>
             <div className="stage" style={{ height: "auto" }}>
               <div className="win" style={{ height: "auto", gap: "8px" }}>
                 <div className="wh">
@@ -2851,42 +2299,42 @@ export function LandingPage() {
                     <svg fill="none">
                       <use href="#i-grid" />
                     </svg>
-                    usage / last 30d
+                    audit / sha256-chain
                   </span>
-                  <span>↗</span>
+                  <span style={{ color: "var(--ok)" }}>VERIFIED</span>
                 </div>
                 <div className="arow">
                   <div className="score" style={{ marginTop: "14px" }}>
                     <div className="n">
-                      $42<small>.18 USDC</small>
+                      100<small>% chain verified</small>
                     </div>
                     <div className="bars" id="bars">
-                      {usageBars.map((b, i) => (
+                      {auditBars.map((b, i) => (
                         <i key={i} className={b.dim ? "d" : undefined} style={{ height: b.height }} />
                       ))}
                     </div>
                   </div>
                   <ul className="cl" style={{ margin: 0 }}>
                     <li>
-                      Executions · 1,204
+                      Uploads &amp; PII redaction logged
                       <svg viewBox="0 0 16 16">
                         <use href="#i-check" />
                       </svg>
                     </li>
                     <li>
-                      Avg latency · 341 ms
+                      Gate (a) lock by named officer
                       <svg viewBox="0 0 16 16">
                         <use href="#i-check" />
                       </svg>
                     </li>
                     <li>
-                      Settled on-chain · 100%
+                      Tamper check detects edited entry index
                       <svg viewBox="0 0 16 16">
                         <use href="#i-check" />
                       </svg>
                     </li>
                     <li>
-                      Failed payments · 2
+                      Email clarifications marked Not sent
                       <svg className="w" viewBox="0 0 16 16">
                         <use href="#i-warn" />
                       </svg>
@@ -2898,7 +2346,7 @@ export function LandingPage() {
           </article>
         </div>
 
-        {/* endpoints */}
+        {/* endpoints & built-in safeguards */}
         <section className="sec">
           <div className="sechead row">
             <div>
@@ -2909,15 +2357,15 @@ export function LandingPage() {
                 </svg>
                 Under the hood
               </div>
-              <h2>One ledger, every execution.</h2>
-              <p>Providers, quotes, runs, and receipts from one API and one MCP server.</p>
+              <h2>Honest architecture, from upload to report.</h2>
+              <p>Deterministic TypeScript guards wrap optional Gemini document reading and optional agency backends.</p>
             </div>
             <Link
               className="btn o"
-              href="/docs/agent-integration/mcp-overview"
+              href="/how-it-works"
               style={{ marginBottom: "4px", height: "40px", padding: "0 22px" }}
             >
-              MCP guide{" "}
+              Read hard rules{" "}
               <svg fill="none">
                 <use href="#i-arrow" />
               </svg>
@@ -2926,65 +2374,55 @@ export function LandingPage() {
           <div className="under">
             <div>
               <div className="lab">
-                <b>07.1 / Live on this site</b>
-                <em>6 endpoints</em>
+                <b>07.1 / Live routes on this site</b>
+                <em>5 surfaces</em>
               </div>
               <div className="ep">
+                <Link href="/api/health">
+                  <span>GET</span>
+                  <div>
+                    <b>/api/health</b>
+                    <small>Service health, Sandbox flag, Gemini &amp; backend config status</small>
+                  </div>
+                  <svg fill="none">
+                    <use href="#i-ext" />
+                  </svg>
+                </Link>
                 <Link href="/docs/reference/api-reference">
-                  <span>GET</span>
-                  <div>
-                    <b>/api/providers</b>
-                    <small>Configured providers and live probe latency</small>
-                  </div>
-                  <svg fill="none">
-                    <use href="#i-ext" />
-                  </svg>
-                </Link>
-                <Link href="/docs/marketplace/model-catalog">
-                  <span>GET</span>
-                  <div>
-                    <b>/api/marketplace/catalog</b>
-                    <small>Models with USD rates and measured probes</small>
-                  </div>
-                  <svg fill="none">
-                    <use href="#i-ext" />
-                  </svg>
-                </Link>
-                <Link href="/docs/inference/making-inference-requests">
                   <span>POST</span>
                   <div>
-                    <b>/api/inference</b>
-                    <small>Run a model through the gateway</small>
+                    <b>/api/bidbox/ai</b>
+                    <small>Criteria &amp; evidence extraction via Gemini (HTTP 503 if key unset)</small>
                   </div>
                   <svg fill="none">
                     <use href="#i-ext" />
                   </svg>
                 </Link>
-                <Link href="/docs/solana-payments/usdc-payments">
-                  <span>GET</span>
-                  <div>
-                    <b>/api/payments/config</b>
-                    <small>Solana devnet USDC recipient &amp; settlement fee</small>
-                  </div>
-                  <svg fill="none">
-                    <use href="#i-ext" />
-                  </svg>
-                </Link>
-                <Link href="/docs/inference/execution-records">
-                  <span>GET</span>
-                  <div>
-                    <b>/api/executions</b>
-                    <small>Recorded runs, token usage, cost, and latency</small>
-                  </div>
-                  <svg fill="none">
-                    <use href="#i-ext" />
-                  </svg>
-                </Link>
-                <Link href="/docs/agent-integration/mcp-overview">
+                <Link href="/docs/reference/api-reference">
                   <span>POST</span>
                   <div>
-                    <b>/api/mcp</b>
-                    <small>search_providers · compare_models · run_inference</small>
+                    <b>/api/bidbox/backend</b>
+                    <small>Proxy to institutional BIDBOX_API_URL when configured</small>
+                  </div>
+                  <svg fill="none">
+                    <use href="#i-ext" />
+                  </svg>
+                </Link>
+                <Link href="/app/cases" prefetch={false}>
+                  <span>UI</span>
+                  <div>
+                    <b>/app/cases</b>
+                    <small>Case list, Gate (a)/(b)/(c) controls, PDF &amp; Markdown export</small>
+                  </div>
+                  <svg fill="none">
+                    <use href="#i-ext" />
+                  </svg>
+                </Link>
+                <Link href="/embed/review" prefetch={false}>
+                  <span>EMBED</span>
+                  <div>
+                    <b>/embed/review</b>
+                    <small>Compact iframe procurement review panel for e-GP portals</small>
                   </div>
                   <svg fill="none">
                     <use href="#i-ext" />
@@ -2997,84 +2435,66 @@ export function LandingPage() {
                 <b>07.2 / Also built in</b>
               </div>
               <div className="also">
-                <Link href="/app/marketplace">
+                <Link href="/app/cases/case-et-med-2026-041" prefetch={false}>
                   <b>
-                    Provider registry{" "}
+                    Image-only page routing{" "}
                     <svg fill="none">
                       <use href="#i-arrow" />
                     </svg>
                   </b>
-                  <p>Register models, pricing, and capacity.</p>
+                  <p>Unreadable scans auto-route to Unclear for human inspection.</p>
                 </Link>
-                <Link href="/app/settlement">
+                <Link href="/app/cases/case-et-med-2026-041" prefetch={false}>
                   <b>
-                    Explorer links{" "}
+                    &lt; 3 comparisons guard{" "}
                     <svg fill="none">
                       <use href="#i-arrow" />
                     </svg>
                   </b>
-                  <p>Every settlement, verified on-chain.</p>
+                  <p>Price table displays &ldquo;Not enough comparisons&rdquo; instead of thin stats.</p>
                 </Link>
-                <Link href="/app/intelligence" prefetch={false}>
+                <Link href="/app/cases/case-post-award-2026-019" prefetch={false}>
                   <b>
-                    Usage analytics{" "}
+                    CSV price &amp; delivery upload{" "}
                     <svg fill="none">
                       <use href="#i-arrow" />
                     </svg>
                   </b>
-                  <p>Tokens, latency, and spend per key.</p>
+                  <p>Upload local reference price lists and delivery logs for matching.</p>
                 </Link>
-                <Link href="/app/workspace" prefetch={false}>
+                <Link href="/app/audit" prefetch={false}>
                   <b>
-                    Execution replay{" "}
+                    Tamper simulator{" "}
                     <svg fill="none">
                       <use href="#i-arrow" />
                     </svg>
                   </b>
-                  <p>Re-run any saved pipeline run.</p>
+                  <p>Test hash-chain detection directly inside the audit log screen.</p>
                 </Link>
-                <Link href="/app/settings/api-keys" prefetch={false}>
+                <Link href="/app/glossary" prefetch={false}>
                   <b>
-                    API keys{" "}
+                    Plain-language glossary{" "}
                     <svg fill="none">
                       <use href="#i-arrow" />
                     </svg>
                   </b>
-                  <p>Scoped keys with spend limits.</p>
+                  <p>Explains MAD outliers, Gate locks, Unclear vs Missing, and SHA-256.</p>
                 </Link>
-                <Link href="/docs/inference/token-usage-and-cost-calculation">
+                <Link href="/developers">
                   <b>
-                    Cost monitoring{" "}
+                    Non-accusatory linter{" "}
                     <svg fill="none">
                       <use href="#i-arrow" />
                     </svg>
                   </b>
-                  <p>Budgets and alerts before you overspend.</p>
-                </Link>
-                <Link href="/docs/marketplace/pricing-and-performance">
-                  <b>
-                    Provider SLAs{" "}
-                    <svg fill="none">
-                      <use href="#i-arrow" />
-                    </svg>
-                  </b>
-                  <p>Ranked on measured reliability.</p>
-                </Link>
-                <Link href="/docs/reference/api-reference">
-                  <b>
-                    Webhooks{" "}
-                    <svg fill="none">
-                      <use href="#i-arrow" />
-                    </svg>
-                  </b>
-                  <p>Events for runs and payments.</p>
+                  <p>Blocks award language and accusatory wording from UI and exports.</p>
                 </Link>
               </div>
             </div>
           </div>
         </section>
 
-        {/* stack */}
+        {/* integration stack */}
         <section className="sec">
           <div className="sechead">
             <div className="eyebrow">
@@ -3082,108 +2502,111 @@ export function LandingPage() {
               <svg fill="none" viewBox="0 0 16 16">
                 <use href="#i-grid" />
               </svg>
-              Integrations
+              Deployment &amp; Integrations
             </div>
-            <h2>Runs on the stack you already use.</h2>
+            <h2>Works in Sandbox today. Connects cleanly when ready.</h2>
           </div>
           <div className="tiles">
-            <Link className="tile" href="/docs/start-here/quickstart">
+            <Link className="tile" href="/app/cases" prefetch={false}>
               <svg className="gl" viewBox="0 0 24 24">
-                <path d="M5 5h14v14H5zM9 10h6M12 10v6" />
+                <rect x="4" y="4" width="16" height="16" rx="2" />
+                <path d="M8 10h8M8 14h5" />
               </svg>
               <b>
-                TypeScript{" "}
+                Browser Sandbox{" "}
                 <svg fill="none">
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>Native fetch against POST /api/inference.</p>
+              <p>Deterministic extraction, math, gates, and SHA-256 log with zero setup.</p>
             </Link>
-            <Link className="tile" href="/docs/inference/making-inference-requests">
+            <Link className="tile" href="/app/integrations" prefetch={false}>
               <svg className="gl" viewBox="0 0 24 24">
-                <path d="M12 3c-4 0-3.5 2-3.5 2v2H12v1H6S3 8 3 12s2.5 4 2.5 4H8v-2.5S8 11 10.5 11h3S16 11 16 8.5V5.5S16.5 3 12 3zM12 21c4 0 3.5-2 3.5-2v-2H12v-1h6s3 0 3-4-2.5-4-2.5-4H16v2.5S16 13 13.5 13h-3S8 13 8 15.5v3S7.5 21 12 21z" />
+                <path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z" />
               </svg>
               <b>
-                Python{" "}
+                Optional Gemini Reading{" "}
                 <svg fill="none">
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>Standard urllib or requests — zero SDK install.</p>
+              <p>Set GEMINI_API_KEY on server for PDF/text extraction with quote verification.</p>
             </Link>
-            <Link className="tile" href="/docs/reference/api-reference">
+            <Link className="tile" href="/embed/review" prefetch={false}>
+              <svg className="gl" viewBox="0 0 24 24">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M9 5v14" />
+              </svg>
+              <b>
+                Iframe Review Panel{" "}
+                <svg fill="none">
+                  <use href="#i-arrow" />
+                </svg>
+              </b>
+              <p>Drop /embed/review into ministry e-GP dashboards cleanly.</p>
+            </Link>
+            <Link className="tile" href="/app/integrations" prefetch={false}>
               <svg className="gl" viewBox="0 0 24 24">
                 <path d="M4 7l5 5-5 5M12 18h8" />
               </svg>
               <b>
-                REST and cURL{" "}
+                Institutional Backend{" "}
                 <svg fill="none">
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>Unified JSON schema at POST /api/inference.</p>
+              <p>Point BIDBOX_API_URL to your agency storage &amp; database service.</p>
             </Link>
-            <Link className="tile" href="/docs/agent-integration/connecting-mcp-clients">
+            <Link className="tile" href="/app/cases/case-et-med-2026-041" prefetch={false}>
+              <svg className="gl" viewBox="0 0 24 24">
+                <path d="M7 3h7l5 5v13H7z" />
+                <path d="M14 3v5h5" />
+              </svg>
+              <b>
+                PDF &amp; Markdown Packs{" "}
+                <svg fill="none">
+                  <use href="#i-arrow" />
+                </svg>
+              </b>
+              <p>Committee-ready cited exports generated after Gate (c) sign-off.</p>
+            </Link>
+            <Link className="tile" href="/developers">
               <svg className="gl" viewBox="0 0 24 24">
                 <path d="M8 3v5M16 3v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v3" />
               </svg>
               <b>
-                MCP{" "}
+                Planned MCP Surface{" "}
                 <svg fill="none">
                   <use href="#i-arrow" />
                 </svg>
               </b>
-              <p>Claude, Cursor, and Windsurf via /api/mcp.</p>
-            </Link>
-            <Link className="tile" href="/docs/solana-payments/wallet-connection">
-              <svg className="gl" viewBox="0 0 24 24">
-                <path d="M5 6h15l-2.5 3H2.5zM2.5 10.5h15L20 13.5H5zM5 15h15l-2.5 3H2.5z" />
-              </svg>
-              <b>
-                Wallet adapter{" "}
-                <svg fill="none">
-                  <use href="#i-arrow" />
-                </svg>
-              </b>
-              <p>Approve USDC transfers from any Solana wallet.</p>
-            </Link>
-            <Link className="tile" href="/docs/start-here/pactline-architecture">
-              <svg className="gl" viewBox="0 0 24 24">
-                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" />
-              </svg>
-              <b>
-                Self-hosted gateway{" "}
-                <svg fill="none">
-                  <use href="#i-arrow" />
-                </svg>
-              </b>
-              <p>Run the Next.js router on your own infrastructure.</p>
+              <p>Documented MCP JSON config marked honestly as planned integration.</p>
             </Link>
           </div>
           <div className="nofw">
             <div className="gl">
               <svg viewBox="0 0 16 16">
-                <path d="M4 2.5h6l3 3v8H4zM9.5 2.5v3.5h3.5" strokeWidth="1.2" />
+                <use href="#i-warn" />
               </svg>
             </div>
             <div>
-              <Link href="/docs/inference/inference-gateway">
+              <Link href="/app/integrations" prefetch={false}>
                 <b>
-                  No SDK? No problem.{" "}
+                  Clarifications stay human-checked{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
                 </b>
               </Link>
-              <p>Call POST /api/inference directly from any HTTP client — zero packages to install.</p>
+              <p>BidBox drafts bidder questions cleanly and labels them &ldquo;Not sent — no email integration connected&rdquo;.</p>
             </div>
             <div className="cmd2">
-              $ <b>curl</b> -X POST {origin}/api/inference -H &quot;Content-Type: application/json&quot;
+              <b>Status:</b> Not sent · download draft
             </div>
           </div>
         </section>
 
-        {/* migrations */}
+        {/* Review modes */}
         <section className="sec">
           <div className="mig">
             <div className="l">
@@ -3192,90 +2615,88 @@ export function LandingPage() {
                 <svg fill="none" viewBox="0 0 16 16">
                   <use href="#i-flow" />
                 </svg>
-                Migrations
+                Two Review Modes
               </div>
               <h2>
-                Already routing inference?
+                Tender evaluation and
                 <br />
-                Bring it with you.
+                post-award review.
               </h2>
               <p>
-                Move models, keys, and request logs from your current setup. Each guide is agent-readable, so your
-                assistant can run it.
+                Run full criteria-locked bid reviews or switch to Post-Award mode to check already-signed contracts against
+                reference prices and delivery logs.
               </p>
               <div className="bs">
-                <Link className="btn w" href="/docs/inference/making-inference-requests">
-                  Migration guides{" "}
+                <Link className="btn w" href="/app/cases/case-et-med-2026-041" prefetch={false}>
+                  Sample medicine tender{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
                 </Link>
-                <a className="btn o" href="/llms.txt">
-                  migrations.md{" "}
+                <Link className="btn o" href="/app/cases/case-post-award-2026-019" prefetch={false}>
+                  Post-award sample{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
-                </a>
+                </Link>
               </div>
             </div>
             <div className="mgrid">
-              <Link href="/docs/inference/making-inference-requests">
+              <Link href="/app/cases/case-et-med-2026-041" prefetch={false}>
+                <svg className="g" viewBox="0 0 24 24">
+                  <path d="M7 3h7l5 5v13H7z" />
+                </svg>
+                <svg className="ar" fill="none">
+                  <use href="#i-arrow" />
+                </svg>
+                <b>Tender Extraction</b>
+              </Link>
+              <Link href="/app/cases/case-et-med-2026-041" prefetch={false}>
+                <svg className="g" viewBox="0 0 24 24">
+                  <rect x="4" y="10" width="16" height="10" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                </svg>
+                <svg className="ar" fill="none">
+                  <use href="#i-arrow" />
+                </svg>
+                <b>Gate (a) Criteria Lock</b>
+              </Link>
+              <Link href="/app/cases/case-et-med-2026-041" prefetch={false}>
+                <svg className="g" viewBox="0 0 24 24">
+                  <path d="M4 12h16M12 4v16" />
+                </svg>
+                <svg className="ar" fill="none">
+                  <use href="#i-arrow" />
+                </svg>
+                <b>Arithmetic &amp; MAD</b>
+              </Link>
+              <Link href="/app/cases/case-post-award-2026-019" prefetch={false}>
                 <svg className="g" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="8" />
-                  <path d="M12 4v16M4 12h16" />
+                  <path d="M12 8v4l3 2" />
                 </svg>
                 <svg className="ar" fill="none">
                   <use href="#i-arrow" />
                 </svg>
-                <b>OpenAI SDK</b>
+                <b>Supplier Repeat Notice</b>
               </Link>
-              <Link href="/docs/inference/provider-and-model-selection">
+              <Link href="/app/cases/case-et-med-2026-041" prefetch={false}>
                 <svg className="g" viewBox="0 0 24 24">
-                  <path d="M4 12h5l3-6 3 12 3-6h2" />
+                  <path d="M4 5h16v11H7l-3 3z" />
                 </svg>
                 <svg className="ar" fill="none">
                   <use href="#i-arrow" />
                 </svg>
-                <b>OpenRouter</b>
+                <b>Clarification Drafts</b>
               </Link>
-              <Link href="/docs/inference/inference-gateway">
+              <Link href="/app/audit" prefetch={false}>
                 <svg className="g" viewBox="0 0 24 24">
-                  <path d="M4 4l16 16M20 4L4 20" />
+                  <path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7z" />
                 </svg>
                 <svg className="ar" fill="none">
                   <use href="#i-arrow" />
                 </svg>
-                <b>LiteLLM</b>
-              </Link>
-              <Link href="/docs/marketplace/provider-discovery">
-                <svg className="g" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="8" />
-                  <path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" />
-                </svg>
-                <svg className="ar" fill="none">
-                  <use href="#i-arrow" />
-                </svg>
-                <b>vLLM</b>
-              </Link>
-              <Link href="/docs/start-here/quickstart">
-                <svg className="g" viewBox="0 0 24 24">
-                  <rect x="5" y="4" width="14" height="16" rx="3" />
-                  <circle cx="10" cy="10" r="1" />
-                  <circle cx="14" cy="10" r="1" />
-                </svg>
-                <svg className="ar" fill="none">
-                  <use href="#i-arrow" />
-                </svg>
-                <b>Ollama</b>
-              </Link>
-              <Link href="/docs/reference/api-reference">
-                <svg className="g" viewBox="0 0 24 24">
-                  <path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z" />
-                </svg>
-                <svg className="ar" fill="none">
-                  <use href="#i-arrow" />
-                </svg>
-                <b>Custom HTTP</b>
+                <b>SHA-256 Audit Chain</b>
               </Link>
             </div>
           </div>
@@ -3290,17 +2711,16 @@ export function LandingPage() {
                 <svg fill="none" viewBox="0 0 16 16">
                   <use href="#i-term" />
                 </svg>
-                Quick start
+                Live API Check
               </div>
-              <h2>Call the inference gateway directly.</h2>
+              <h2>Verify server status or test rule extraction.</h2>
               <p>
-                No CLI or SDK install required. Pollinations runs keyless out of the box; set{" "}
-                <code>OPENAI_API_KEY</code> or <code>GROQ_API_KEY</code> in <code>.env.local</code> for OpenAI and
-                Groq, or mint a <code>$PACTLINE_API_KEY</code> in <Link href="/app/mcp">/app/mcp</Link>.
+                Sandbox deterministic review works immediately in your browser. Set <code>GEMINI_API_KEY</code> in{" "}
+                <code>.env.local</code> for AI reading; unset keys honestly return HTTP <code>503</code>.
               </p>
               <div className="install" data-install>
                 <div className="pm">
-                  {(["providers", "env", "mcp"] as SetupCmdKey[]).map((tab) => (
+                  {(["health", "env", "embed"] as SetupCmdKey[]).map((tab) => (
                     <button
                       key={tab}
                       type="button"
@@ -3314,7 +2734,12 @@ export function LandingPage() {
                 <div className="cmd">
                   <span className="s">$</span>
                   <span className="c">{setupCmdText}</span>
-                  <button type="button" className="cp" aria-label="Copy setup command" onClick={copySetupCmd}>
+                  <button
+                    type="button"
+                    className="cp"
+                    aria-label="Copy setup command"
+                    onClick={() => copyText(setupCmdText)}
+                  >
                     <svg fill="none" viewBox="0 0 16 16">
                       <use href="#i-copy" />
                     </svg>
@@ -3323,56 +2748,54 @@ export function LandingPage() {
               </div>
               <div className="qs-form">
                 <div className="qs-form-row">
-                  <label className="qs-label" htmlFor="qs-model-select">
-                    Provider &amp; Model
+                  <label className="qs-label" htmlFor="qs-check-select">
+                    Endpoint Check
                   </label>
-                  <span className={`qs-hint${selectedModel.envKey ? "" : " ok"}`}>
-                    {selectedModel.envKey ? `Requires ${selectedModel.envKey} in .env.local` : "Keyless · ready now"}
-                  </span>
+                  <span className={`qs-hint${qsCheckKey === "health" ? " ok" : ""}`}>{selectedCheck.note}</span>
                 </div>
                 <select
-                  id="qs-model-select"
+                  id="qs-check-select"
                   className="qs-select"
-                  value={qsModelKey}
-                  onChange={(e) => setQsModelKey(e.target.value)}
+                  value={qsCheckKey}
+                  onChange={(e) => setQsCheckKey(e.target.value)}
                 >
-                  {QUICKSTART_MODELS.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.label}
+                  {QUICKSTART_CHECKS.map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.label}
                     </option>
                   ))}
                 </select>
-                <label className="qs-label" htmlFor="qs-prompt-input">
-                  Prompt
+                <label className="qs-label" htmlFor="qs-sample-input">
+                  Sample Tender Text (for criteria extraction check)
                 </label>
                 <textarea
-                  id="qs-prompt-input"
+                  id="qs-sample-input"
                   className="qs-textarea"
-                  value={qsPrompt}
-                  onChange={(e) => setQsPrompt(e.target.value)}
-                  maxLength={4000}
+                  value={qsSampleText}
+                  onChange={(e) => setQsSampleText(e.target.value)}
+                  maxLength={2000}
                 />
               </div>
               <div className="bs">
                 <button
                   type="button"
                   className="btn w"
-                  onClick={runQuickstartInference}
+                  onClick={runQuickstartCheck}
                   disabled={qsRunning}
                 >
-                  {qsRunning ? "Running request..." : "Run live request"}{" "}
+                  {qsRunning ? "Checking..." : "Run live check"}{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
                 </button>
-                <Link className="btn o" href="/docs/inference/making-inference-requests">
-                  API reference{" "}
+                <Link className="btn o" href="/app/cases" prefetch={false}>
+                  Open Cases{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
                 </Link>
                 <Link className="btn o" href="/docs/start-here/quickstart">
-                  Read the guide{" "}
+                  Read quickstart{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
@@ -3431,12 +2854,10 @@ export function LandingPage() {
               <div className="qs-resp" aria-live="polite">
                 <div className="qs-resp-head">
                   <div className="qs-resp-meta">
-                    <span>POST /api/inference</span>
-                    <span
-                      className={`qs-status${
-                        qsResult ? (qsResult.ok ? " ok" : " err") : ""
-                      }`}
-                    >
+                    <span>
+                      {selectedCheck.method} {selectedCheck.endpoint}
+                    </span>
+                    <span className={`qs-status${qsResult ? (qsResult.ok ? " ok" : " err") : ""}`}>
                       {qsRunning
                         ? "RUNNING"
                         : qsResult
@@ -3445,9 +2866,6 @@ export function LandingPage() {
                             : "ERROR"
                           : "IDLE"}
                     </span>
-                    {qsResult?.latencyMs !== undefined ? <span>{qsResult.latencyMs} ms</span> : null}
-                    {qsResult?.usage ? <span>{qsResult.usage.totalTokens} tok</span> : null}
-                    {qsResult?.cost ? <span>${qsResult.cost.totalUsd.toFixed(6)}</span> : null}
                   </div>
                   <div className="qs-resp-tabs">
                     <button
@@ -3455,7 +2873,7 @@ export function LandingPage() {
                       className={qsRespView === "parsed" ? "on" : ""}
                       onClick={() => setQsRespView("parsed")}
                     >
-                      Response
+                      Summary
                     </button>
                     <button
                       type="button"
@@ -3465,10 +2883,7 @@ export function LandingPage() {
                       JSON
                     </button>
                     {qsResult ? (
-                      <button
-                        type="button"
-                        onClick={() => copyText(JSON.stringify(qsResult.raw, null, 2))}
-                      >
+                      <button type="button" onClick={() => copyText(JSON.stringify(qsResult.raw, null, 2))}>
                         Copy
                       </button>
                     ) : null}
@@ -3476,21 +2891,18 @@ export function LandingPage() {
                 </div>
                 <div className="qs-resp-body">
                   {qsRunning ? (
-                    <div className="qs-resp-empty">
-                      Executing live request against {selectedModel.providerId} ({selectedModel.modelId})...
-                    </div>
+                    <div className="qs-resp-empty">Calling {selectedCheck.endpoint}...</div>
                   ) : !qsResult ? (
                     <div className="qs-resp-empty">
-                      Click &quot;Run live request&quot; to execute POST /api/inference against this backend and inspect
-                      the real response.
+                      Click &quot;Run live check&quot; to inspect the real HTTP response from this server.
                     </div>
                   ) : qsRespView === "json" ? (
                     <pre className="qs-resp-json">{JSON.stringify(qsResult.raw, null, 2)}</pre>
                   ) : qsResult.ok ? (
-                    <div className="qs-resp-text">{qsResult.text}</div>
+                    <div className="qs-resp-text">{qsResult.summary}</div>
                   ) : (
                     <div className="qs-resp-text" style={{ color: "var(--warn)" }}>
-                      {qsResult.error}
+                      {qsResult.summary}
                     </div>
                   )}
                 </div>
@@ -3499,35 +2911,35 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* providers */}
-        <section className="sec" id="providers">
+        {/* Honesty & capabilities terminal */}
+        <section className="sec" id="transparency">
           <div className="cloud">
             <div className="l">
               <div className="eyebrow">
                 <b>11 /</b>
                 <svg fill="none" viewBox="0 0 16 16">
-                  <use href="#i-plug" />
+                  <use href="#i-check" />
                 </svg>
-                For providers
+                Transparency First
               </div>
               <h2>
-                You host the models.
+                Every mock or gap is
                 <br />
-                Pactline brings the workloads.
+                labeled clearly in UI.
               </h2>
               <p>
-                Probe active providers, compare live latency and catalog USD rates, and verify settlement flows on
-                Solana devnet.
+                Sandbox cases mark synthetic vendors clearly, clarifications never pretend to email suppliers, and unset
+                server keys return honest 503 diagnostics.
               </p>
               <div className="bs">
-                <Link className="btn w" href="/app/marketplace">
-                  Open marketplace{" "}
+                <Link className="btn w" href="/app/cases" prefetch={false}>
+                  Open Review Cases{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
                 </Link>
-                <Link className="btn o" href="/app/gateway">
-                  Open gateway{" "}
+                <Link className="btn o" href="/app/integrations" prefetch={false}>
+                  View Live Map{" "}
                   <svg fill="none">
                     <use href="#i-arrow" />
                   </svg>
@@ -3542,42 +2954,42 @@ export function LandingPage() {
                       <svg fill="none">
                         <use href="#i-term" />
                       </svg>
-                      catalog probe
+                      capability check
                     </span>
-                    <span>LIVE API</span>
+                    <span>HONEST STATUS</span>
                   </div>
                   <div className="term" id="term2" ref={term2ElRef} style={{ marginTop: "22px" }}>
                     <span className="d">$ </span>
-                    {"curl -sS -X POST /api/marketplace/ingest".slice(0, term2CmdLen)}
+                    {"curl -sS /api/health".slice(0, term2CmdLen)}
                     {term2Typing && <span className="caret" />}
                     {term2Stage >= 1 ? (
                       <>
                         {"\n"}
-                        <span className="g">✓</span> pollinations probed <span className="d">· keyless · openai-fast</span>
+                        <span className="g">✓</span> sandbox <span className="d">· browser persistence · synthetic badges</span>
                       </>
                     ) : null}
                     {term2Stage >= 2 ? (
                       <>
                         {"\n"}
-                        <span className="g">✓</span> openai checked <span className="d">· env OPENAI_API_KEY</span>
+                        <span className="g">✓</span> math.ts <span className="d">· deterministic qty×price &amp; MAD stats</span>
                       </>
                     ) : null}
                     {term2Stage >= 3 ? (
                       <>
                         {"\n"}
-                        <span className="g">✓</span> groq checked <span className="d">· env GROQ_API_KEY</span>
+                        <span className="g">✓</span> audit.ts <span className="d">· SHA-256 chain verification</span>
                       </>
                     ) : null}
                     {term2Stage >= 4 ? (
                       <>
                         {"\n"}
-                        <span className="g">✓</span> catalog rates indexed <span className="d">· USD / 1M tokens</span>
+                        <span className="g">✓</span> clarifications <span className="d">· Not sent — no email connected</span>
                       </>
                     ) : null}
                     {term2Stage >= 5 ? (
                       <>
                         {"\n"}
-                        <b>Synced.</b> <span className="d">Snapshot written with measured probe latency.</span>
+                        <b>Ready.</b> <span className="d">Human committees decide every outcome.</span>
                       </>
                     ) : null}
                   </div>
@@ -3591,46 +3003,46 @@ export function LandingPage() {
         <section className="sec cta">
           <div className="eyebrow">
             <svg fill="none" viewBox="0 0 16 16">
-              <use href="#i-spark" />
+              <use href="#i-check" />
             </svg>
-            <span style={{ color: "var(--dim)" }}>/</span>Start building
+            <span style={{ color: "var(--dim)" }}>/</span>Ready for review
           </div>
           <h2>
-            Inference for developers, <span>and their agents.</span>
+            AI does the first pass. <span>People decide.</span>
           </h2>
           <div className="ctas">
-            <a
+            <Link
               className="btn w"
-              href="#quickstart"
+              href="/app/cases"
+              prefetch={false}
               style={{ height: "44px", padding: "0 20px", fontSize: "14.5px" }}
-              onClick={(e) => scrollToQuickstart(e)}
+              onClick={(e) => handleLaunchMorph(e, "/app/cases")}
             >
-              Get started{" "}
+              Open Review Desk{" "}
               <svg fill="none">
                 <use href="#i-arrow" />
               </svg>
-            </a>
-            <button type="button" className="agent" onClick={() => copyText(buildAgentPrompt(origin))}>
+            </Link>
+            <button type="button" className="agent" onClick={() => copyText(buildCommitteeBriefPrompt(origin))}>
               <span className="ic">
                 <span>
                   <svg viewBox="0 0 16 16">
-                    <use href="#i-spark" />
+                    <use href="#i-book" />
                   </svg>
                 </span>
                 <span>
                   <svg viewBox="0 0 16 16">
-                    <circle cx="8" cy="8" r="5.5" />
-                    <path d="M8 2.5v11M2.5 8h11" opacity=".6" />
+                    <use href="#i-check" />
                   </svg>
                 </span>
                 <span>
                   <svg viewBox="0 0 16 16">
-                    <path d="M8 1.8l5.5 3.2v6L8 14.2 2.5 11V5z" />
+                    <use href="#i-lock" />
                   </svg>
                 </span>
               </span>
               <span className="t">
-                Copy agent prompt{" "}
+                Copy committee brief{" "}
                 <svg viewBox="0 0 16 16" fill="none">
                   <use href="#i-copy" />
                 </svg>
@@ -3649,64 +3061,66 @@ export function LandingPage() {
                 </svg>
                 <span className="slash">/</span>
                 <span>
-                  pactline<span>/inference</span>
+                  bidbox<span>/review-desk</span>
                 </span>
               </Link>
-              <p className="about">The inference marketplace for people and agents. Settled in USDC on Solana.</p>
+              <p className="about">
+                AI procurement review assistant for public committees and auditors. Cited evidence, zero AI math.
+              </p>
             </div>
             <div>
-              <h4>Platform</h4>
+              <h4>Review Desk</h4>
               <ul>
                 <li>
-                  <Link href="/app/marketplace" prefetch={false}>
-                    Marketplace
+                  <Link href="/app" prefetch={false}>
+                    Overview
                   </Link>
                 </li>
                 <li>
-                  <Link href="/app/gateway/playground" prefetch={false}>
-                    Playground
+                  <Link href="/app/cases" prefetch={false}>
+                    Cases
                   </Link>
                 </li>
                 <li>
-                  <Link href="/app/workspace" prefetch={false}>
-                    Workflows
+                  <Link href="/app/cases/case-et-med-2026-041" prefetch={false}>
+                    Ethiopia Sample
                   </Link>
                 </li>
                 <li>
-                  <Link href="/app/settlement" prefetch={false}>
-                    USDC Settlement
+                  <Link href="/app/cases/case-post-award-2026-019" prefetch={false}>
+                    Post-Award Sample
                   </Link>
                 </li>
                 <li>
-                  <Link href="/app/settlement/history" prefetch={false}>
-                    Payment History
+                  <Link href="/app/audit" prefetch={false}>
+                    Audit Log
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
-              <h4>Agents</h4>
+              <h4>Governance</h4>
               <ul>
                 <li>
-                  <Link href="/docs/agent-integration/mcp-overview">MCP Server</Link>
+                  <Link href="/how-it-works">How it works</Link>
+                </li>
+                <li>
+                  <Link href="/app/glossary" prefetch={false}>
+                    Words Explained
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/app/integrations" prefetch={false}>
+                    Integrations
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/embed/review" prefetch={false}>
+                    Embed Panel
+                  </Link>
                 </li>
                 <li>
                   <a href="/llms.txt">llms.txt</a>
-                </li>
-                <li>
-                  <Link href="/app/settings/mcp" prefetch={false}>
-                    MCP Integration
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/app/settings/api-keys" prefetch={false}>
-                    API Keys
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/app/intelligence" prefetch={false}>
-                    Usage & Analytics
-                  </Link>
                 </li>
               </ul>
             </div>
@@ -3714,18 +3128,16 @@ export function LandingPage() {
               <h4>Resources</h4>
               <ul>
                 <li>
-                  <Link href="/docs/start-here/pactline-architecture">Architecture</Link>
-                </li>
-                <li>
-                  <Link href="/docs/reference/api-reference">API Reference</Link>
+                  <Link href="/docs/start-here/introduction">Introduction</Link>
                 </li>
                 <li>
                   <Link href="/docs/start-here/quickstart">Quickstart</Link>
                 </li>
                 <li>
-                  <Link href="/app/marketplace/compare" prefetch={false}>
-                    Model Comparison
-                  </Link>
+                  <Link href="/docs/start-here/pactline-architecture">Architecture</Link>
+                </li>
+                <li>
+                  <Link href="/docs/reference/api-reference">API Reference</Link>
                 </li>
                 <li>
                   <Link href="/docs">Documentation</Link>
@@ -3733,7 +3145,7 @@ export function LandingPage() {
               </ul>
             </div>
             <div>
-              <h4>Pactline</h4>
+              <h4>BidBox</h4>
               <ul>
                 <li>
                   <Link
@@ -3741,27 +3153,17 @@ export function LandingPage() {
                     prefetch={false}
                     onClick={(e) => handleLaunchMorph(e, "/app")}
                   >
-                    Launch App
+                    Open Review Desk
                   </Link>
                 </li>
                 <li>
+                  <Link href="/pricing">Deployment &amp; Cost</Link>
+                </li>
+                <li>
+                  <Link href="/developers">Developer API</Link>
+                </li>
+                <li>
                   <Link href="/login">Sign In</Link>
-                </li>
-                <li>
-                  <a href="https://github.com/yab-g4u/pactline" target="_blank" rel="noreferrer">
-                    GitHub{" "}
-                    <svg fill="none">
-                      <use href="#i-ext" />
-                    </svg>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://explorer.solana.com/?cluster=devnet" target="_blank" rel="noreferrer">
-                    Solana Explorer{" "}
-                    <svg fill="none">
-                      <use href="#i-ext" />
-                    </svg>
-                  </a>
                 </li>
                 <li>
                   <Link href="/api/health">
@@ -3776,17 +3178,17 @@ export function LandingPage() {
           </div>
           <div className="dstrip" aria-hidden="true" style={{ marginTop: 0 }} />
           <div className="wm">
-            <canvas id="wm" ref={wmCanvasRef} width={212} height={36} aria-label="Pactline" />
+            <canvas id="wm" ref={wmCanvasRef} width={212} height={36} aria-label="BidBox" />
           </div>
           <div className="bot">
             <div className="l">
               <svg className="mark" style={{ width: "16px", height: "16px" }}>
                 <use href="#logo" />
               </svg>
-              © 2026 Pactline
+              © 2026 BidBox · People decide
             </div>
             <div className="r">
-              <span>SYSTEM STATUS</span>
+              <span>SANDBOX ACTIVE</span>
               <button
                 type="button"
                 className="tg"
@@ -3820,13 +3222,12 @@ export function LandingPage() {
           <div className="pl-morph-frame">
             <div className="pl-morph-line" />
             <div className="pl-morph-mark">
-              <svg width="24" height="24" viewBox="0 0 20 20" fill="currentColor">
-                <rect x="1" y="2" width="18" height="3.4" rx=".6" />
-                <rect x="1" y="8.3" width="11" height="3.4" rx=".6" />
-                <rect x="14" y="8.3" width="5" height="3.4" rx=".6" />
-                <rect x="1" y="14.6" width="18" height="3.4" rx=".6" opacity=".55" />
+              <svg width="24" height="24" viewBox="0 0 26 26" fill="none">
+                <rect x="1" y="1" width="24" height="24" stroke="currentColor" strokeWidth="1.5" />
+                <rect x="6" y="6" width="14" height="14" stroke="currentColor" strokeWidth="1.35" />
+                <path d="M9.5 13.2 12 15.6 16.8 10.4" stroke="#4f5de0" strokeWidth="1.8" strokeLinecap="square" />
               </svg>
-              <span>pactline / control-plane</span>
+              <span>bidbox / review-desk</span>
             </div>
           </div>
         </div>

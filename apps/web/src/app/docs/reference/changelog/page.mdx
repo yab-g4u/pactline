@@ -1,50 +1,31 @@
 ---
 title: "Changelog"
-description: "Release history and implementation status across Pactline's Solana USDC settlement layer, AI inference gateway, workflows, MCP, and docs."
+description: "Implemented BidBox capabilities vs planned integrations."
 order: 4
-tags: ["changelog", "releases", "solana", "roadmap"]
+tags: ["changelog", "status", "sandbox", "roadmap"]
 related:
   - "/docs/start-here/introduction"
-  - "/docs/solana-payments/solana-integration-overview"
-agent:
-  task: "Review current implemented capabilities vs. planned Solana escrow enhancements"
-  outcome: "Transparent status ledger matching the Pactline repository state"
-  files:
-    - "apps/web/docs.config.ts"
-    - "programs/pactline/src/lib.rs"
+  - "/docs/start-here/quickstart"
 ---
 
-This changelog tracks implemented capabilities in the Pactline repository and clearly separates live functionality from planned enhancements.
+This changelog tracks implemented functionality in BidBox and explicitly distinguishes Sandbox features from planned external connectors.
 
-## November 2026 — Solana-First Documentation & Agent Discovery
+## Current Release — BidBox Procurement Review Desk
 
-- Rebuilt `/docs` with `@farming-labs/docs` (`ledger` theme) centered on **Solana USDC payments and settlement**.
-- Structured 39 pages across 7 categories with **SOLANA PAYMENTS** prioritized immediately after **START HERE**.
-- Added machine-readable agent endpoints: `/llms.txt`, `/llms-full.txt`, `/AGENTS.md`, `/skill.md`, `/.well-known/agent.json`, `/.well-known/agent-skills/index.json`, `/.well-known/api-catalog`, `/openapi.json`, `/sitemap.xml`, `/sitemap.md`, `/robots.txt`, and Documentation MCP at `/mcp` (`/api/docs/mcp`).
+- **Core Review Engine**:
+  - Verbatim quote and exact numeric verification (`verifyQuoteOnPage`) with automatic discard of unverified findings.
+  - Pure TypeScript math & statistics (`evaluatePriceSchedule`, `computeMedianAndMad`, `checkDateAgainstDeadline`, `computeSupplierConcentration`, `evaluateDeliveryRecords`).
+  - Automatic PII redaction on import, untrusted-text prompt-injection flagging, and forbidden award/accusatory phrase linting.
+  - Three named-person governance gates (`Gate (a)`, `Gate (b)`, `Gate (c)`) with mandatory Name + Role checks.
+  - Cryptographic SHA-256 chained audit log (`appendAuditEntry` + `verifyAuditLog`) with built-in tamper simulator.
+  - Pure TypeScript `.pdf` and `.md` committee report exports.
+- **UI & Deployment**:
+  - Light-mode-first design across landing page, `/app/*` workspace, auth screens, `/embed/review`, and `/docs`.
+  - Configurable country profiles (`Ethiopia · ETB`, `Kenya · KES`, and custom profiles) plus Post-Award review mode.
+  - Server-side Gemini proxy (`POST /api/bidbox/ai`) returning honest `503` if `GEMINI_API_KEY` is unset.
 
-## Core Platform Capabilities (Implemented)
+## Planned Integrations (Not Yet Connected)
 
-- **Solana USDC Settlement**:
-  - `GET /api/payments/config` serving active cluster, RPC endpoint, USDC mint, treasury pubkey, and base-unit fee config.
-  - Client-side SPL Token `transferChecked` transaction builder with idempotent Associated Token Account creation (`createAssociatedTokenAccountIdempotentInstruction`) for Phantom and Solflare wallets.
-  - `POST /api/payments/verify` server-side `getParsedTransaction` RPC verification (`commitment: "confirmed"`), treasury balance delta check, in-memory duplicate-signature `409` guard, and Solana Explorer receipt URLs (`/app/settlement/payments/{signature}`).
-- **AI Inference Gateway & Marketplace**:
-  - Live `POST /api/inference` across Pollinations (`openai-fast`), OpenAI (`gpt-4.1-mini`, `gpt-4.1`), and Groq (`llama-3.3-70b-versatile`, `llama-3.1-8b-instant`).
-  - Real `GET /api/providers` live probing (`5,000` ms timeout, 20s cache) and deterministic `estimateCostUsd` accounting.
-- **Visual Workflows & MCP**:
-  - Multi-node DAG builder (`/app/workspace`), Kahn topological wave validation (`/api/workflows/validate`), concurrent execution with SSE streaming (`/api/workflows/execute`), and persisted run history (`/api/executions`).
-  - Authenticated Streamable HTTP MCP server (`POST /api/mcp`) with `pk_pact_...` keys and 4 tools (`search_providers`, `compare_models`, `run_inference`, `get_usage`).
-
-## Planned / In-Progress Roadmap (Not Yet Wired End-to-End)
-
-- **Dynamic per-execution payment quotes**: Replacing the flat `PACTLINE_SETTLEMENT_FEE_USDC` check with persisted per-request USDC quotes tied to `cost.totalUsd` and strict TTL expiration.
-- **Persistent replay database**: Moving `SETTLEMENT_SIGNATURES` from an in-memory `Map` in `/api/payments/verify` to persistent storage with server-side `executionId -> signature` foreign-key linking.
-- **Anchor SLA Escrow Wiring**: Connecting `programs/pactline` (`Dg42FaYucSxxac1FPgTUAfTbphwf5k59JbZ4QPgZdzTF`) directly into web payment and SLA waiver flows (currently `/app/payments` records off-chain browser SLA waivers).
-- **Live external MCP tool execution inside workflows**: Enabling workflow `mcp_tool` nodes to execute external MCP calls (currently interface-only pass-through).
-
-<Agent>
-### Agent Status Ledger
-
-- Always represent items under "Planned / In-Progress Roadmap" as not yet wired in live web routes.
-- Never claim simulated payments or off-chain SLA waivers execute Anchor program instructions today.
-</Agent>
+- **Email clarification dispatch**: Drafts currently stay local and display `"Not sent — no email integration connected"`.
+- **Direct e-GP database & ERP sync**: Planned behind optional `BIDBOX_API_URL` backend proxy.
+- **External MCP server**: Config blueprint documented inside `/app/integrations`.

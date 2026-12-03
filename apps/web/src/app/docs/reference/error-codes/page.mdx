@@ -1,68 +1,32 @@
 ---
 title: "Error Codes"
-description: "Complete lookup table of HTTP status codes, Solana payment verification errors, inference gateway codes, and MCP JSON-RPC errors."
+description: "HTTP status codes, 503 missing-key diagnostics, and deterministic safeguard flags."
 order: 3
-tags: ["errors", "status-codes", "solana", "inference", "mcp"]
+tags: ["errors", "status-codes", "503", "diagnostics"]
 related:
-  - "/docs/solana-payments/payment-errors-and-troubleshooting"
-  - "/docs/inference/error-handling"
   - "/docs/reference/api-reference"
-agent:
-  task: "Look up any HTTP status or structured error code returned by Pactline APIs"
-  outcome: "Exact root cause and deterministic recovery action per error code"
-  files:
-    - "apps/web/src/app/api/payments/verify/route.ts"
-    - "apps/web/src/app/api/inference/route.ts"
-    - "apps/web/src/app/api/mcp/route.ts"
+  - "/docs/start-here/core-concepts"
 ---
 
-Use this reference to diagnose errors across Pactline's Solana payment verification, AI inference gateway, workflow engine, authentication, and MCP endpoints.
+BidBox surfaces missing server configuration or rejected checks explicitly rather than fabricating AI responses.
 
-## Solana payment errors (`/api/payments/verify`)
+## Server AI Proxy (`POST /api/bidbox/ai`)
 
-| HTTP Status | `error` / Condition | Meaning & Fix |
+| HTTP Status | Condition | Meaning & Action |
 | --- | --- | --- |
-| `400` | Invalid JSON / missing `signature` | Request body must include a non-empty base58 `signature` string |
-| `400` | Invalid `signature` format | Signature string did not match base58 length (`64..96` chars) |
-| `400` | On-chain transaction failed (`tx.meta.err`) | Solana transaction landed on-chain with a runtime error (e.g. insufficient USDC balance or uninitialized ATA) |
-| `400` | Treasury delta below `expectedBaseUnits` | Transfer amount received by treasury ATA was less than `PACTLINE_SETTLEMENT_FEE_USDC` (`expectedBaseUnits`) |
-| `404` | `not_found` (`verified: false`) | Transaction not yet visible at `"confirmed"` commitment after 4 RPC retries (`900` ms apart); wait and re-verify |
-| `409` | `duplicate: true` | Transaction signature already verified once (`SETTLEMENT_SIGNATURES` replay protection) |
-| `503` | `PACTLINE_TREASURY` not configured | Server environment lacks a valid Solana treasury public key |
+| `400` | `invalid_json` / `validation_error` | Missing `task` or empty `pages` array in request payload |
+| `403` | `Cross-origin request rejected` | Cross-site browser call blocked by same-origin check |
+| `502` | `upstream_error` | Upstream Gemini API returned an error or malformed structured JSON |
+| `503` | `ai_unconfigured` | `GEMINI_API_KEY` is not configured on the server; Sandbox deterministic mode remains active in the UI |
 
-## Inference gateway errors (`/api/inference`)
+## Institutional Backend Proxy (`POST /api/bidbox/backend`)
 
-| HTTP Status | `error` Code | Meaning & Fix |
+| HTTP Status | Condition | Meaning & Action |
 | --- | --- | --- |
-| `400` | `invalid_json` | Malformed JSON body |
-| `400` | `validation_error` | Invalid `providerId`/`modelId`, prompt length outside `1..4000`, `temperature` outside `0..2`, or `maxTokens` outside `16..2048` |
-| `403` | `Cross-origin request rejected` | Cross-site browser request blocked by `isSameOriginRequest` |
-| `502` | `upstream_error` | Upstream provider returned non-2xx HTTP status or empty response |
-| `503` | `provider_unconfigured` | Missing `OPENAI_API_KEY` or `GROQ_API_KEY` on server (`envKey` included in payload) |
-| `504` | `upstream_timeout` | Upstream provider exceeded `55,000` ms timeout |
+| `400` | Invalid request body | Payload missing required action or malformed JSON |
+| `503` | `backend_unconfigured` | `BIDBOX_API_URL` is not configured; browser Sandbox storage remains active |
 
-## Authentication & MCP errors
+## Audit Log Verification (`verifyAuditLog`)
 
-| HTTP Status | Code / Message | Endpoint | Fix |
-| --- | --- | --- | --- |
-| `401` | JSON-RPC `-32001` (`Unauthorized`) | `POST /api/mcp` | Provide a valid, non-revoked `pk_pact_...` token in `Authorization: Bearer` or `x-api-key` |
-| `401` | Challenge expired / signature failed | `POST /api/auth/verify` | Request a fresh nonce from `GET /api/auth/nonce` within 5 minutes and re-sign |
-| `405` | `Method Not Allowed` | `GET /api/mcp`, `DELETE /api/mcp` | Use `POST` for Streamable HTTP MCP requests |
-
-## Workflow validation error codes (`POST /api/workflows/validate`)
-
-| Issue `code` | Severity | Meaning |
-| --- | --- | --- |
-| `duplicate_node_id` | `error` | Two nodes share the same `id` |
-| `missing_input` / `missing_output` | `error` | Graph lacks at least one `"input"` or `"output"` node |
-| `empty_prompt` / `prompt_too_long` | `error` | Input Node prompt is blank or exceeds `4,000` characters |
-| `unknown_model` | `error` | Provider Node `providerId`/`modelId` not found in `catalog.ts` |
-| `invalid_edge` / `cycle_detected` | `error` | Edge violates `ALLOWED_TARGETS` or introduces a cycle |
-| `provider_key_missing` | `warning` | Provider requires `OPENAI_API_KEY` or `GROQ_API_KEY` not currently set |
-
-<Agent>
-### Agent Error Triage
-
-- Never retry `409` (`duplicate: true`) or `400` (`validation_error`, `treasury delta insufficient`) without changing the input or transaction.
-- Safe to retry: `404` on `/api/payments/verify` (RPC propagation lag) and `504` on `/api/inference`.
-</Agent>
+- `"Verified"` — Every entry recomputes cleanly against the previous entry's SHA-256 hash.
+- `"Tampering detected at entry N"` — Entry `N` (1-indexed) failed hash-chain or payload integrity verification.

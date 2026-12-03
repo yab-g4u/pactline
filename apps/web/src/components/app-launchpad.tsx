@@ -4,7 +4,13 @@ import "./app-launchpad.css";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Compass, Plug, Workflow } from "lucide-react";
+import {
+  ArrowRight,
+  FolderKanban,
+  Plug,
+  ShieldCheck,
+} from "lucide-react";
+import { loadStoredCases, verifyStoredAuditLog } from "@/lib/bidbox/client-store";
 
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -79,10 +85,10 @@ function DitherHoverCanvas({
           const idx = (y * cols + x) * 4;
           if (intensity > threshold) {
             const blend = radial * 0.45;
-            d[idx] = Math.round(116 + (220 - 116) * blend);
-            d[idx + 1] = Math.round(128 + (220 - 128) * blend);
-            d[idx + 2] = Math.round(255 + (232 - 255) * blend);
-            d[idx + 3] = Math.round(72 + radial * 70);
+            d[idx] = Math.round(79 + (116 - 79) * blend);
+            d[idx + 1] = Math.round(93 + (128 - 93) * blend);
+            d[idx + 2] = Math.round(224 + (255 - 224) * blend);
+            d[idx + 3] = Math.round(62 + radial * 58);
           } else {
             d[idx + 3] = 0;
           }
@@ -187,109 +193,108 @@ function LaunchCard({
 }
 
 export function AppLaunchpad({
-  workflowCount,
-  executionCount,
-  configuredCount,
-  providerCount,
+  geminiConfigured,
+  backendConfigured,
 }: {
-  workflowCount: number;
-  executionCount: number;
-  configuredCount: number;
-  providerCount: number;
+  geminiConfigured: boolean;
+  backendConfigured: boolean;
 }) {
-  const [morphEnter, setMorphEnter] = useState(false);
+  const [caseCount, setCaseCount] = useState(2);
+  const [auditCount, setAuditCount] = useState(2);
+  const [auditStatus, setAuditStatus] = useState("Verified");
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem("pl-morph-enter") === "1") {
-        sessionStorage.removeItem("pl-morph-enter");
-        setMorphEnter(true);
-      }
-    } catch {
-      // ignore storage access issues
-    }
+    const loaded = loadStoredCases();
+    setCaseCount(loaded.length);
+    verifyStoredAuditLog().then(({ entries, result }) => {
+      setAuditCount(entries.length);
+      setAuditStatus(result.statusLabel);
+    });
   }, []);
 
   return (
     <div className="lp-root">
-      <div className={`lp-wrap${morphEnter ? " lp-enter" : ""}`}>
+      <div className="lp-wrap">
         <section className="lp-sec lp-hero">
           <div className="lp-kicker">
-            <span>Pactline Control Plane</span>
+            <span>BidBox Review Desk</span>
             <span aria-hidden="true">/</span>
-            <span className="lp-kicker-accent">Overview</span>
+            <span className="lp-kicker-accent">
+              {backendConfigured ? "Connected API" : "Sandbox Mode"}
+            </span>
           </div>
-          <h1>What would you like to do?</h1>
+          <h1>Prepare a cited review file.</h1>
           <p>
-            Choose how you want to work with Pactline. Design multi-provider visual pipelines,
-            connect your AI agents via MCP, or benchmark live providers.
+            BidBox reads tender documents, checks submitted bids against committee-locked criteria,
+            computes price &amp; date math in code, and compiles a signed review pack. Committees decide;
+            BidBox never ranks or recommends an award.
           </p>
         </section>
 
-        <section className="lp-sec lp-grid" aria-label="Primary workspaces">
+        <section className="lp-sec lp-grid" aria-label="Primary BidBox destinations">
           <LaunchCard
             index="01"
-            title="Visual Workspace"
-            description="Design, execute, and compare multi-provider AI inference pipelines visually on an interactive DAG canvas with live token tracking."
-            capabilities="Parallel inference · Response diffing · Policy router"
-            stat={`${workflowCount} saved workflows · ${executionCount} recorded runs`}
-            cta="Open Workspace"
-            href="/app/workspace"
-            icon={<Workflow size={18} />}
+            title="Procurement Cases"
+            description="Open tender evaluations or post-award contract reviews. Extract & lock requirements (Gate a), inspect verbatim page quotes, check arithmetic & price outliers, and export PDFs."
+            capabilities="Cited quotes · Gate (a)(b)(c) · Deterministic math"
+            stat={`${caseCount} active cases · Ethiopia (ETB) & Kenya (KES) profiles`}
+            cta="Open Cases"
+            href="/app/cases"
+            icon={<FolderKanban size={18} />}
           />
 
           <LaunchCard
             index="02"
-            title="MCP Integration"
-            description="Connect Pactline to Claude, Cursor, Claude Code, and compatible Streamable HTTP agents with scoped developer API keys."
-            capabilities="Streamable HTTP · 4 remote tools · Verified telemetry"
-            stat="search_providers · compare_models · run_inference · get_usage"
-            cta="Open MCP Console"
-            href="/app/mcp"
-            icon={<Plug size={18} />}
+            title="Tamper-Evident Audit Log"
+            description="Every gate sign-off, requirement lock, document upload, and AI finding is chained with SHA-256 digests. Run one-click integrity verification before closing any review."
+            capabilities="SHA-256 chain · Human attribution · Tamper check"
+            stat={`${auditCount} chained entries · Integrity: ${auditStatus}`}
+            cta="Inspect Audit Log"
+            href="/app/audit"
+            icon={<ShieldCheck size={18} />}
           />
 
           <LaunchCard
             index="03"
-            title="Marketplace"
-            description="Discover inference providers, inspect measured probe latencies, compare catalog model rates, and settle on Solana devnet."
-            capabilities="Provider discovery · Model matrix · Devnet USDC"
-            stat={`${configuredCount} of ${providerCount} providers configured`}
-            cta="Explore Providers"
-            href="/app/marketplace"
-            icon={<Compass size={18} />}
+            title="Integrations & Honesty Map"
+            description="See what is Live vs Sandbox vs Planned. Configure BIDBOX_API_URL, review token pricing, inspect MCP config snippets, or embed the review panel via iframe."
+            capabilities="Live status · MCP snippet · Embeddable panel"
+            stat={geminiConfigured ? "Gemini extraction ready · Sandbox email not connected" : "Deterministic Sandbox · Add GEMINI_API_KEY to enable AI extraction"}
+            cta="View Integrations"
+            href="/app/integrations"
+            icon={<Plug size={18} />}
           />
         </section>
 
-        <section className="lp-sec lp-secondary" aria-label="Direct tools">
-          <Link href="/app/playground" className="lp-sec-link">
+        <section className="lp-sec lp-secondary" aria-label="Quick links">
+          <Link href="/app/cases/case-et-med-2026-041" className="lp-sec-link">
             <div>
-              <div className="lp-sec-link-title">Inference Playground</div>
-              <div className="lp-sec-link-sub">Direct POST /api/inference prompt runner</div>
+              <div className="lp-sec-link-title">Medicine Tender Sample</div>
+              <div className="lp-sec-link-sub">Synthetic MOE-MOH-2026-041 · 5 bids</div>
             </div>
             <ArrowRight size={14} />
           </Link>
 
-          <Link href="/app/settlement" className="lp-sec-link">
+          <Link href="/app/cases/case-post-award-2026-019" className="lp-sec-link">
             <div>
-              <div className="lp-sec-link-title">USDC Settlement</div>
-              <div className="lp-sec-link-sub">Solana devnet SPL balance verification</div>
+              <div className="lp-sec-link-title">Post-Award Contract Review</div>
+              <div className="lp-sec-link-sub">Synthetic PA-2026-019 price &amp; delivery check</div>
             </div>
             <ArrowRight size={14} />
           </Link>
 
-          <Link href="/app/analytics" className="lp-sec-link">
+          <Link href="/app/glossary" className="lp-sec-link">
             <div>
-              <div className="lp-sec-link-title">Usage &amp; Analytics</div>
-              <div className="lp-sec-link-sub">Spend, tokens &amp; execution telemetry</div>
+              <div className="lp-sec-link-title">Words Explained</div>
+              <div className="lp-sec-link-sub">Plain-language procurement &amp; technical glossary</div>
             </div>
             <ArrowRight size={14} />
           </Link>
 
-          <Link href="/app/settings" className="lp-sec-link">
+          <Link href="/embed/review" className="lp-sec-link">
             <div>
-              <div className="lp-sec-link-title">Settings &amp; Keys</div>
-              <div className="lp-sec-link-sub">API keys, wallet &amp; preferences</div>
+              <div className="lp-sec-link-title">Embeddable Review Panel</div>
+              <div className="lp-sec-link-sub">Iframe-safe committee review card view</div>
             </div>
             <ArrowRight size={14} />
           </Link>

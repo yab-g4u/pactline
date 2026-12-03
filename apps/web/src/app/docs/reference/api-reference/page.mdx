@@ -1,79 +1,35 @@
 ---
 title: "API Reference"
-description: "Complete endpoint index and OpenAPI 3.1.0 reference for Pactline's Solana payment, inference gateway, workflow, MCP, and auth APIs."
+description: "HTTP endpoints exposed by BidBox for health status, server-side Gemini extraction, institutional backend proxying, and sessions."
 order: 1
-tags: ["api", "openapi", "reference", "solana", "endpoints"]
+tags: ["api", "openapi", "reference", "endpoints"]
 related:
   - "/docs/reference/authentication"
   - "/docs/reference/error-codes"
-  - "/docs/solana-payments/transaction-verification"
-agent:
-  task: "Inspect all HTTP endpoints exposed by Pactline and fetch the OpenAPI 3.1.0 schema"
-  outcome: "Exact route, HTTP method, auth requirement, and link to /openapi.json"
-  files:
-    - "apps/web/public/openapi.json"
-    - "apps/web/src/app/api/health/route.ts"
 ---
 
-Pactline publishes a live machine-readable OpenAPI 3.1.0 specification at [`/openapi.json`](/openapi.json) (and via `/.well-known/api-catalog`). Every route listed below maps directly to an implemented Next.js Route Handler under `apps/web/src/app/api`.
+BidBox publishes an OpenAPI 3.1.0 specification at [`/openapi.json`](/openapi.json). Every endpoint maps directly to a route handler under `apps/web/src/app/api`.
 
-## Solana payments & settlement
-
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/payments/config` | Public | Returns active Solana cluster, RPC URL, USDC mint, `treasury`, `feeUsdc`, `feeBaseUnits`, and `configured` flag |
-| `POST` | `/api/payments/verify` | Public (validated on-chain) | Verifies an SPL Token `transferChecked` signature on Solana via `getParsedTransaction` (`confirmed`) and guards replays (`409`) |
-
-## AI inference & marketplace
+## Procurement AI & Backend Proxy
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/providers` | Public | Returns provider catalog and live upstream probe health (`?refresh=1` forces fresh probes) |
-| `POST` | `/api/inference` | Same-origin | Executes chat inference (`pollinations`, `openai`, `groq`) and returns measured tokens, latency, and USD cost |
-| `GET` | `/api/health` | Public | Service status, active Solana cluster, `PACTLINE_PROGRAM_ID`, provider key status, and `settlementConfigured` |
+| `GET` | `/api/health` | Public | Returns `{ status: "ok", service: "bidbox-web", sandboxMode, aiConfigured, backendConfigured }` |
+| `POST` | `/api/bidbox/ai` | Same-origin | Runs Gemini document reading (`GEMINI_API_KEY` required; returns `503` if unset) and filters results through `verifyQuoteOnPage` and `lintGeneratedText` |
+| `POST` | `/api/bidbox/backend` | Same-origin | Proxies sync payloads to institutional `BIDBOX_API_URL` (returns `503` when unset) |
 
-## Visual workflows & executions
-
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/workflows` | Public | Lists saved workflows (including `smart-inference-route` preset) |
-| `POST` | `/api/workflows` | Public | Saves or updates a `WorkflowDefinition` |
-| `GET`, `PUT`, `DELETE` | `/api/workflows/{id}` | Public | Fetches, updates, or deletes a workflow by ID |
-| `POST` | `/api/workflows/validate` | Public | Validates DAG edges, prompts, models, and returns concurrent `executionOrder` waves |
-| `POST` | `/api/workflows/execute` | Public | Executes a workflow (returns JSON or SSE event stream when `stream: true`) |
-| `GET`, `POST` | `/api/executions` | Public | Lists saved `WorkflowExecution` runs (`?workflowId=...`) or saves a run |
-
-## MCP & API keys
+## Authentication & Sessions
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/mcp` | `Bearer pk_pact_...` or `x-api-key` | Inference Marketplace MCP server (`search_providers`, `compare_models`, `run_inference`, `get_usage`) |
-| `GET`, `POST` | `/api/mcp/keys` | Session cookie | Lists caller's API keys or creates a new `pk_pact_...` key |
-| `DELETE` | `/api/mcp/keys/{keyId}` | Session cookie | Revokes an API key |
+| `GET` | `/api/auth/session` | Cookie | Returns `{ authenticated, user }` for `bidbox_session` |
+| `POST` | `/api/auth/login` | Public | Committee reviewer login |
+| `POST` | `/api/auth/signup` | Public | Create reviewer account (`scrypt` salted password hash) |
+| `POST` | `/api/auth/demo` | Public | Start an instant Sandbox committee session |
+| `POST` | `/api/auth/logout` | Cookie | Clear the `bidbox_session` cookie |
 
-## Authentication & sessions
+## Discovery & Embed
 
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/auth/nonce` | Public | Issues a 5-minute cryptographic nonce (`32` hex chars) for Solana wallet sign-in |
-| `POST` | `/api/auth/verify` | Public | Verifies Ed25519 Solana wallet signature against `buildAuthMessage(address, nonce)` and sets `pactline_session` cookie |
-| `GET` | `/api/auth/session` | Cookie | Returns `{ authenticated, user }` |
-| `POST` | `/api/auth/login` | Public | Email/password workspace login |
-| `POST` | `/api/auth/signup` | Public | Creates a new workspace account (`scrypt` salted hash) |
-| `POST` | `/api/auth/demo` | Public | Starts a demo workspace session |
-| `POST` | `/api/auth/guest` | Public | Starts a guest workspace session |
-| `POST` | `/api/auth/logout` | Cookie | Clears the `pactline_session` cookie |
-
-## Documentation & discovery endpoints
-
+- [`/embed/review`](/embed/review) — Compact iframe-ready committee review panel
 - [`/openapi.json`](/openapi.json) — OpenAPI 3.1.0 JSON schema
-- [`/llms.txt`](/llms.txt) & [`/llms-full.txt`](/llms-full.txt) — LLM documentation index & full markdown corpus
-- [`/AGENTS.md`](/AGENTS.md) & [`/skill.md`](/skill.md) — Agent rules & Solana skill package
-- [`/api/docs`](/api/docs) — Docs search API (`?query=...`)
-- [`/mcp`](/mcp) (`/api/docs/mcp`) — Read-only Documentation MCP server
-
-<Agent>
-### Agent OpenAPI Discovery
-
-- Always read `/openapi.json` (`/.well-known/api-catalog`) for exact request/response schemas when generating client integrations.
-</Agent>
+- [`/llms.txt`](/llms.txt) — Machine-readable route & safeguard overview

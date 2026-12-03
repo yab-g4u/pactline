@@ -1,26 +1,26 @@
 :root {
   color-scheme: light;
-  --paper: #f4f2ec;
-  --paper-2: #eeebe2;
-  --paper-3: #e8e4d9;
-  --ink: #151612;
-  --ink-2: #26271f;
-  --muted: #6c6b61;
-  --muted-2: #8d8b7f;
-  --line: #d8d4c7;
-  --line-strong: #b9b4a5;
-  --accent: #1f5c45;
-  --accent-2: #2d7a5c;
-  --accent-soft: #e3ece5;
-  --ok: #1f6b4a;
-  --ok-soft: #e2eee6;
-  --warn: #965a18;
-  --warn-soft: #f2e7d5;
-  --bad: #a23b2b;
-  --bad-soft: #f4e3de;
-  --display: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --max: 1320px;
+  --paper: #fbfbfc;
+  --paper-2: #ffffff;
+  --paper-3: #f3f4f8;
+  --ink: #0b0b0f;
+  --ink-2: #262730;
+  --muted: #555560;
+  --muted-2: #767685;
+  --line: rgba(15, 18, 35, 0.11);
+  --line-strong: rgba(15, 18, 35, 0.19);
+  --accent: #4f5de0;
+  --accent-2: #3c49c9;
+  --accent-soft: rgba(79, 93, 224, 0.1);
+  --ok: #12804a;
+  --ok-soft: rgba(18, 128, 74, 0.11);
+  --warn: #9e6200;
+  --warn-soft: rgba(158, 98, 0, 0.11);
+  --bad: #c43131;
+  --bad-soft: rgba(196, 49, 49, 0.11);
+  --display: "Geist", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --max: 1192px;
 }
 
 @layer base {

@@ -32,6 +32,7 @@
     "@farming-labs/docs": "^0.2.152",
     "@farming-labs/next": "^0.2.152",
     "@farming-labs/theme": "^0.2.152",
+    "@google/genai": "^3.7.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/three": "^0.187.0",
     "@xyflow/react": "^13.0.3",

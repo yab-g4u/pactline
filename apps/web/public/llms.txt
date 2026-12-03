@@ -1,31 +1,25 @@
-# Pactline
+# BidBox
 
-> Inference routing, parallel workflow execution, live provider probing, and Solana devnet USDC settlement.
+> AI assistant for public procurement review teams. Prepares cited review files for human committees. Never awards contracts, never ranks bidders, never uses accusatory wording.
 
 ## Key Web Routes
-- `/` — Product overview and architecture preview
-- `/how-it-works` — Architecture, parallel execution, and honest failure boundaries
-- `/marketplace` — Public inference provider catalog and live endpoint probe snapshots
-- `/developers` — Gateway HTTP, SSE workflow, and MCP integration reference
-- `/pricing` — Token catalog pricing and Solana USDC settlement structure
+- `/` — Product overview, safeguards, and live health check
+- `/how-it-works` — Architecture, hard rules 1–9, and human gates
+- `/developers` — HTTP endpoints, server Gemini proxy, and iframe embed integration
+- `/pricing` — Sandbox local mode vs institution deployment and token rate transparency
 - `/docs` — Full documentation
-- `/login` — Sign in to access the authenticated workspace
-- `/app` — Authenticated Pactline control plane
+- `/login` — Sign in or enter Sandbox review desk
+- `/app` — Overview & quick case launch
+- `/app/cases` — Active tender & post-award cases
+- `/app/cases/case-et-med-2026-041` — Ethiopia (ETB) public medicine tender sample
+- `/app/cases/case-post-award-2026-019` — Post-award review sample
+- `/app/audit` — SHA-256 hash-chained audit log & tamper detector
+- `/app/integrations` — Live vs Sandbox vs Planned integration surface & MCP blueprint
+- `/app/glossary` — Words Explained plain-language procurement glossary
+- `/embed/review` — Embeddable procurement review panel
 
 ## API Endpoints
-- `GET /api/health` — Service health status
-- `GET /api/providers` — Catalog providers and live health/latency probe snapshots
-- `POST /api/inference` — Execute authenticated inference against a provider/model
-- `GET /api/workflows` — List saved visual workflows
-- `POST /api/workflows/validate` — Validate a DAG workflow graph
-- `POST /api/workflows/execute` — Execute a workflow graph (JSON or `text/event-stream`)
-- `GET /api/payments/config` — Solana devnet cluster, USDC mint, and treasury wallet status
-- `POST /api/payments/verify` — Verify an on-chain Solana devnet USDC settlement signature
-- `GET /api/payments` — List verified Solana devnet settlement receipts
-- `POST /api/mcp` — Model Context Protocol endpoint (Bearer API key authenticated)
-
-## MCP Tools
-- `search_providers` — Filter providers and models by provider ID or capability
-- `compare_models` — Compare catalog token rates and measured execution statistics
-- `run_inference` — Run inference through the Pactline gateway
-- `get_usage` — Inspect recorded request usage and spend for the authenticated key owner
+- `GET /api/health` — Service health, Sandbox mode, and Gemini/backend key configuration status
+- `POST /api/bidbox/ai` — Server-side Gemini extraction proxy with quote & policy filtering (HTTP 503 when unset)
+- `POST /api/bidbox/backend` — Optional proxy to external institutional `BIDBOX_API_URL`
+- `GET /api/auth/session` — Session lookup (`bidbox_session`)

@@ -3,36 +3,31 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { cookies } from "next/headers";
-import { PublicKey } from "@solana/web3.js";
-import { buildAuthMessage } from "./auth-message";
-import type { Session } from "./session";
 
-export const SESSION_COOKIE_NAME = "pactline_session";
+export const SESSION_COOKIE_NAME = "bidbox_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
-const NONCE_TTL_MS = 5 * 60 * 1000;
 
-export interface PactlineUser {
+export interface BidBoxUser {
   id: string;
   name: string;
   email: string;
-  role: "developer" | "demo";
+  role: "officer" | "sandbox";
   createdAt: string;
 }
 
-interface StoredUserRecord extends PactlineUser {
+interface StoredUserRecord extends BidBoxUser {
   passwordHash: string;
   salt: string;
 }
 
 const globalForAuth = globalThis as typeof globalThis & {
-  __pactlineSessionSecret?: string;
-  __pactlineUsers?: Map<string, StoredUserRecord>;
-  __pactlineUsersLoaded?: boolean;
-  __pactlineNonces?: Map<string, number>;
+  __bidboxSessionSecret?: string;
+  __bidboxUsers?: Map<string, StoredUserRecord>;
+  __bidboxUsersLoaded?: boolean;
 };
 
 function resolveDataDir(): string {
-  return process.env.PACTLINE_DATA_DIR?.trim() || path.join(os.tmpdir(), "pactline-workspace-data");
+  return process.env.BIDBOX_DATA_DIR?.trim() || path.join(os.tmpdir(), "bidbox-workspace-data");
 }
 
 function sessionSecretFilePath(): string {
@@ -40,30 +35,30 @@ function sessionSecretFilePath(): string {
 }
 
 function getSessionSecret(): string {
-  const envSecret = process.env.PACTLINE_SESSION_SECRET?.trim();
+  const envSecret = process.env.BIDBOX_SESSION_SECRET?.trim();
   if (envSecret) {
     return envSecret;
   }
-  if (globalForAuth.__pactlineSessionSecret) {
-    return globalForAuth.__pactlineSessionSecret;
+  if (globalForAuth.__bidboxSessionSecret) {
+    return globalForAuth.__bidboxSessionSecret;
   }
   try {
     const file = sessionSecretFilePath();
     if (fs.existsSync(file)) {
       const stored = fs.readFileSync(file, "utf8").trim();
       if (stored.length >= 32) {
-        globalForAuth.__pactlineSessionSecret = stored;
+        globalForAuth.__bidboxSessionSecret = stored;
         return stored;
       }
     }
     const generated = crypto.randomBytes(32).toString("hex");
     fs.mkdirSync(resolveDataDir(), { recursive: true });
     fs.writeFileSync(file, generated, { encoding: "utf8", mode: 0o600 });
-    globalForAuth.__pactlineSessionSecret = generated;
+    globalForAuth.__bidboxSessionSecret = generated;
     return generated;
   } catch {
-    globalForAuth.__pactlineSessionSecret = crypto.randomBytes(32).toString("hex");
-    return globalForAuth.__pactlineSessionSecret;
+    globalForAuth.__bidboxSessionSecret = crypto.randomBytes(32).toString("hex");
+    return globalForAuth.__bidboxSessionSecret;
   }
 }
 
@@ -72,11 +67,11 @@ function usersFilePath(): string {
 }
 
 function getUsersMap(): Map<string, StoredUserRecord> {
-  if (!globalForAuth.__pactlineUsers) {
-    globalForAuth.__pactlineUsers = new Map();
+  if (!globalForAuth.__bidboxUsers) {
+    globalForAuth.__bidboxUsers = new Map();
   }
-  if (!globalForAuth.__pactlineUsersLoaded) {
-    globalForAuth.__pactlineUsersLoaded = true;
+  if (!globalForAuth.__bidboxUsersLoaded) {
+    globalForAuth.__bidboxUsersLoaded = true;
     try {
       const file = usersFilePath();
       if (fs.existsSync(file)) {
@@ -84,7 +79,7 @@ function getUsersMap(): Map<string, StoredUserRecord> {
         if (Array.isArray(parsed)) {
           for (const u of parsed) {
             if (u && typeof u.email === "string") {
-              globalForAuth.__pactlineUsers.set(u.email.toLowerCase(), u);
+              globalForAuth.__bidboxUsers.set(u.email.toLowerCase(), u);
             }
           }
         }
@@ -92,20 +87,20 @@ function getUsersMap(): Map<string, StoredUserRecord> {
     } catch {
       // Fall back to empty in-memory map.
     }
-    if (!globalForAuth.__pactlineUsers.has("demo@pactline.local")) {
+    if (!globalForAuth.__bidboxUsers.has("committee@bidbox.local")) {
       const salt = crypto.randomBytes(16).toString("hex");
-      globalForAuth.__pactlineUsers.set("demo@pactline.local", {
-        id: "usr_demo_workspace",
-        name: "Developer Workspace",
-        email: "demo@pactline.local",
-        role: "demo",
+      globalForAuth.__bidboxUsers.set("committee@bidbox.local", {
+        id: "usr_demo_committee",
+        name: "Procurement Committee Sandbox",
+        email: "committee@bidbox.local",
+        role: "sandbox",
         createdAt: "2026-01-01T00:00:00.000Z",
         salt,
-        passwordHash: hashPassword("pactline-demo", salt),
+        passwordHash: hashPassword("bidbox-sandbox", salt),
       });
     }
   }
-  return globalForAuth.__pactlineUsers;
+  return globalForAuth.__bidboxUsers;
 }
 
 function persistUsers(map: Map<string, StoredUserRecord>): void {
@@ -130,9 +125,9 @@ export function createUserAccount(input: {
   name: string;
   email: string;
   password: string;
-}): PactlineUser {
+}): BidBoxUser {
   const email = input.email.trim().toLowerCase();
-  const name = input.name.trim() || email.split("@")[0] || "Developer";
+  const name = input.name.trim() || email.split("@")[0] || "Review Officer";
   if (!email || !email.includes("@")) {
     throw new Error("A valid email address is required.");
   }
@@ -150,7 +145,7 @@ export function createUserAccount(input: {
     id: `usr_${crypto.randomUUID().slice(0, 10)}`,
     name,
     email,
-    role: "developer",
+    role: "officer",
     createdAt: new Date().toISOString(),
     salt,
     passwordHash: hashPassword(input.password, salt),
@@ -168,7 +163,7 @@ export function createUserAccount(input: {
   };
 }
 
-export function authenticateUser(emailInput: string, password: string): PactlineUser | null {
+export function authenticateUser(emailInput: string, password: string): BidBoxUser | null {
   const email = emailInput.trim().toLowerCase();
   const map = getUsersMap();
   const record = map.get(email);
@@ -191,22 +186,22 @@ export function authenticateUser(emailInput: string, password: string): Pactline
   };
 }
 
-export function createDemoSessionUser(): PactlineUser {
+export function createDemoSessionUser(): BidBoxUser {
   return {
-    id: "usr_demo_workspace",
-    name: "Developer Workspace",
-    email: "dev@pactline.local",
-    role: "demo",
+    id: "usr_demo_committee",
+    name: "Sandbox Review Committee",
+    email: "committee@bidbox.local",
+    role: "sandbox",
     createdAt: new Date().toISOString(),
   };
 }
 
 interface SessionPayload {
-  user: PactlineUser;
+  user: BidBoxUser;
   exp: number;
 }
 
-export function signSessionToken(user: PactlineUser): string {
+export function signSessionToken(user: BidBoxUser): string {
   const payload: SessionPayload = {
     user,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
@@ -219,7 +214,7 @@ export function signSessionToken(user: PactlineUser): string {
   return `${encoded}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined | null): PactlineUser | null {
+export function verifySessionToken(token: string | undefined | null): BidBoxUser | null {
   if (!token || !token.includes(".")) {
     return null;
   }
@@ -253,7 +248,7 @@ export function verifySessionToken(token: string | undefined | null): PactlineUs
   }
 }
 
-export async function getServerSessionUser(): Promise<PactlineUser | null> {
+export async function getServerSessionUser(): Promise<BidBoxUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(token);
@@ -350,90 +345,4 @@ export function sanitizeRedirectPath(nextPath: string | null | undefined, fallba
     return fallback;
   }
   return trimmed;
-}
-
-function getNonceMap(): Map<string, number> {
-  if (!globalForAuth.__pactlineNonces) {
-    globalForAuth.__pactlineNonces = new Map();
-  }
-  return globalForAuth.__pactlineNonces;
-}
-
-export async function issueNonce(): Promise<string> {
-  const map = getNonceMap();
-  const now = Date.now();
-  for (const [key, expiresAt] of map.entries()) {
-    if (expiresAt <= now) {
-      map.delete(key);
-    }
-  }
-  const nonce = crypto.randomBytes(16).toString("hex");
-  map.set(nonce, now + NONCE_TTL_MS);
-  return nonce;
-}
-
-export async function consumeNonce(nonce: string): Promise<boolean> {
-  const map = getNonceMap();
-  const expiresAt = map.get(nonce);
-  map.delete(nonce);
-  if (!expiresAt) {
-    return false;
-  }
-  return expiresAt > Date.now();
-}
-
-export function verifyWalletSignature(
-  address: string,
-  signatureBase64: string,
-  nonce: string,
-): boolean {
-  try {
-    const pubkeyBytes = new PublicKey(address).toBytes();
-    if (pubkeyBytes.length !== 32) {
-      return false;
-    }
-    const spkiPrefix = Buffer.from("302a300506032b6570032100", "hex");
-    const publicKey = crypto.createPublicKey({
-      key: Buffer.concat([spkiPrefix, Buffer.from(pubkeyBytes)]),
-      format: "der",
-      type: "spki",
-    });
-    const message = buildAuthMessage(address, nonce);
-    const sigBytes = Buffer.from(signatureBase64, "base64");
-    return crypto.verify(null, Buffer.from(message, "utf8"), publicKey, sigBytes);
-  } catch {
-    return false;
-  }
-}
-
-export async function setSessionCookie(session: Session, request?: Request): Promise<string> {
-  const user: PactlineUser =
-    session.mode === "wallet" && session.address
-      ? {
-          id: `usr_wallet_${session.address.slice(0, 8)}`,
-          name: `${session.address.slice(0, 4)}…${session.address.slice(-4)}`,
-          email: `${session.address.slice(0, 8)}@wallet.pactline.local`,
-          role: "demo",
-          createdAt: new Date(session.iat).toISOString(),
-        }
-      : {
-          id: "usr_guest_workspace",
-          name: "Guest Workspace",
-          email: "guest@pactline.local",
-          role: "demo",
-          createdAt: new Date(session.iat).toISOString(),
-        };
-
-  const token = signSessionToken(user);
-  if (request) {
-    return buildSessionCookieHeader(request, token);
-  }
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
-    maxAge: SESSION_TTL_SECONDS,
-  });
-  return `${SESSION_COOKIE_NAME}=${token}; Path=/; Max-Age=${SESSION_TTL_SECONDS}; HttpOnly; SameSite=Lax`;
 }

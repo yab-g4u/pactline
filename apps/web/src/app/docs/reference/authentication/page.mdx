@@ -1,66 +1,32 @@
 ---
 title: "Authentication"
-description: "Solana Ed25519 wallet sign-in, HMAC-signed HTTP-only workspace sessions, and SHA-256 MCP Bearer API keys."
+description: "Committee reviewer sessions, Sandbox quick entry, and same-origin API protection."
 order: 2
-tags: ["authentication", "solana", "ed25519", "cookies", "api-keys"]
+tags: ["authentication", "cookies", "sessions"]
 related:
-  - "/docs/solana-payments/wallet-connection"
-  - "/docs/agent-integration/connecting-mcp-clients"
   - "/docs/reference/api-reference"
-agent:
-  task: "Authenticate to Pactline using Solana Ed25519 wallet signatures or MCP Bearer tokens"
-  outcome: "Verified pactline_session cookie or pk_pact_ API key authentication"
-  files:
-    - "apps/web/src/lib/auth.ts"
-    - "apps/web/src/lib/auth-message.ts"
-    - "apps/web/src/app/api/auth/nonce/route.ts"
-    - "apps/web/src/app/api/auth/verify/route.ts"
+  - "/docs/reference/error-codes"
 ---
 
-Pactline uses two complementary authentication mechanisms: **Solana Ed25519 wallet sign-in (and workspace sessions)** for web users, and **`pk_pact_...` Bearer API keys** for headless MCP agents.
+BidBox uses HTTP-only HMAC-signed session cookies (`bidbox_session`) for reviewer sessions alongside instant Sandbox access so committees can inspect sample tenders without setup friction.
 
-## 1. Solana wallet authentication (Ed25519)
+## 1. Reviewer sessions (`bidbox_session`)
 
-Web users can authenticate with their Solana wallet without sharing any password:
+- `POST /api/auth/signup` & `POST /api/auth/login`: Stores salted `scrypt` password hashes server-side and sets an HTTP-only `bidbox_session` cookie (7-day TTL).
+- `POST /api/auth/demo`: Starts an instant committee Sandbox session.
+- `GET /api/auth/session`: Returns `{ authenticated: boolean, user: BidBoxUser | null }`.
+- `POST /api/auth/logout`: Clears the active session cookie.
 
-1. **Request challenge**: Client calls `GET /api/auth/nonce`. Server issues a single-use random `nonce` valid for `5` minutes (`NONCE_TTL_MS = 300_000`).
-2. **Build deterministic message**: Client constructs the exact string via `buildAuthMessage(address, nonce)` (`apps/web/src/lib/auth-message.ts`) and calls `wallet.signMessage(encodedMessage)`.
-3. **Verify Ed25519 signature**: Client posts `{ address, signature, nonce }` (base64 signature) to `POST /api/auth/verify`.
-4. **Node crypto verification**: Server consumes the nonce (preventing replay), converts the 32-byte `PublicKey(address)` to SPKI DER format, and validates the Ed25519 signature via `crypto.verify(null, messageBytes, publicKey, sigBytes)`.
-5. **Issue cookie**: Sets `pactline_session` (`HttpOnly`, 7-day TTL, HMAC-SHA256 signed with `PACTLINE_SESSION_SECRET`).
+## 2. Three named-person gates
 
-## 2. Email, Demo, and Guest workspace sessions
+Independent of login state, BidBox enforces named accountability at three governance checkpoints:
 
-For local development or users without a browser wallet extension during onboarding:
+- **Gate (a)**: Lock tender criteria
+- **Gate (b)**: Approve clarification drafts
+- **Gate (c)**: Finalise report export
 
-- `POST /api/auth/signup` & `POST /api/auth/login`: Stores salted `scrypt` password hashes in `PACTLINE_DATA_DIR/users.json`.
-- `POST /api/auth/demo`: Issues a session for `usr_demo_workspace` (`Developer Workspace`).
-- `POST /api/auth/guest`: Issues a guest workspace session.
-- `GET /api/auth/session`: Returns `{ authenticated: boolean, user: PactlineUser | null }`.
+Each gate records both the signer's **Name** and **Role** into the SHA-256 hash-chained audit log.
 
-## 3. MCP API key authentication (`pk_pact_...`)
+## 3. Same-origin API protection
 
-External agents connecting to `POST /api/mcp` authenticate with an API key created via `POST /api/mcp/keys` (requires an active `pactline_session` cookie or falls back to key management in `/app/settings/mcp`):
-
-```http
-Authorization: Bearer pk_pact_8f2a1c90...
-```
-
-or:
-
-```http
-x-api-key: pk_pact_8f2a1c90...
-```
-
-Keys are hashed with `SHA-256` and compared via `crypto.timingSafeEqual`. Revoked keys (`revokedAt !== null`) are rejected with HTTP `401` and JSON-RPC error `-32001`.
-
-## 4. Same-origin guard on `/api/inference`
-
-Browser calls to `POST /api/inference` enforce `isSameOriginRequest(request)` to prevent cross-site inference abuse (`sec-fetch-site: cross-site` returns `403`). Server-to-server callers without an `Origin` header or external MCP clients should use `POST /api/mcp` with a `pk_pact_...` key.
-
-<Agent>
-### Agent Auth Rules
-
-- External agents must always use `Authorization: Bearer pk_pact_...` against `POST /api/mcp` rather than attempting browser cookie auth.
-- Wallet signatures use raw Ed25519 (`crypto.verify(null, ...)`), base64-encoded, over `buildAuthMessage(address, nonce)`.
-</Agent>
+Browser requests to `POST /api/bidbox/ai` and `POST /api/bidbox/backend` enforce `isSameOriginRequest(request)` to reject cross-site forged calls (`403 Forbidden`).

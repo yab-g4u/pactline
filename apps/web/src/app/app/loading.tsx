@@ -4,17 +4,17 @@ export default function AppLoading() {
       style={{
         minHeight: "100dvh",
         width: "100%",
-        background: "#000",
+        background: "#fbfbfc",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: "#767680",
+        color: "#6b6c78",
         fontFamily: "var(--mono, ui-monospace, monospace)",
         fontSize: 12,
         letterSpacing: "0.06em",
       }}
     >
-      LOADING PACTLINE…
+      LOADING BIDBOX REVIEW DESK…
     </div>
   );
 }

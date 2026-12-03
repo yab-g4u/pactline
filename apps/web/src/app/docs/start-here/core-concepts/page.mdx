@@ -1,59 +1,38 @@
 ---
 title: "Core Concepts"
-description: "Key primitives across Pactline: measured evidence, USDC settlement, token cost accounting, visual DAG workflows, and MCP tools."
+description: "The nine hard rules governing every screen, prompt, calculation, and report in BidBox."
 order: 4
-tags: ["concepts", "solana", "usdc", "evidence", "workflows"]
+tags: ["concepts", "governance", "evidence", "gates"]
 related:
-  - "/docs/solana-payments/solana-integration-overview"
-  - "/docs/inference/token-usage-and-cost-calculation"
-  - "/docs/visual-workflows/workflow-overview"
+  - "/docs/start-here/introduction"
+  - "/docs/start-here/pactline-architecture"
 ---
 
-Understanding five core concepts will help you reason about every API endpoint and UI screen in Pactline.
+Nine non-negotiable rules govern every module in BidBox:
 
-## 1. Evidence-first telemetry (`measured` vs `catalog` vs `unconfigured`)
+## 1. Evidence or nothing
+Every finding cites a document name, page number, and exact quote. `verifyQuoteOnPage()` checks that the quoted string exists on that exact page's extracted text and every numeric token matches identically. Unverified claims are discarded.
 
-Pactline distinguishes real runtime measurements from static configuration:
+## 2. Zero AI arithmetic or date logic
+The AI never calculates sums, `qty × unitPrice`, currency totals, certificate expiry relative to tender deadlines, or Median/MAD statistics. All calculations execute in `apps/web/src/lib/bidbox/math.ts`.
 
-- **`measured`** — Live latency (`latencyMs`) from `/models` probes (`provider-probe.ts`), live completion responses (`POST /api/inference`), and real Solana RPC confirmations (`POST /api/payments/verify`).
-- **`catalog`** — Published per-million token rates (`inputPerMillionUsd`, `outputPerMillionUsd`) and capability tags in `apps/web/src/lib/catalog.ts`.
-- **`unconfigured`** — Missing server credentials (such as `OPENAI_API_KEY`, `GROQ_API_KEY`, or `PACTLINE_TREASURY`). Pactline surfaces exact HTTP `503` diagnostic errors rather than silently falling back to mock values.
+## 3. Criteria come strictly from the tender + Gate (a)
+Requirements are extracted solely from the uploaded tender document. Committee members may edit, delete, or add rules (tagged `Added by committee` with a mandatory reason) and must lock requirements at **Gate (a)** before bid evaluation runs.
 
-## 2. Solana USDC settlement & base units
+## 4. Strict 4-status discipline
+Compliance status is restricted exclusively to: **`Met`**, **`Not met`**, **`Missing`**, and **`Unclear`**. Image-only or unreadable pages route automatically to **`Unclear`** for human inspection.
 
-Solana USDC uses **6 decimal places** (`USDC_DECIMALS = 6`). Pactline converts human USDC amounts to integer `bigint` base units using `usdcToBaseUnits(amount)` before building SPL Token instructions or comparing on-chain token balances:
+## 5. Non-awarding, non-accusatory language
+BidBox never displays contract award decisions, rankings, or accusatory terms. Bidders always appear in **submission order**. Price comparisons are titled **"Information for the committee"**, and post-award concentration notices are neutral.
 
-- `0.05 USDC` (default `DEFAULT_SETTLEMENT_FEE_USDC`) = `50,000` base units (`"50000"`).
-- `1.00 USDC` = `1,000,000` base units.
+## 6. Three named-person gates
+Buttons for **Gate (a)** (lock requirements), **Gate (b)** (approve clarifications), and **Gate (c)** (finalise report) remain disabled until both **Name** and **Role** are entered.
 
-All on-chain transfers target the **Associated Token Account (ATA)** derived deterministically from the wallet public key and the USDC mint (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` on Devnet).
+## 7. Tamper-evident SHA-256 audit log
+Every upload, criteria change, gate signature, and export creates an entry linked to the previous entry's SHA-256 hash. Running **Verify log** returns either `Verified` or `Tampering detected at entry N`.
 
-## 3. Off-chain inference vs on-chain payment
+## 8. Company-level data only
+Personal email addresses, phone numbers, personal ID numbers, and signatory/contact names are redacted automatically when documents are uploaded (`redactPersonalData`).
 
-Pactline separates AI execution from Solana settlement so neither bottleneck degrades the other:
-
-- Prompts run directly over HTTPS to upstream model APIs (`Pollinations`, `OpenAI`, `Groq`) via `/api/inference` or workflow nodes.
-- Token usage is metered immediately upon completion.
-- USDC settlement runs on Solana Devnet and is independently verified by `/api/payments/verify`.
-
-<Callout title="Explicit boundary" type="info">
-Solana verifies **token movement and settlement finality**. It does not attest to model outputs or enforce subjective AI quality.
-</Callout>
-
-## 4. Visual DAG workflows
-
-A Pactline workflow is a directed acyclic graph (DAG) made of typed nodes (`input`, `model`, `compare`, `router`, `mcp_tool`, `output`). During execution, `validateWorkflowGraph` runs Kahn's topological sort to group independent nodes into concurrent **execution waves**—for example, running two `model` nodes in parallel before merging them in a `compare` or `router` node.
-
-## 5. Agent-ready MCP surface
-
-Pactline exposes two complementary Model Context Protocol (MCP) surfaces:
-
-- **Application MCP (`/api/mcp`)** — Authenticated via `pk_pact_` API keys so external agents (`Claude Code`, `Cursor`, `Codex`) can call `search_providers`, `compare_models`, `run_inference`, and `get_usage`.
-- **Documentation MCP (`/api/docs/mcp` and `/mcp`)** — Public MCP server for reading, searching, and inspecting Pactline's documentation and OpenAPI catalog.
-
-<Agent>
-### Concept Checkpoints for Agents
-
-- Never fabricate `latencyMs`, `usage`, or `signature` values; missing provider keys return HTTP 503 (`provider_unconfigured`), and missing `PACTLINE_TREASURY` returns HTTP 503 (`settlement_unconfigured`).
-- Always represent USDC amounts in `bigint` base units (`amount * 10^6`) when verifying SPL Token balance deltas.
-</Agent>
+## 9. Honest labels for Sandbox & missing keys
+Sandbox cases display **Sandbox** and **Synthetic** badges clearly. Clarification drafts show **Not sent — no email integration connected**, and missing `GEMINI_API_KEY` returns HTTP `503`.

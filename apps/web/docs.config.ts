@@ -7,20 +7,20 @@ export default defineDocs({
   theme: ledger({
     ui: {
       colors: {
-        primary: "#7480ff",
-        primaryForeground: "#000000",
-        ring: "#7480ff",
-        background: "#000000",
-        foreground: "#ffffff",
-        card: "#0a0a0c",
-        cardForeground: "#ffffff",
-        secondary: "#121216",
-        secondaryForeground: "#d4d4d4",
-        muted: "#121216",
-        mutedForeground: "#8d8d8d",
-        accent: "#191c34",
-        accentForeground: "#ffffff",
-        border: "rgba(255, 255, 255, 0.12)",
+        primary: "#4f5de0",
+        primaryForeground: "#ffffff",
+        ring: "#4f5de0",
+        background: "#fbfbfc",
+        foreground: "#0b0b0f",
+        card: "#ffffff",
+        cardForeground: "#0b0b0f",
+        secondary: "#f3f3f6",
+        secondaryForeground: "#2b2b33",
+        muted: "#f3f3f6",
+        mutedForeground: "#6a6a75",
+        accent: "#eef0fb",
+        accentForeground: "#0b0b0f",
+        border: "rgba(20, 20, 40, 0.12)",
       },
       typography: {
         font: {
@@ -58,18 +58,18 @@ export default defineDocs({
     },
   }),
   themeToggle: {
-    enabled: false,
-    default: "dark",
+    enabled: true,
+    default: "light",
   },
   nav: {
-    title: "Pactline Docs",
+    title: "BidBox Docs",
     url: "/docs/start-here/introduction",
     links: [
       { label: "← Back to Home", href: "/" },
-      { label: "Marketplace", href: "/marketplace" },
-      { label: "Workspace", href: "/app/workspace" },
-      { label: "Settlement", href: "/app/settlement" },
-      { label: "Launch App", href: "/app" },
+      { label: "Cases", href: "/app/cases" },
+      { label: "Audit Log", href: "/app/audit" },
+      { label: "Integrations", href: "/app/integrations" },
+      { label: "Review Desk", href: "/app" },
     ],
   },
   sidebar: {
@@ -85,62 +85,6 @@ export default defineDocs({
         { slug: "quickstart" },
         { slug: "pactline-architecture" },
         { slug: "core-concepts" },
-      ],
-    },
-    {
-      slug: "solana-payments",
-      children: [
-        { slug: "solana-integration-overview" },
-        { slug: "why-solana-for-inference-payments" },
-        { slug: "wallet-connection" },
-        { slug: "devnet-setup" },
-        { slug: "usdc-payments" },
-        { slug: "payment-lifecycle" },
-        { slug: "transaction-verification" },
-        { slug: "settlement-history" },
-        { slug: "payment-errors-and-troubleshooting" },
-      ],
-    },
-    {
-      slug: "inference",
-      children: [
-        { slug: "inference-gateway" },
-        { slug: "making-inference-requests" },
-        { slug: "provider-and-model-selection" },
-        { slug: "token-usage-and-cost-calculation" },
-        { slug: "execution-records" },
-        { slug: "error-handling" },
-      ],
-    },
-    {
-      slug: "marketplace",
-      children: [
-        { slug: "provider-discovery" },
-        { slug: "model-catalog" },
-        { slug: "model-comparison" },
-        { slug: "pricing-and-performance" },
-      ],
-    },
-    {
-      slug: "visual-workflows",
-      children: [
-        { slug: "workflow-overview" },
-        { slug: "input-node" },
-        { slug: "provider-node" },
-        { slug: "compare-node" },
-        { slug: "output-node" },
-        { slug: "workflow-execution-and-history" },
-      ],
-    },
-    {
-      slug: "agent-integration",
-      children: [
-        { slug: "mcp-overview" },
-        { slug: "connecting-mcp-clients" },
-        { slug: "search-providers" },
-        { slug: "compare-models" },
-        { slug: "run-inference" },
-        { slug: "get-usage" },
       ],
     },
     {
@@ -193,9 +137,9 @@ export default defineDocs({
   llmsTxt: {
     enabled: true,
     apiCatalog: true,
-    siteTitle: "Pactline Documentation",
+    siteTitle: "BidBox Documentation",
     siteDescription:
-      "AI inference marketplace powered by Solana-based USDC payments and on-chain settlement verification.",
+      "AI assistant for public procurement review teams: evidence-backed citations, deterministic arithmetic, three named-person gates, and SHA-256 audit logs.",
   },
   sitemap: {
     enabled: true,
@@ -209,7 +153,7 @@ export default defineDocs({
   mcp: {
     enabled: true,
     route: "/api/docs/mcp",
-    name: "pactline-docs",
+    name: "bidbox-docs",
   },
   feedback: {
     enabled: false,
@@ -219,7 +163,7 @@ export default defineDocs({
     okf: {
       enabled: true,
       status: "stable",
-      generatedBy: "pactline-docs",
+      generatedBy: "bidbox-docs",
     },
     skills: ["skills"],
     apiCatalog: {
@@ -228,9 +172,9 @@ export default defineDocs({
   },
   review: false,
   metadata: {
-    titleTemplate: "%s — Pactline Docs",
+    titleTemplate: "%s — BidBox Docs",
     description:
-      "Documentation for Pactline: an AI inference marketplace powered by Solana-based USDC payments, SPL Token verification, visual workflows, and MCP integration.",
+      "Documentation for BidBox: public procurement review workspace, evidence verification, deterministic math, three human sign-off gates, and SHA-256 audit logs.",
     twitterCard: "summary_large_image",
   },
 });

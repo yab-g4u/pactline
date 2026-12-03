@@ -1,9 +1,39 @@
 @import "@farming-labs/theme/ledger/css";
 
-/* Pactline Docs obsidian theme — aligned with the landing page */
+/* BidBox Docs light-first editorial theme — matching landing & review workspace */
 body:has(#nd-docs-layout),
 #nd-docs-layout,
-.fd-top-header[data-fd-theme],
+.fd-top-header[data-fd-theme] {
+  color-scheme: light;
+  --color-fd-primary: #4f5de0;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-ring: #4f5de0;
+  --color-fd-background: #fbfbfc;
+  --color-fd-foreground: #0b0b0f;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #0b0b0f;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #0b0b0f;
+  --color-fd-secondary: #f3f3f6;
+  --color-fd-secondary-foreground: #2b2b33;
+  --color-fd-muted: #f3f3f6;
+  --color-fd-muted-foreground: #6a6a75;
+  --color-fd-accent: #eef0fb;
+  --color-fd-accent-foreground: #0b0b0f;
+  --color-fd-border: rgba(20, 20, 40, 0.12);
+  --fd-ledger-header: rgba(251, 251, 252, 0.92);
+  --fd-ledger-soft-border: rgba(20, 20, 40, 0.1);
+  --fd-ledger-shadow: 0 1px 2px rgba(15, 18, 35, 0.06), 0 12px 28px rgba(15, 18, 35, 0.06);
+  --fd-ledger-code-bg: #111218;
+  --fd-ledger-code-fg: #ececf4;
+  --fd-ledger-code-title: #dcdce8;
+  --fd-ledger-code-border: rgba(20, 20, 40, 0.16);
+  --fd-ledger-action-bg: #ffffff;
+  --fd-ledger-action-hover: #f3f3f6;
+  --fd-ledger-action-color: #0b0b0f;
+  --fd-ledger-action-icon: #4f5de0;
+}
+
 :is(html.dark, body.dark, .dark) body:has(#nd-docs-layout),
 :is(html.dark, body.dark, .dark) #nd-docs-layout,
 :is(html.dark, body.dark, .dark) .fd-top-header[data-fd-theme] {
@@ -38,47 +68,45 @@ body:has(#nd-docs-layout),
 }
 
 body:has(#nd-docs-layout) {
-  background: #000000 !important;
-  color: #ffffff !important;
+  background: var(--color-fd-background) !important;
+  color: var(--color-fd-foreground) !important;
 }
 
 .fd-top-header {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-  background: rgba(0, 0, 0, 0.88) !important;
+  border-bottom: 1px solid var(--color-fd-border) !important;
+  background: var(--fd-ledger-header) !important;
   backdrop-filter: blur(12px);
 }
 
 .fd-top-header-title {
-  color: #ffffff !important;
+  color: var(--color-fd-foreground) !important;
   font-weight: 600 !important;
   letter-spacing: -0.02em;
 }
 
 .fd-top-header-links a[href="/"] {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff !important;
-  border-radius: 999px;
+  border: 1px solid var(--color-fd-border);
+  background: var(--color-fd-card);
+  color: var(--color-fd-foreground) !important;
+  border-radius: 4px;
   padding: 0.35rem 0.75rem;
 }
 
 .fd-top-header-links a[href="/"]:hover {
-  border-color: #7480ff;
-  background: rgba(116, 128, 255, 0.14);
-  color: #ffffff !important;
+  border-color: #4f5de0;
+  background: rgba(79, 93, 224, 0.08);
 }
 
 .fd-top-header-links a[href="/app"] {
-  background: #ffffff;
-  color: #000000 !important;
-  border-radius: 999px;
+  background: var(--color-fd-foreground);
+  color: var(--color-fd-background) !important;
+  border-radius: 4px;
   padding: 0.35rem 0.85rem;
   font-weight: 600;
 }
 
 .fd-top-header-links a[href="/app"]:hover {
-  background: #dcdce8;
-  color: #000000 !important;
+  opacity: 0.9;
 }
 
 /* Flat sidebar category headings */

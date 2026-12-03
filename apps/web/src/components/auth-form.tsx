@@ -4,9 +4,7 @@ import "./auth-split.css";
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Eye, EyeOff, Loader2, Sparkles, Wallet } from "lucide-react";
-import { buildAuthMessage } from "@/lib/auth-message";
-import { connectWallet, getInjectedWallet, signAuthMessage } from "@/lib/wallet";
+import { ArrowLeft, Eye, EyeOff, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 
 interface AuthFormProps {
@@ -21,10 +19,9 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
-  const [walletBusy, setWalletBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isAnyBusy = busy || demoBusy || walletBusy;
+  const isAnyBusy = busy || demoBusy;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,7 +50,7 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
     }
   }
 
-  async function handleDemoWorkspace() {
+  async function handleSandboxWorkspace() {
     if (isAnyBusy) return;
     setDemoBusy(true);
     setError(null);
@@ -63,98 +60,53 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
         credentials: "same-origin",
       });
     } catch {
-      // Demo Workspace works directly at nextPath even without a cookie.
+      // Sandbox works directly at nextPath even without a cookie.
     }
     window.location.assign(nextPath);
-  }
-
-  async function handleWalletSignIn() {
-    if (isAnyBusy) return;
-    setWalletBusy(true);
-    setError(null);
-    try {
-      if (!getInjectedWallet()) {
-        throw new Error(
-          "No Solana wallet detected. Install Phantom or Solflare, or open the Demo Workspace.",
-        );
-      }
-      const { address } = await connectWallet();
-      const nonceResponse = await fetch("/api/auth/nonce", { cache: "no-store" });
-      if (!nonceResponse.ok) {
-        throw new Error("Could not start the wallet sign-in challenge.");
-      }
-      const { nonce } = (await nonceResponse.json()) as { nonce?: string };
-      if (!nonce) {
-        throw new Error("Empty sign-in challenge returned.");
-      }
-      const message = buildAuthMessage(address, nonce);
-      const signed = await signAuthMessage(message);
-      const verifyResponse = await fetch("/api/auth/verify", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          address: signed.address,
-          signature: signed.signature,
-          nonce,
-        }),
-      });
-      const verifyBody = (await verifyResponse.json().catch(() => ({}))) as { error?: string };
-      if (!verifyResponse.ok) {
-        throw new Error(verifyBody.error ?? "Wallet signature verification failed.");
-      }
-      window.location.assign(nextPath);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-      setWalletBusy(false);
-    }
   }
 
   return (
     <div className="pl-auth-page">
       <div className="pl-auth-shell">
-        <section className="pl-auth-hero" aria-label="Pactline onboarding overview">
+        <section className="pl-auth-hero" aria-label="BidBox procurement review overview">
           <div className="pl-auth-hero-top">
             <Link href="/" className="pl-auth-back">
               <ArrowLeft size={14} />
               Back to Home
             </Link>
-            <Link href="/marketplace" className="pl-auth-back">
-              Marketplace
+            <Link href="/how-it-works" className="pl-auth-back">
+              How it works
             </Link>
           </div>
 
           <div className="pl-auth-hero-body">
             <div className="pl-auth-brand">
               <BrandMark />
-              <span>Pactline</span>
+              <span>BidBox</span>
             </div>
 
             <h2>
-              {mode === "signup" ? "Get Started with Pactline" : "Welcome back to Pactline"}
+              {mode === "signup"
+                ? "Prepare cited tender review files"
+                : "Welcome back to BidBox"}
             </h2>
             <p className="pl-auth-hero-sub">
-              {mode === "signup"
-                ? "Compare inference providers, build parallel visual pipelines, and settle in USDC on Solana."
-                : "Sign in with your account or wallet, or jump straight into the Demo Workspace."}
+              BidBox prepares a cited, evidence-backed review file for human procurement
+              committees. People always make the award decision.
             </p>
 
             <div className="pl-auth-steps">
               <div className="pl-auth-step active">
                 <span className="pl-auth-step-num">1</span>
-                <span>
-                  {mode === "signup"
-                    ? "Sign up or open Demo Workspace"
-                    : "Sign in or launch Demo Workspace"}
-                </span>
+                <span>Open Sandbox or sign in as a review officer</span>
               </div>
               <div className="pl-auth-step">
                 <span className="pl-auth-step-num">2</span>
-                <span>Compare models & build workflows</span>
+                <span>Extract &amp; lock tender rules before bid review</span>
               </div>
               <div className="pl-auth-step">
                 <span className="pl-auth-step-num">3</span>
-                <span>Verify USDC settlement on Solana</span>
+                <span>Inspect quotes, deterministic math &amp; audit trail</span>
               </div>
             </div>
           </div>
@@ -163,50 +115,44 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
         <section className="pl-auth-panel">
           <div className="pl-auth-form-box">
             <div className="pl-auth-head">
-              <h1>{mode === "signup" ? "Sign Up Account" : "Sign In Account"}</h1>
+              <h1>{mode === "signup" ? "Create Officer Account" : "Sign In to BidBox"}</h1>
               <p>
                 {mode === "signup"
-                  ? "Enter your details to create a developer workspace."
-                  : "Enter your credentials or launch Demo Workspace immediately."}
+                  ? "Create an officer profile or open the Sandbox immediately."
+                  : "Sign in with officer credentials or inspect the preloaded Sandbox."}
               </p>
             </div>
 
-            <div className="pl-auth-quick-grid">
+            <div className="pl-auth-quick-grid" style={{ gridTemplateColumns: "1fr" }}>
               <button
                 type="button"
                 className="pl-auth-quick-btn"
-                onClick={handleDemoWorkspace}
+                onClick={handleSandboxWorkspace}
                 disabled={isAnyBusy}
               >
                 {demoBusy ? <Loader2 size={14} className="pw-spinner" /> : <Sparkles size={14} />}
-                <span>{demoBusy ? "Opening…" : "Demo Workspace"}</span>
-              </button>
-
-              <button
-                type="button"
-                className="pl-auth-quick-btn"
-                onClick={handleWalletSignIn}
-                disabled={isAnyBusy}
-              >
-                {walletBusy ? <Loader2 size={14} className="pw-spinner" /> : <Wallet size={14} />}
-                <span>{walletBusy ? "Signing…" : "Solana Wallet"}</span>
+                <span>
+                  {demoBusy
+                    ? "Opening Sandbox…"
+                    : "Open Committee Sandbox (Synthetic ETH & KEN Tenders)"}
+                </span>
               </button>
             </div>
 
             <div className="pl-auth-divider">
               <span />
-              <span>Or</span>
+              <span>Or sign in with officer credentials</span>
               <span />
             </div>
 
             <form onSubmit={handleSubmit} className="pl-auth-form">
               {mode === "signup" ? (
                 <label className="pl-auth-field">
-                  <span className="pl-auth-label">Name</span>
+                  <span className="pl-auth-label">Officer Name</span>
                   <input
                     type="text"
                     className="pl-auth-input"
-                    placeholder="e.g. Ada Lovelace"
+                    placeholder="e.g. Selamawit Bekele"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
@@ -222,18 +168,18 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
                       type="button"
                       className="pl-auth-fill-btn"
                       onClick={() => {
-                        setEmail("demo@pactline.local");
-                        setPassword("pactline-demo");
+                        setEmail("committee@bidbox.local");
+                        setPassword("bidbox-sandbox");
                       }}
                     >
-                      Fill demo
+                      Fill sandbox credentials
                     </button>
                   ) : null}
                 </span>
                 <input
                   type="email"
                   className="pl-auth-input"
-                  placeholder="e.g. developer@company.com"
+                  placeholder="e.g. officer@ministry.gov.et"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -274,13 +220,13 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
               ) : null}
 
               <button type="submit" className="pl-auth-submit" disabled={isAnyBusy}>
-                {busy ? <Loader2 size={15} className="pw-spinner" /> : null}
+                {busy ? <Loader2 size={15} className="pw-spinner" /> : <ShieldCheck size={15} />}
                 {busy
                   ? mode === "signup"
-                    ? "Creating account…"
+                    ? "Creating profile…"
                     : "Signing in…"
                   : mode === "signup"
-                    ? "Sign Up"
+                    ? "Create Officer Account"
                     : "Sign In"}
               </button>
             </form>
@@ -288,7 +234,7 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
             <div className="pl-auth-footer">
               {mode === "login" ? (
                 <>
-                  Don&apos;t have an account?{" "}
+                  Need an officer profile?{" "}
                   <Link
                     href={
                       nextPath && nextPath !== "/app"
@@ -296,7 +242,7 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
                         : "/signup"
                     }
                   >
-                    Sign up
+                    Create account
                   </Link>
                 </>
               ) : (

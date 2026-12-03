@@ -1,90 +1,114 @@
 import Link from "next/link";
 import { PublicShell } from "@/components/public-shell";
-import { PACTLINE_MCP_WORKFLOW_TOOLS } from "@/lib/mcp/workflow-tools";
+
+const LIVE_ENDPOINTS = [
+  {
+    method: "GET",
+    path: "/api/health",
+    summary: "Reports Sandbox mode, GEMINI_API_KEY configuration, and optional BIDBOX_API_URL.",
+  },
+  {
+    method: "POST",
+    path: "/api/bidbox/ai",
+    summary:
+      "Server-side Gemini document extraction proxy (returns HTTP 503 if GEMINI_API_KEY is unset).",
+  },
+  {
+    method: "POST",
+    path: "/api/bidbox/backend",
+    summary: "Forwards institutional sync payloads when BIDBOX_API_URL is configured on the server.",
+  },
+  {
+    method: "GET",
+    path: "/embed/review",
+    summary: "Embeddable committee review panel suitable for agency e-GP portal iframes.",
+  },
+];
 
 export default function DevelopersPage() {
   return (
     <PublicShell>
       <div className="subpage-wrap">
         <div className="subpage-hero">
-          <span className="kicker">Developer Surface</span>
-          <h1>One inference gateway, DAG runner, and MCP tool contract.</h1>
+          <span className="kicker">API, Proxy &amp; Embed Surface</span>
+          <h1>Connect BidBox to agency portals and optional server AI.</h1>
           <p>
-            Build workflows in the visual editor or call Pactline endpoints directly over HTTP,
-            Server-Sent Events, and MCP-compatible tool schemas.
+            Deterministic compliance checks, math verification, and SHA-256 audit logging run
+            without external keys. Configure server-side environment variables to enable live
+            Gemini reading or external institutional storage.
           </p>
           <div className="hero-actions">
-            <Link className="button primary" href="/app" prefetch={false}>
-              Launch App →
+            <Link className="button primary" href="/app/integrations" prefetch={false}>
+              Open Integrations Console →
             </Link>
-            <Link className="button ghost" href="/app/settings/api-keys" prefetch={false}>
-              Manage API Keys
+            <Link className="button ghost" href="/embed/review" prefetch={false}>
+              Preview Embed Panel
             </Link>
-            <Link className="button ghost" href="/docs/inference/inference-gateway">
-              API & MCP Reference
+            <Link className="button ghost" href="/docs/reference/api-reference">
+              API Reference
             </Link>
           </div>
         </div>
 
         <div className="editorial-grid-2">
           <div className="editorial-card">
-            <span className="micro">Gateway HTTP Endpoint</span>
-            <h2>Direct Inference</h2>
+            <span className="micro">Server-Side AI Extraction</span>
+            <h2>POST /api/bidbox/ai</h2>
             <p>
-              Normalized provider invocation returning real upstream text, token accounting,
-              measured latency, and catalog pricing breakdown.
+              Calls Gemini server-side using GEMINI_API_KEY and filters output through BidBox
+              quote-verification and non-accusatory language linters. Returns HTTP 503 cleanly when
+              unset.
             </p>
             <pre className="hero-code">
-{`POST /api/inference
+{`POST /api/bidbox/ai
 Content-Type: application/json
 
 {
-  "providerId": "pollinations",
-  "modelId": "openai-fast",
-  "prompt": "Summarize Pactline SLA guarantees."
+  "task": "extract_criteria",
+  "caseTitle": "MOH-ET-2026-041",
+  "pages": [{ "page": 1, "text": "..." }]
 }`}
             </pre>
           </div>
 
           <div className="editorial-card">
-            <span className="micro">Workflow Execution SSE</span>
-            <h2>Streaming DAG Execution</h2>
+            <span className="micro">Portal Integration</span>
+            <h2>Iframe Embed &amp; Planned MCP</h2>
             <p>
-              Execute saved workflows or inline graph JSON with concurrent wave execution and
-              real-time node status and log events.
+              Embed the read-safe committee panel via iframe, or inspect the planned MCP server JSON
+              configuration inside the Integrations screen.
             </p>
             <pre className="hero-code">
-{`POST /api/workflows/execute
-Accept: text/event-stream
-
-{
-  "workflowId": "smart-inference-route",
-  "stream": true
-}`}
+{`<iframe
+  src="http://127.0.0.1:3000/embed/review"
+  width="100%"
+  height="720"
+  title="BidBox Procurement Review Panel"
+></iframe>`}
             </pre>
           </div>
         </div>
 
         <div style={{ marginTop: 32 }}>
-          <span className="kicker">Future External MCP Interface</span>
+          <span className="kicker">Implemented HTTP &amp; Embed Routes</span>
           <h2 style={{ marginTop: 10, fontSize: 28, fontWeight: 500, letterSpacing: "-0.03em" }}>
-            Shared MCP Tool Definitions
+            Current Endpoints
           </h2>
           <div className="table-wrap" style={{ marginTop: 18 }}>
             <table className="market-table">
               <thead>
                 <tr>
-                  <th>Tool Name</th>
-                  <th>Description</th>
-                  <th>Backing Service</th>
+                  <th>Method</th>
+                  <th>Route</th>
+                  <th>Behavior</th>
                 </tr>
               </thead>
               <tbody>
-                {PACTLINE_MCP_WORKFLOW_TOOLS.map((tool) => (
-                  <tr key={tool.name} style={{ cursor: "default" }}>
-                    <td className="mono">{tool.name}</td>
-                    <td>{tool.description}</td>
-                    <td className="mono small">apps/web/src/lib/mcp/workflow-tools.ts</td>
+                {LIVE_ENDPOINTS.map((item) => (
+                  <tr key={item.path} style={{ cursor: "default" }}>
+                    <td className="mono">{item.method}</td>
+                    <td className="mono">{item.path}</td>
+                    <td>{item.summary}</td>
                   </tr>
                 ))}
               </tbody>

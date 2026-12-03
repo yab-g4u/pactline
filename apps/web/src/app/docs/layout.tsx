@@ -11,31 +11,30 @@ const DocsLayout = createNextDocsLayout(docsConfig);
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  headline: "Pactline Documentation — AI Inference Marketplace Powered by Solana USDC Settlement",
+  headline: "BidBox Documentation — Public Procurement Review Assistant",
   description:
-    "Developer documentation for Pactline: unified AI inference gateway, token usage accounting, Solana SPL Token USDC payments, and on-chain transaction verification.",
+    "Documentation for BidBox: evidence-backed tender compliance checks, deterministic arithmetic & MAD outlier detection, three named-person gates, and SHA-256 audit logs.",
   about: {
     "@type": "SoftwareApplication",
-    name: "Pactline",
-    applicationCategory: "DeveloperApplication",
+    name: "BidBox",
+    applicationCategory: "GovernmentApplication",
     operatingSystem: "Web",
     description:
-      "AI inference marketplace powered by Solana-based USDC payments and settlement.",
+      "AI assistant for public procurement review teams that prepares a cited review file so human committees decide.",
   },
   keywords: [
-    "Solana",
-    "USDC",
-    "SPL Token",
-    "AI inference marketplace",
-    "Model Context Protocol",
-    "MCP",
-    "Pactline",
+    "Public Procurement",
+    "Tender Review",
+    "Evidence Verification",
+    "Audit Log",
+    "SHA-256",
+    "BidBox",
   ],
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <RootProvider theme={{ defaultTheme: "dark", forcedTheme: "dark", enableSystem: false }}>
+    <RootProvider theme={{ defaultTheme: "light", enableSystem: false }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

@@ -6,26 +6,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BarChart3,
   BookOpen,
   ChevronDown,
-  Coins,
-  Compass,
+  FileSearch,
+  FolderKanban,
+  HelpCircle,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
   Moon,
   Plug,
-  Settings,
+  ShieldCheck,
   Sun,
-  Terminal,
-  Workflow,
   X,
 } from "lucide-react";
-import type { PactlineUser } from "@/lib/auth";
+import type { BidBoxUser } from "@/lib/auth";
 import { BrandMark } from "./brand-mark";
-import { PactlineThemeProvider, usePactlineTheme } from "./theme-context";
+import { BidBoxThemeProvider, useBidBoxTheme } from "./theme-context";
 
 interface TopNavItem {
   href: string;
@@ -42,52 +40,28 @@ const TOP_NAV_ITEMS: TopNavItem[] = [
     isActive: (pathname) => pathname === "/app",
   },
   {
-    href: "/app/marketplace",
-    label: "Marketplace",
-    icon: <Compass size={13.5} />,
-    isActive: (pathname) => pathname.startsWith("/app/marketplace"),
+    href: "/app/cases",
+    label: "Cases",
+    icon: <FolderKanban size={13.5} />,
+    isActive: (pathname) => pathname.startsWith("/app/cases"),
   },
   {
-    href: "/app/workspace",
-    label: "Workflows",
-    icon: <Workflow size={13.5} />,
-    isActive: (pathname) => pathname.startsWith("/app/workspace"),
+    href: "/app/audit",
+    label: "Audit Log",
+    icon: <ShieldCheck size={13.5} />,
+    isActive: (pathname) => pathname.startsWith("/app/audit"),
   },
   {
-    href: "/app/playground",
-    label: "Playground",
-    icon: <Terminal size={13.5} />,
-    isActive: (pathname) =>
-      pathname.startsWith("/app/playground") || pathname.startsWith("/app/gateway"),
-  },
-  {
-    href: "/app/settlement",
-    label: "Settlement",
-    icon: <Coins size={13.5} />,
-    isActive: (pathname) => pathname.startsWith("/app/settlement"),
-  },
-  {
-    href: "/app/mcp",
-    label: "MCP Integration",
+    href: "/app/integrations",
+    label: "Integrations",
     icon: <Plug size={13.5} />,
-    isActive: (pathname) =>
-      pathname === "/app/mcp" || pathname === "/app/settings/mcp",
+    isActive: (pathname) => pathname.startsWith("/app/integrations"),
   },
   {
-    href: "/app/analytics",
-    label: "Analytics",
-    icon: <BarChart3 size={13.5} />,
-    isActive: (pathname) =>
-      pathname.startsWith("/app/analytics") ||
-      pathname.startsWith("/app/intelligence") ||
-      pathname.startsWith("/app/activity"),
-  },
-  {
-    href: "/app/settings",
-    label: "Settings",
-    icon: <Settings size={13.5} />,
-    isActive: (pathname) =>
-      pathname.startsWith("/app/settings") && pathname !== "/app/settings/mcp",
+    href: "/app/glossary",
+    label: "Words Explained",
+    icon: <HelpCircle size={13.5} />,
+    isActive: (pathname) => pathname.startsWith("/app/glossary"),
   },
 ];
 
@@ -96,22 +70,45 @@ function AppShellInner({
   isAuthenticated,
   children,
 }: {
-  user: PactlineUser;
+  user: BidBoxUser;
   isAuthenticated: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname() || "/app";
   const cleanPath = pathname.replace(/\/+$/, "") || "/app";
-  const { theme, toggleTheme } = usePactlineTheme();
+  const { theme, toggleTheme } = useBidBoxTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<{
+    mode: "sandbox" | "connected";
+    geminiConfigured: boolean;
+  }>({ mode: "sandbox", geminiConfigured: false });
   const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMobileOpen(false);
     setAccountOpen(false);
   }, [cleanPath]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/health", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { mode?: "sandbox" | "connected"; geminiConfigured?: boolean } | null) => {
+        if (!active || !data) return;
+        setBackendStatus({
+          mode: data.mode === "connected" ? "connected" : "sandbox",
+          geminiConfigured: Boolean(data.geminiConfigured),
+        });
+      })
+      .catch(() => {
+        // Keep honest sandbox default on network error.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -146,43 +143,29 @@ function AppShellInner({
     }
   }
 
-  const pathSegments = cleanPath.split("/").filter(Boolean);
   const isLaunchpad = cleanPath === "/app";
-  const isCanvasEditor =
-    pathSegments[0] === "app" &&
-    pathSegments[1] === "workspace" &&
-    pathSegments[2] !== "new" &&
-    !cleanPath.includes("/runs/");
-  const isFullBleedConsole =
-    cleanPath === "/app/mcp" || cleanPath === "/app/settings/mcp";
+  const mainClass = isLaunchpad ? "pa-main-launchpad" : "pa-main-content";
 
-  const mainClass = isCanvasEditor
-    ? "pa-main-canvas"
-    : isLaunchpad
-      ? "pa-main-launchpad"
-      : isFullBleedConsole
-        ? "pa-main-console"
-        : "pa-main-content";
-
-  const initials = (user.name || user.email || "P")
+  const initials = (user.name || user.email || "B")
     .split(/\s+/)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 
-  const displayName = isAuthenticated ? user.name || "Developer" : "Demo Workspace";
-  const displayEmail = isAuthenticated ? user.email : "Guest session";
+  const displayName = isAuthenticated ? user.name || "Review Officer" : "Committee Sandbox";
+  const displayEmail = isAuthenticated ? user.email : "committee@bidbox.local";
+  const modeLabel = backendStatus.mode === "connected" ? "Connected API" : "Sandbox";
 
   return (
     <div className="pa-shell" data-pa-theme={theme}>
       <header className="pa-topnav">
         <div className="pa-topnav-inner">
           <div className="pa-topnav-left">
-            <Link href="/" className="pa-brand" title="Pactline Landing">
+            <Link href="/" className="pa-brand" title="BidBox Home">
               <BrandMark />
               <span className="pa-brand-slash">/</span>
               <span className="pa-brand-text">
-                pactline<span className="pa-brand-sub">/app</span>
+                bidbox<span className="pa-brand-sub">/review</span>
               </span>
             </Link>
 
@@ -206,9 +189,16 @@ function AppShellInner({
           </div>
 
           <div className="pa-topnav-right">
-            <span className="pa-env-pill" title="Active Solana RPC network">
+            <span
+              className="pa-env-pill"
+              title={
+                backendStatus.mode === "connected"
+                  ? "Connected to BIDBOX_API_URL backend"
+                  : "Running in local browser Sandbox with synthetic sample tenders"
+              }
+            >
               <i aria-hidden="true" />
-              <span>Devnet</span>
+              <span>{modeLabel}</span>
             </span>
 
             <button
@@ -240,18 +230,37 @@ function AppShellInner({
                     <div className="pa-account-title">{displayName}</div>
                     <div className="pa-account-sub">{displayEmail}</div>
                     <div className="pa-account-role">
-                      {isAuthenticated ? user.role || "developer" : "demo"} · Solana Devnet
+                      {isAuthenticated ? user.role || "officer" : "sandbox"} ·{" "}
+                      {backendStatus.geminiConfigured ? "AI extraction ready" : "Deterministic sandbox"}
                     </div>
                   </div>
                   <div className="pa-account-items">
                     <Link
-                      href="/app/settings"
+                      href="/app/cases"
                       className="pa-account-item"
                       role="menuitem"
                       onClick={() => setAccountOpen(false)}
                     >
-                      <Settings size={13.5} />
-                      <span>Settings</span>
+                      <FileSearch size={13.5} />
+                      <span>Review cases</span>
+                    </Link>
+                    <Link
+                      href="/app/integrations"
+                      className="pa-account-item"
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <Plug size={13.5} />
+                      <span>Integrations &amp; MCP</span>
+                    </Link>
+                    <Link
+                      href="/app/glossary"
+                      className="pa-account-item"
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <HelpCircle size={13.5} />
+                      <span>Words explained</span>
                     </Link>
                     <Link
                       href="/docs"
@@ -337,7 +346,7 @@ function AppShellInner({
             <div className="pa-mob-footer">
               <div className="pa-mob-meta">
                 <span>{displayName}</span>
-                <span>Devnet</span>
+                <span>{modeLabel}</span>
               </div>
               <div className="pa-mob-actions">
                 <Link href="/docs" className="pa-btn" onClick={() => setMobileOpen(false)}>
@@ -373,15 +382,15 @@ export function AppShell({
   isAuthenticated = true,
   children,
 }: {
-  user: PactlineUser;
+  user: BidBoxUser;
   isAuthenticated?: boolean;
   children: ReactNode;
 }) {
   return (
-    <PactlineThemeProvider>
+    <BidBoxThemeProvider>
       <AppShellInner user={user} isAuthenticated={isAuthenticated}>
         {children}
       </AppShellInner>
-    </PactlineThemeProvider>
+    </BidBoxThemeProvider>
   );
 }

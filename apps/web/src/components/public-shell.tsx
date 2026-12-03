@@ -7,10 +7,10 @@ import { Menu, X } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 
 const PUBLIC_NAV = [
-  { href: "/how-it-works", label: "Product" },
-  { href: "/marketplace", label: "Marketplace" },
-  { href: "/developers", label: "Developers" },
-  { href: "/docs", label: "Documentation" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/developers", label: "Integrations" },
+  { href: "/pricing", label: "Deployment" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function PublicHeader() {
@@ -20,16 +20,16 @@ export function PublicHeader() {
   return (
     <>
       <div className="announcement">
-        <span>Devnet demo</span>
-        <span>Visual workflow orchestration · parallel inference · USDC settlement</span>
-        <Link href="/app" prefetch={false}>Launch App →</Link>
+        <span>Sandbox active</span>
+        <span>Evidence-backed tender review · People decide · Zero award scoring</span>
+        <Link href="/app/cases" prefetch={false}>Open Cases →</Link>
       </div>
 
       <header className="site-header">
         <div className="header-inner">
-          <Link className="brand" href="/" aria-label="Pactline home">
+          <Link className="brand" href="/" aria-label="BidBox home">
             <BrandMark />
-            <span>Pactline</span>
+            <span>BidBox</span>
           </Link>
 
           <nav aria-label="Main navigation">
@@ -52,13 +52,13 @@ export function PublicHeader() {
           <div className="header-actions">
             <span className="network-pill">
               <i />
-              Devnet
+              Sandbox
             </span>
             <Link className="button ghost small hide-mobile" href="/login">
               Sign In
             </Link>
             <Link className="button primary small" href="/app" prefetch={false}>
-              Launch App
+              Open Review Desk
             </Link>
             <button
               type="button"
@@ -108,7 +108,7 @@ export function PublicHeader() {
               prefetch={false}
               onClick={() => setMenuOpen(false)}
             >
-              Launch App →
+              Open Review Desk →
             </Link>
           </div>
         </div>
@@ -122,17 +122,16 @@ export function PublicFooter() {
     <footer className="site-footer">
       <div>
         <BrandMark />
-        <span>Pactline</span>
+        <span>BidBox</span>
       </div>
-      <p>AI inference control plane · evidence first · devnet only</p>
+      <p>Public procurement review assistant · evidence or nothing · human committees decide</p>
       <div className="footer-links">
-        <Link href="/how-it-works">Product</Link>
-        <Link href="/marketplace">Marketplace</Link>
-        <Link href="/developers">Developers</Link>
-        <Link href="/pricing">Pricing</Link>
-        <Link href="/docs">Documentation</Link>
+        <Link href="/how-it-works">How it works</Link>
+        <Link href="/developers">Integrations</Link>
+        <Link href="/pricing">Deployment</Link>
+        <Link href="/docs">Docs</Link>
         <Link href="/login">Sign In</Link>
-        <Link href="/app" prefetch={false}>Launch App</Link>
+        <Link href="/app" prefetch={false}>Review Desk</Link>
       </div>
     </footer>
   );
