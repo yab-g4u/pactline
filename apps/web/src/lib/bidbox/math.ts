@@ -456,3 +456,128 @@ export function parseDeliveryCsv(
   }
   return { records, redactedCount: totalRedacted };
 }
+
+export type CsvUploadKind =
+  | "bid_schedule"
+  | "reference_prices"
+  | "delivery_log"
+  | "unknown";
+
+export function classifyCsvKind(csvText: string): CsvUploadKind {
+  const firstLine = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find(Boolean);
+  if (!firstLine) return "unknown";
+  const headers = splitCsvRow(firstLine).map((h) => h.toLowerCase());
+  const joined = headers.join(" ");
+
+  if (
+    headers.some((h) => h.includes("expected") || h.includes("delivered") || h.includes("qty_ordered"))
+  ) {
+    return "delivery_log";
+  }
+
+  if (
+    headers.some(
+      (h) =>
+        h === "qty" ||
+        h.includes("quantity") ||
+        h.includes("stated_total") ||
+        h.includes("line_total"),
+    )
+  ) {
+    return "bid_schedule";
+  }
+
+  if (
+    (joined.includes("price") || joined.includes("rate")) &&
+    (joined.includes("item") ||
+      joined.includes("name") ||
+      joined.includes("product") ||
+      joined.includes("medicine") ||
+      joined.includes("drug"))
+  ) {
+    return "reference_prices";
+  }
+
+  return "unknown";
+}
+
+export function parseBidPriceScheduleCsv(
+  csvText: string,
+  bidderId: string,
+  documentName: string,
+  defaultCurrency = "ETB",
+): { items: PriceLineItem[]; redactedCount: number } {
+  const { redactedText, totalRedacted } = redactPersonalData(csvText);
+  const lines = redactedText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) {
+    return { items: [], redactedCount: totalRedacted };
+  }
+
+  const headers = splitCsvRow(lines[0]!).map((h) => h.toLowerCase());
+  const idxCode = headers.findIndex((h) => h.includes("code") || h === "sku" || h === "lot");
+  const idxName = headers.findIndex(
+    (h) =>
+      h.includes("item") ||
+      h.includes("name") ||
+      h.includes("description") ||
+      h.includes("product") ||
+      h.includes("medicine"),
+  );
+  const idxUnit = headers.findIndex((h) => h === "unit" || h.includes("pack") || h.includes("uom"));
+  const idxQty = headers.findIndex((h) => h === "qty" || h.includes("quantity"));
+  const idxUnitPrice = headers.findIndex(
+    (h) => h.includes("unit_price") || h === "price" || h.includes("rate") || h.includes("unit cost"),
+  );
+  const idxTotal = headers.findIndex(
+    (h) => h.includes("total") || h.includes("amount") || h.includes("extended"),
+  );
+  const idxCurr = headers.findIndex((h) => h.includes("curr"));
+
+  const items: PriceLineItem[] = [];
+  for (let r = 1; r < lines.length; r++) {
+    const cols = splitCsvRow(lines[r]!);
+    const itemName = (cols[idxName >= 0 ? idxName : 1] ?? cols[0] ?? "").trim();
+    const qtyRaw = cols[idxQty >= 0 ? idxQty : 3] ?? "";
+    const priceRaw = cols[idxUnitPrice >= 0 ? idxUnitPrice : 4] ?? "";
+    const quantity = Number(qtyRaw.replace(/[^0-9.-]/g, ""));
+    const unitPrice = Number(priceRaw.replace(/[^0-9.-]/g, ""));
+    if (!itemName || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice <= 0) {
+      continue;
+    }
+
+    const totalRaw = idxTotal >= 0 ? cols[idxTotal] ?? "" : cols[5] ?? "";
+    const parsedTotal = Number(totalRaw.replace(/[^0-9.-]/g, ""));
+    const computedTotal = roundMoney(quantity * unitPrice);
+    const statedTotal =
+      totalRaw && Number.isFinite(parsedTotal) && parsedTotal > 0
+        ? roundMoney(parsedTotal)
+        : computedTotal;
+    const mismatchAmount = roundMoney(statedTotal - computedTotal);
+
+    items.push({
+      id: `li_csv_${bidderId}_${r}_${Date.now()}`,
+      bidderId,
+      itemCode: (idxCode >= 0 ? cols[idxCode] : "") || `CSV-${String(r).padStart(2, "0")}`,
+      itemName,
+      unit: (idxUnit >= 0 ? cols[idxUnit] : "") || "unit",
+      quantity,
+      unitPrice: roundMoney(unitPrice),
+      statedTotal,
+      currency: ((idxCurr >= 0 ? cols[idxCurr] : "") || defaultCurrency).toUpperCase(),
+      computedTotal,
+      mismatchAmount,
+      hasMismatch: Math.abs(mismatchAmount) > 0.01,
+      documentName,
+      page: 1,
+      exactQuote: lines[r]!,
+    });
+  }
+
+  return { items, redactedCount: totalRedacted };
+}

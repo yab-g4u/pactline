@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CheckCircle2,
   FileText,
+  FileUp,
   FolderPlus,
   RotateCcw,
   ShieldAlert,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/bidbox/client-store";
 import { COUNTRY_PROFILES } from "@/lib/bidbox/seed-data";
 import type { BidBoxCase, CaseMode, CaseStatus, CountryCode } from "@/lib/bidbox/types";
+import { UploadAndAnalyzePanel } from "./upload-analyze-panel";
 
 const STATUS_BADGE: Record<CaseStatus, string> = {
   Setup: "pa-badge",
@@ -29,6 +31,7 @@ const STATUS_BADGE: Record<CaseStatus, string> = {
 export function CasesListClient({ backendConfigured }: { backendConfigured: boolean }) {
   const [cases, setCases] = useState<BidBoxCase[]>([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
   const [mode, setMode] = useState<CaseMode>("tender-evaluation");
   const [country, setCountry] = useState<CountryCode>("ET");
   const [currency, setCurrency] = useState("ETB");
@@ -116,6 +119,14 @@ export function CasesListClient({ backendConfigured }: { backendConfigured: bool
           </button>
           <button
             type="button"
+            className="pa-btn"
+            onClick={() => setShowUpload((v) => !v)}
+          >
+            <FileUp size={14} />
+            {showUpload ? "Hide Quick Upload" : "Upload PDF / CSV"}
+          </button>
+          <button
+            type="button"
             className="pa-btn primary"
             onClick={() => setShowCreate((v) => !v)}
           >
@@ -166,6 +177,17 @@ export function CasesListClient({ backendConfigured }: { backendConfigured: bool
         >
           <CheckCircle2 size={15} style={{ color: "var(--pa-ok)" }} />
           <span style={{ fontSize: 13 }}>{notice}</span>
+        </div>
+      ) : null}
+
+      {showUpload ? (
+        <div style={{ marginBottom: 22 }}>
+          <UploadAndAnalyzePanel
+            onAnalyzed={(_updated, summary) => {
+              setCases(loadStoredCases());
+              setNotice(summary.plainSummary);
+            }}
+          />
         </div>
       ) : null}
 

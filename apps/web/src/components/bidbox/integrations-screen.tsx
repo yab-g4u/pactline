@@ -12,9 +12,13 @@ import type { TokenPricingConfig } from "@/lib/bidbox/types";
 
 export function IntegrationsClient({
   geminiConfigured,
+  groqConfigured,
+  searxngConfigured,
   backendConfigured,
 }: {
   geminiConfigured: boolean;
+  groqConfigured: boolean;
+  searxngConfigured: boolean;
   backendConfigured: boolean;
 }) {
   const [pricing, setPricing] = useState<TokenPricingConfig>(DEFAULT_TOKEN_PRICING);
@@ -92,6 +96,28 @@ export function IntegrationsClient({
       detail: geminiConfigured
         ? "GEMINI_API_KEY configured on server; every returned quote is verified against exact page text."
         : "GEMINI_API_KEY not set on server. /api/bidbox/ai honestly returns HTTP 503 while Sandbox deterministic checks stay operational.",
+    },
+    {
+      capability: "Groq Procurement Explainable AI (XAI)",
+      status: groqConfigured ? "Live" : "Sandbox",
+      badgeClass: groqConfigured ? "pa-badge ok" : "pa-badge warn",
+      detail: groqConfigured
+        ? "GROQ_API_KEY configured on server; procurement-only natural-language XAI briefs active with deterministic fallback."
+        : "GROQ_API_KEY not set in Settings > Secrets. /api/bidbox/groq returns HTTP 503 while Deterministic XAI explanations remain available.",
+    },
+    {
+      capability: "SearXNG Procurement & Reference Price Search",
+      status: "Live",
+      badgeClass: "pa-badge ok",
+      detail: searxngConfigured
+        ? "Zero API key required. Uses configured SEARXNG_URL plus World Bank, OpenFDA, and Wikipedia procurement fallbacks."
+        : "Zero API key required. Works out of the box via public SearXNG endpoints + open World Bank, OpenFDA, and Wikipedia procurement registries (optional SEARXNG_URL supported).",
+    },
+    {
+      capability: "API Sliding-Window Rate Limiting",
+      status: "Live",
+      badgeClass: "pa-badge ok",
+      detail: "Active on /api/bidbox/ai (20/min), /api/bidbox/groq (20/min), and /api/bidbox/search (25/min) with Retry-After headers.",
     },
     {
       capability: "Institution Server Sync (BIDBOX_API_URL)",

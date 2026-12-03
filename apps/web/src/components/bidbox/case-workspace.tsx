@@ -12,6 +12,7 @@ import {
   History,
   Lock,
   MessageSquare,
+  Search,
   ShieldCheck,
 } from "lucide-react";
 import { loadStoredCases, verifyStoredAuditLog } from "@/lib/bidbox/client-store";
@@ -24,6 +25,7 @@ import {
 } from "./case-tabs-evidence";
 import { CaseClarificationsTab, CaseReportTab } from "./case-tabs-gates";
 import { CaseArithmeticAndPricesTab, CaseSupplierHistoryTab } from "./case-tabs-math";
+import { CaseResearchAndExplainTab } from "./case-tabs-research";
 
 type CaseTabId =
   | "upload"
@@ -31,6 +33,7 @@ type CaseTabId =
   | "matrix"
   | "math"
   | "history"
+  | "research"
   | "clarifications"
   | "report"
   | "audit";
@@ -41,6 +44,7 @@ const CASE_TABS: Array<{ id: CaseTabId; label: string; icon: React.ReactNode }> 
   { id: "matrix", label: "Compliance Matrix", icon: <ClipboardCheck size={13} /> },
   { id: "math", label: "Arithmetic & Prices", icon: <Calculator size={13} /> },
   { id: "history", label: "Supplier History", icon: <History size={13} /> },
+  { id: "research", label: "Search & Explain AI", icon: <Search size={13} /> },
   { id: "clarifications", label: "Clarifications (Gate b)", icon: <MessageSquare size={13} /> },
   { id: "report", label: "Report (Gate c)", icon: <FileText size={13} /> },
   { id: "audit", label: "Case Audit", icon: <ShieldCheck size={13} /> },
@@ -49,10 +53,14 @@ const CASE_TABS: Array<{ id: CaseTabId; label: string; icon: React.ReactNode }> 
 export function CaseWorkspaceClient({
   caseId,
   geminiConfigured,
+  groqConfigured,
+  searxngConfigured,
   backendConfigured,
 }: {
   caseId: string;
   geminiConfigured: boolean;
+  groqConfigured: boolean;
+  searxngConfigured: boolean;
   backendConfigured: boolean;
 }) {
   const [c, setC] = useState<BidBoxCase | null>(null);
@@ -202,7 +210,11 @@ export function CaseWorkspaceClient({
       </nav>
 
       {activeTab === "upload" ? (
-        <CaseUploadAndPagesTab c={c} onCaseUpdated={handleCaseUpdated} />
+        <CaseUploadAndPagesTab
+          c={c}
+          onCaseUpdated={handleCaseUpdated}
+          onNavigateTab={(tab) => setActiveTab(tab)}
+        />
       ) : null}
 
       {activeTab === "requirements" ? (
@@ -217,6 +229,7 @@ export function CaseWorkspaceClient({
         <CaseComplianceMatrixTab
           c={c}
           geminiConfigured={geminiConfigured}
+          groqConfigured={groqConfigured}
           onCaseUpdated={handleCaseUpdated}
           onGoToGateA={() => setActiveTab("requirements")}
         />
@@ -228,6 +241,15 @@ export function CaseWorkspaceClient({
 
       {activeTab === "history" ? (
         <CaseSupplierHistoryTab c={c} onCaseUpdated={handleCaseUpdated} />
+      ) : null}
+
+      {activeTab === "research" ? (
+        <CaseResearchAndExplainTab
+          c={c}
+          groqConfigured={groqConfigured}
+          searxngConfigured={searxngConfigured}
+          onCaseUpdated={handleCaseUpdated}
+        />
       ) : null}
 
       {activeTab === "clarifications" ? (

@@ -12,6 +12,7 @@ import {
   formatMoney,
 } from "@/lib/bidbox/math";
 import type { BidBoxCase } from "@/lib/bidbox/types";
+import { PriceDistributionChart } from "./price-distribution-chart";
 
 export function CaseArithmeticAndPricesTab({
   c,
@@ -197,6 +198,7 @@ export function CaseArithmeticAndPricesTab({
           </p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <PriceDistributionChart rows={comparisonRows} currency={c.currency} />
             {comparisonRows.map((row) => (
               <div
                 key={row.itemCode + row.itemName}

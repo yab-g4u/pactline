@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { loadStoredCases, verifyStoredAuditLog } from "@/lib/bidbox/client-store";
+import { UploadAndAnalyzePanel } from "./bidbox/upload-analyze-panel";
 
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -263,6 +264,15 @@ export function AppLaunchpad({
             cta="View Integrations"
             href="/app/integrations"
             icon={<Plug size={18} />}
+          />
+        </section>
+
+        <section className="lp-sec" aria-label="Quick PDF and CSV upload and analysis">
+          <UploadAndAnalyzePanel
+            onAnalyzed={() => {
+              const updated = loadStoredCases();
+              setCaseCount(updated.length);
+            }}
           />
         </section>
 

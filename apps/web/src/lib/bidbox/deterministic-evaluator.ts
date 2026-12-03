@@ -17,6 +17,7 @@ import type {
   ClarificationDraft,
   ComplianceCell,
   PromptInjectionAlert,
+  Requirement,
 } from "./types";
 
 function escapeRegExp(str: string): string {
@@ -628,4 +629,102 @@ export async function buildEvaluationReportMarkdown(
   lines.push("Prepared for committee decision. No award decision is made or implied.");
 
   return lintGeneratedText(lines.join("\n")).sanitized;
+}
+
+/**
+ * Extracts deterministic procurement requirements from an uploaded tender or contract
+ * document so officers get an instant cited clause checklist even without external AI.
+ */
+export function extractDeterministicTenderRequirements(
+  doc: BidDocument,
+): Requirement[] {
+  const candidates: Array<{
+    rx: RegExp;
+    title: string;
+    category: Requirement["category"];
+    checkType: Requirement["checkType"];
+    keywordHint: string;
+    thresholdFn?: (line: string) => string | undefined;
+  }> = [
+    {
+      rx: /\b(marketing authorization|efda|ppb|drug regulatory|registration certificate|product registration)\b/i,
+      title: "Valid Regulatory Registration / Marketing Authorization",
+      category: "Registration",
+      checkType: "date_before_deadline",
+      keywordHint: "marketing authorization,efda,ppb,registration,certificate",
+    },
+    {
+      rx: /\b(gmp|good manufacturing practice|who prequalification|iso\s*13485|quality certificate)\b/i,
+      title: "Valid WHO GMP / Quality Manufacturing Certificate",
+      category: "Quality / GMP",
+      checkType: "date_before_deadline",
+      keywordHint: "gmp,who,good manufacturing,quality certificate",
+    },
+    {
+      rx: /\b(shelf[- ]?life|expir(?:y|ation)|remaining life|months? validity)\b/i,
+      title: "Minimum Remaining Shelf-Life / Validity",
+      category: "Quality / GMP",
+      checkType: "numeric_min",
+      keywordHint: "shelf life,months,validity",
+      thresholdFn: (line) => line.match(/(\d{1,3})\s*months?/i)?.[1] ?? "18",
+    },
+    {
+      rx: /\b(delivery|lead time|within \d+ days|calendar days)\b/i,
+      title: "Delivery Schedule & Lead-Time Compliance",
+      category: "Delivery",
+      checkType: "document_present",
+      keywordHint: "delivery,lead time,days",
+    },
+    {
+      rx: /\b(tax clearance|business license|trade license|bid security|bond|financial statement|audited)\b/i,
+      title: "Administrative & Tax Eligibility Evidence",
+      category: "Administrative",
+      checkType: "document_present",
+      keywordHint: "tax clearance,license,bid security,audited",
+    },
+    {
+      rx: /\b(price schedule|unit price|currency|etb|kes|usd)\b/i,
+      title: "Completed Price Schedule & Stated Base Currency",
+      category: "Financial / Pricing",
+      checkType: "document_present",
+      keywordHint: "price schedule,unit price,total",
+    },
+  ];
+
+  const found: Requirement[] = [];
+  const usedTitles = new Set<string>();
+
+  for (const page of doc.pages) {
+    if (page.readability !== "Readable") continue;
+    const lines = page.text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length >= 16);
+
+    for (const line of lines) {
+      for (const cand of candidates) {
+        if (usedTitles.has(cand.title)) continue;
+        if (!cand.rx.test(line)) continue;
+        if (!verifyQuoteOnPage(page.text, line).verified) continue;
+
+        usedTitles.add(cand.title);
+        found.push({
+          id: `req_det_${Date.now().toString(36)}_${found.length}`,
+          code: `REQ-${String(found.length + 1).padStart(2, "0")}`,
+          title: cand.title,
+          category: cand.category,
+          checkType: cand.checkType,
+          keywordHint: cand.keywordHint,
+          thresholdValue: cand.thresholdFn ? cand.thresholdFn(line) : undefined,
+          documentName: doc.filename,
+          page: page.pageNumber,
+          exactQuote: line.slice(0, 260),
+          verifiedQuote: true,
+        });
+        break;
+      }
+    }
+  }
+
+  return found;
 }

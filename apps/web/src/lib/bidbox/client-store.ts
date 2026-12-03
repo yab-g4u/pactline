@@ -1,14 +1,27 @@
 "use client";
 
 import { appendAuditEntry, verifyAuditLog } from "./audit";
-import { runDeterministicComplianceEvaluation } from "./deterministic-evaluator";
+import {
+  extractDeterministicTenderRequirements,
+  runDeterministicComplianceEvaluation,
+} from "./deterministic-evaluator";
 import { extractAndRedactDocument } from "./doc-extract";
 import {
+  buildPriceComparisonTable,
+  classifyCsvKind,
   evaluatePriceSchedule,
+  formatMoney,
+  parseBidPriceScheduleCsv,
   parseDeliveryCsv,
   parseReferencePriceCsv,
 } from "./math";
-import { canSubmitGate, lintGeneratedText, verifyQuoteOnPage } from "./policy";
+import {
+  canSubmitGate,
+  detectPromptInjection,
+  lintGeneratedText,
+  verifyQuoteOnPage,
+} from "./policy";
+import { sanitizeExternalHttpUrl } from "./search-guard";
 import {
   COUNTRY_PROFILES,
   createInitialSeedCases,
@@ -18,6 +31,7 @@ import {
 } from "./seed-data";
 import type {
   AiRunTelemetry,
+  ArithmeticFinding,
   AuditEntry,
   AuditVerificationResult,
   BidBoxCase,
@@ -25,9 +39,12 @@ import type {
   ComplianceCell,
   ComplianceStatus,
   CountryCode,
+  ExplainableBrief,
   GateSignOff,
+  PriceComparisonRow,
   PriceLineItem,
   Requirement,
+  SearxngSearchResult,
   TokenPricingConfig,
 } from "./types";
 
@@ -1094,6 +1111,692 @@ export async function executeGeminiAiAssist(input: {
   return {
     updatedCase: updated,
     message: `Refined ${payload.drafts?.length ?? 0} clarification drafts via ${telemetry.model}.`,
+  };
+}
+
+export async function saveExplainableBriefToCase(
+  caseId: string,
+  brief: ExplainableBrief,
+  telemetry?: AiRunTelemetry,
+): Promise<BidBoxCase> {
+  const cases = loadStoredCases();
+  const idx = cases.findIndex((c) => c.id === caseId);
+  if (idx < 0) throw new Error("Case not found");
+  const target = cases[idx]!;
+
+  const existing = target.explainableBriefs ?? [];
+  const deduped = existing.filter((item) => item.id !== brief.id);
+  const updated: BidBoxCase = {
+    ...target,
+    explainableBriefs: [brief, ...deduped].slice(0, 20),
+    aiRuns: telemetry ? [...target.aiRuns, telemetry] : target.aiRuns,
+    updatedAt: brief.createdAt,
+  };
+  cases[idx] = updated;
+  saveStoredCases(cases);
+
+  const log = await loadOrInitAuditLog();
+  const nextLog = await appendAuditEntry(log, {
+    actor:
+      brief.provider === "groq"
+        ? `Groq (${brief.model})`
+        : "Deterministic XAI Rules",
+    action: "explainable_ai_brief",
+    caseId,
+    inputs: { subject: brief.subject, question: brief.question },
+    outputs: {
+      provider: brief.provider,
+      factorCount: brief.factors.length,
+      citationsCount: brief.citationsUsed.length,
+    },
+  });
+  saveAuditLog(nextLog);
+  return updated;
+}
+
+export async function executeGroqExplainability(input: {
+  caseId: string;
+  subject: string;
+  question: string;
+  searchResults?: SearxngSearchResult[];
+}): Promise<{
+  updatedCase: BidBoxCase;
+  brief: ExplainableBrief;
+  telemetry: AiRunTelemetry;
+  rateLimit?: { limit: number; remaining: number };
+}> {
+  const cases = loadStoredCases();
+  const target = cases.find((c) => c.id === input.caseId);
+  if (!target) throw new Error("Case not found");
+
+  const pricing = loadTokenPricing();
+  const priceEval = evaluatePriceSchedule(
+    target.priceLineItems,
+    target.bidders,
+    target.currency,
+  );
+  const comparisons = buildPriceComparisonTable({
+    items: priceEval.recomputedItems,
+    bidders: target.bidders,
+    referencePrices: target.referencePrices,
+    pastAwards: target.supplierAwards,
+    targetCurrency: target.currency,
+  });
+
+  const evidenceSnippets: string[] = [
+    ...target.requirements
+      .slice(0, 8)
+      .map(
+        (r) =>
+          `Rule ${r.code} (${r.title}) [${r.documentName}, p.${r.page}]: "${r.exactQuote}"`,
+      ),
+    ...target.complianceCells
+      .filter((cl) => cl.status !== "Met" || cl.promptInjectionFlag)
+      .slice(0, 8)
+      .map((cl) => {
+        const req = target.requirements.find((r) => r.id === cl.requirementId);
+        const bidder = target.bidders.find((b) => b.id === cl.bidderId);
+        const cite = cl.evidence
+          ? `${cl.evidence.documentName}, p.${cl.evidence.page}: "${cl.evidence.exactQuote}"`
+          : "No supporting quote";
+        return `Cell ${req?.code ?? cl.requirementId} / #${bidder?.submissionOrder ?? "?"} ${bidder?.companyName ?? cl.bidderId} => ${cl.status}. ${cl.summary} (${cite})`;
+      }),
+  ];
+
+  const arithmeticSummary = priceEval.findings.map(
+    (f) =>
+      `#${f.submissionOrder} ${f.companyName} (${f.itemName}): ${f.proposedCorrection} [${f.evidence.documentName}, p.${f.evidence.page}]`,
+  );
+
+  const priceOutlierSummary = comparisons.flatMap((row) =>
+    row.bidders.map(
+      (b) =>
+        `${row.itemName} | #${b.submissionOrder} ${b.companyName}: ${formatMoney(b.unitPrice, b.currency)} vs median ${row.median !== null ? formatMoney(row.median, row.currency) : "N/A"} (${b.status} — ${b.note})`,
+    ),
+  );
+
+  const res = await fetch("/api/bidbox/groq", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      caseReference: target.referenceNumber,
+      caseTitle: target.title,
+      country: target.country,
+      currency: target.currency,
+      bidDeadline: target.bidDeadline,
+      subject: input.subject,
+      question: input.question,
+      evidenceSnippets,
+      arithmeticSummary,
+      priceOutlierSummary,
+      searchResults: input.searchResults,
+      pricing,
+    }),
+  });
+
+  const payload = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    brief?: ExplainableBrief;
+    telemetry?: AiRunTelemetry;
+    rateLimit?: { limit: number; remaining: number };
+  };
+
+  if (!res.ok || !payload.brief || !payload.telemetry) {
+    throw new Error(payload.error || `Groq service returned HTTP ${res.status}`);
+  }
+
+  const updatedCase = await saveExplainableBriefToCase(
+    input.caseId,
+    payload.brief,
+    payload.telemetry,
+  );
+
+  return {
+    updatedCase,
+    brief: payload.brief,
+    telemetry: payload.telemetry,
+    rateLimit: payload.rateLimit,
+  };
+}
+
+export async function pinSearchResultToCase(
+  caseId: string,
+  query: string,
+  result: SearxngSearchResult,
+): Promise<BidBoxCase> {
+  const safeUrl = sanitizeExternalHttpUrl(result.url);
+  if (!safeUrl) {
+    throw new Error("Result URL must use http or https.");
+  }
+  const cases = loadStoredCases();
+  const idx = cases.findIndex((c) => c.id === caseId);
+  if (idx < 0) throw new Error("Case not found");
+  const target = cases[idx]!;
+
+  const existing = target.pinnedSearchFindings ?? [];
+  if (existing.some((item) => item.url === safeUrl)) {
+    return target;
+  }
+
+  const entry = {
+    id: `pin_${Date.now().toString(36)}`,
+    query: query.trim(),
+    title: lintGeneratedText(result.title).sanitized,
+    url: safeUrl,
+    snippet: lintGeneratedText(result.snippet).sanitized,
+    pinnedAt: new Date().toISOString(),
+  };
+
+  const updated: BidBoxCase = {
+    ...target,
+    pinnedSearchFindings: [entry, ...existing].slice(0, 25),
+    updatedAt: entry.pinnedAt,
+  };
+  cases[idx] = updated;
+  saveStoredCases(cases);
+
+  const log = await loadOrInitAuditLog();
+  const nextLog = await appendAuditEntry(log, {
+    actor: "Committee Officer",
+    action: "pin_searxng_finding",
+    caseId,
+    inputs: { query: entry.query, url: entry.url },
+    outputs: { title: entry.title },
+  });
+  saveAuditLog(nextLog);
+  return updated;
+}
+
+export type OfficerUploadRoleHint =
+  | "auto"
+  | "tender"
+  | "bid"
+  | "contract"
+  | "reference_prices"
+  | "delivery_log";
+
+export interface UploadFileAnalysis {
+  filename: string;
+  detectedKind:
+    | "tender_pdf"
+    | "bid_pdf"
+    | "contract_pdf"
+    | "bid_schedule_csv"
+    | "reference_prices_csv"
+    | "delivery_log_csv";
+  pagesTotal: number;
+  readablePages: number;
+  unreadablePages: number;
+  redactedCount: number;
+  priceLinesExtracted: number;
+  requirementsExtracted: number;
+  referenceRowsImported: number;
+  deliveryRowsImported: number;
+  promptInjectionsDetected: number;
+}
+
+export interface UploadAnalysisResult {
+  caseId: string;
+  caseReference: string;
+  caseTitle: string;
+  createdNewCase: boolean;
+  filesAnalyzed: UploadFileAnalysis[];
+  arithmeticFindings: ArithmeticFinding[];
+  outlierAlerts: Array<{
+    itemName: string;
+    companyName: string;
+    submissionOrder: number;
+    unitPrice: number;
+    median: number | null;
+    currency: string;
+    status: string;
+    note: string;
+  }>;
+  comparisonRows: PriceComparisonRow[];
+  extractedRequirements: Requirement[];
+  complianceSummary: {
+    totalCells: number;
+    met: number;
+    notMet: number;
+    missing: number;
+    unclear: number;
+  };
+  plainSummary: string;
+  nextStep: string;
+}
+
+export async function analyzeAndIngestOfficerFiles(input: {
+  caseId: string | "NEW";
+  files: Array<{
+    name: string;
+    type: string;
+    buffer: ArrayBuffer;
+    roleHint?: OfficerUploadRoleHint;
+    companyName?: string;
+  }>;
+  newCaseMeta?: {
+    title?: string;
+    referenceNumber?: string;
+    country?: CountryCode;
+    currency?: string;
+    bidDeadline?: string;
+    mode?: CaseMode;
+  };
+}): Promise<{ updatedCase: BidBoxCase; summary: UploadAnalysisResult }> {
+  if (input.files.length === 0) {
+    throw new Error("Select at least one PDF, CSV, DOCX, TXT, or scan file to analyze.");
+  }
+
+  let createdNewCase = false;
+  let targetCaseId = input.caseId;
+
+  if (targetCaseId === "NEW") {
+    const firstFileBase =
+      input.files[0]?.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") ||
+      "Uploaded Procurement Files";
+    const created = await createNewBidBoxCase({
+      referenceNumber:
+        input.newCaseMeta?.referenceNumber ||
+        `BB-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 899)}`,
+      title: input.newCaseMeta?.title || `Officer Upload Review — ${firstFileBase}`,
+      mode: input.newCaseMeta?.mode ?? "tender-evaluation",
+      country: input.newCaseMeta?.country ?? "ET",
+      currency: input.newCaseMeta?.currency,
+      bidDeadline:
+        input.newCaseMeta?.bidDeadline || new Date().toISOString().slice(0, 10),
+      includeSampleRefs: true,
+    });
+    targetCaseId = created.newCase.id;
+    createdNewCase = true;
+  }
+
+  const cases = loadStoredCases();
+  const idx = cases.findIndex((c) => c.id === targetCaseId);
+  if (idx < 0) throw new Error("Case not found");
+  let working = cases[idx]!;
+
+  const fileAnalyses: UploadFileAnalysis[] = [];
+  const newlyExtractedReqs: Requirement[] = [];
+
+  for (let fIdx = 0; fIdx < input.files.length; fIdx++) {
+    const file = input.files[fIdx]!;
+    const lowerName = file.name.toLowerCase();
+    const isCsv = file.type === "text/csv" || lowerName.endsWith(".csv");
+    const roleHint = file.roleHint ?? "auto";
+
+    if (isCsv || roleHint === "reference_prices" || roleHint === "delivery_log") {
+      const csvText = new TextDecoder("utf-8", { fatal: false }).decode(
+        new Uint8Array(file.buffer),
+      );
+      const detectedCsv =
+        roleHint === "reference_prices"
+          ? "reference_prices"
+          : roleHint === "delivery_log"
+            ? "delivery_log"
+            : roleHint === "bid" || roleHint === "contract"
+              ? "bid_schedule"
+              : classifyCsvKind(csvText);
+
+      if (detectedCsv === "reference_prices") {
+        const parsed = parseReferencePriceCsv(csvText, working.currency);
+        working = {
+          ...working,
+          referencePrices: [...working.referencePrices, ...parsed.records],
+          updatedAt: new Date().toISOString(),
+        };
+        fileAnalyses.push({
+          filename: file.name,
+          detectedKind: "reference_prices_csv",
+          pagesTotal: 1,
+          readablePages: 1,
+          unreadablePages: 0,
+          redactedCount: parsed.redactedCount,
+          priceLinesExtracted: 0,
+          requirementsExtracted: 0,
+          referenceRowsImported: parsed.records.length,
+          deliveryRowsImported: 0,
+          promptInjectionsDetected: 0,
+        });
+        continue;
+      }
+
+      if (detectedCsv === "delivery_log") {
+        const parsed = parseDeliveryCsv(csvText);
+        working = {
+          ...working,
+          deliveryRecords: [...working.deliveryRecords, ...parsed.records],
+          updatedAt: new Date().toISOString(),
+        };
+        fileAnalyses.push({
+          filename: file.name,
+          detectedKind: "delivery_log_csv",
+          pagesTotal: 1,
+          readablePages: 1,
+          unreadablePages: 0,
+          redactedCount: parsed.redactedCount,
+          priceLinesExtracted: 0,
+          requirementsExtracted: 0,
+          referenceRowsImported: 0,
+          deliveryRowsImported: parsed.records.length,
+          promptInjectionsDetected: 0,
+        });
+        continue;
+      }
+
+      // Bid / Contract Price Schedule CSV (or fallback CSV schedule)
+      const docId = `doc_${Date.now().toString(36)}_${fIdx}`;
+      const bidderId = `bid_${Date.now().toString(36)}_${fIdx}`;
+      const nextOrder =
+        working.bidders.reduce((max, b) => Math.max(max, b.submissionOrder), 0) + 1;
+      const companyName =
+        file.companyName?.trim() ||
+        file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+
+      const nextBidder = {
+        id: bidderId,
+        submissionOrder: nextOrder,
+        companyName,
+        country: COUNTRY_PROFILES[working.country].name,
+        submittedAt: new Date().toISOString(),
+        documentId: docId,
+        synthetic: false,
+      };
+
+      const doc = await extractAndRedactDocument({
+        id: docId,
+        role: roleHint === "contract" ? "contract" : "bid",
+        bidderId,
+        filename: file.name,
+        mimeType: file.type || "text/csv",
+        buffer: file.buffer,
+        synthetic: false,
+      });
+
+      const parsedSchedule = parseBidPriceScheduleCsv(
+        csvText,
+        bidderId,
+        file.name,
+        working.currency,
+      );
+      const mergedBidders = [...working.bidders, nextBidder];
+      const mergedLines = [...working.priceLineItems, ...parsedSchedule.items];
+      const priceEval = evaluatePriceSchedule(
+        mergedLines,
+        mergedBidders,
+        working.currency,
+      );
+
+      working = {
+        ...working,
+        documents: [...working.documents, doc],
+        bidders: mergedBidders,
+        priceLineItems: priceEval.recomputedItems,
+        arithmeticFindings: priceEval.findings,
+        updatedAt: new Date().toISOString(),
+      };
+
+      fileAnalyses.push({
+        filename: file.name,
+        detectedKind: "bid_schedule_csv",
+        pagesTotal: doc.pages.length,
+        readablePages: doc.pages.filter((p) => p.readability === "Readable").length,
+        unreadablePages: doc.pages.filter((p) => p.readability !== "Readable").length,
+        redactedCount: Math.max(doc.redactedCount, parsedSchedule.redactedCount),
+        priceLinesExtracted: parsedSchedule.items.length,
+        requirementsExtracted: 0,
+        referenceRowsImported: 0,
+        deliveryRowsImported: 0,
+        promptInjectionsDetected: 0,
+      });
+      continue;
+    }
+
+    // Document upload (PDF, DOCX, TXT, MD, or scanned image)
+    const hasTenderAlready = working.documents.some((d) => d.role === "tender");
+    const resolvedDocRole: "tender" | "bid" | "contract" =
+      roleHint === "tender" || roleHint === "bid" || roleHint === "contract"
+        ? roleHint
+        : working.mode === "post-award" && working.documents.length === 0
+          ? "contract"
+          : /\b(tender|rfp|rfq|ifb|solicitation|specification)\b/i.test(lowerName) ||
+              !hasTenderAlready
+            ? "tender"
+            : "bid";
+
+    const docId = `doc_${Date.now().toString(36)}_${fIdx}`;
+    let bidderId: string | undefined;
+    const nextBidders = [...working.bidders];
+
+    if (resolvedDocRole === "bid" || resolvedDocRole === "contract") {
+      bidderId = `bid_${Date.now().toString(36)}_${fIdx}`;
+      const nextOrder =
+        nextBidders.reduce((max, b) => Math.max(max, b.submissionOrder), 0) + 1;
+      nextBidders.push({
+        id: bidderId,
+        submissionOrder: nextOrder,
+        companyName:
+          file.companyName?.trim() ||
+          file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
+        country: COUNTRY_PROFILES[working.country].name,
+        submittedAt: new Date().toISOString(),
+        documentId: docId,
+        synthetic: false,
+      });
+    }
+
+    const doc = await extractAndRedactDocument({
+      id: docId,
+      role: resolvedDocRole,
+      bidderId,
+      filename: file.name,
+      mimeType: file.type || "application/octet-stream",
+      buffer: file.buffer,
+      synthetic: false,
+    });
+
+    const unreadableCount = doc.pages.filter((p) => p.readability !== "Readable").length;
+    const readableCount = doc.pages.length - unreadableCount;
+    const nextLimitations = [...working.limitations];
+    if (unreadableCount > 0) {
+      nextLimitations.push(
+        `${doc.filename}: ${unreadableCount} of ${doc.pages.length} page(s) unreadable or low-confidence; flagged Unclear for human review.`,
+      );
+    }
+
+    let extractedReqCount = 0;
+    let nextReqs = [...working.requirements];
+    if (resolvedDocRole === "tender" && !working.requirementsLocked) {
+      const autoReqs = extractDeterministicTenderRequirements(doc);
+      for (const req of autoReqs) {
+        if (!nextReqs.some((r) => r.title === req.title)) {
+          const numbered: Requirement = {
+            ...req,
+            code: `REQ-${String(nextReqs.length + 1).padStart(2, "0")}`,
+          };
+          nextReqs.push(numbered);
+          newlyExtractedReqs.push(numbered);
+          extractedReqCount += 1;
+        }
+      }
+    }
+
+    const extractedLines = bidderId
+      ? extractLineItemsFromPages(doc.pages, bidderId, doc.filename, working.currency)
+      : [];
+    const mergedLines = [...working.priceLineItems, ...extractedLines];
+    const priceEval = evaluatePriceSchedule(mergedLines, nextBidders, working.currency);
+
+    let injectionsFound = 0;
+    const nextInjections = [...working.promptInjections];
+    if (bidderId) {
+      const bidderObj = nextBidders.find((b) => b.id === bidderId);
+      for (const p of doc.pages) {
+        const inj = detectPromptInjection(p.text);
+        if (inj.detected && inj.exactQuote) {
+          injectionsFound += 1;
+          nextInjections.push({
+            id: `inj_${bidderId}_p${p.pageNumber}`,
+            bidderId,
+            companyName: bidderObj?.companyName ?? doc.filename,
+            documentName: doc.filename,
+            page: p.pageNumber,
+            exactQuote: inj.exactQuote,
+            label: "Document contains instructions to the evaluator",
+          });
+        }
+      }
+    }
+
+    working = {
+      ...working,
+      documents: [...working.documents, doc],
+      bidders: nextBidders,
+      requirements: nextReqs,
+      priceLineItems: priceEval.recomputedItems,
+      arithmeticFindings: priceEval.findings,
+      promptInjections: nextInjections,
+      limitations: Array.from(new Set(nextLimitations)),
+      updatedAt: new Date().toISOString(),
+    };
+
+    fileAnalyses.push({
+      filename: file.name,
+      detectedKind:
+        resolvedDocRole === "tender"
+          ? "tender_pdf"
+          : resolvedDocRole === "contract"
+            ? "contract_pdf"
+            : "bid_pdf",
+      pagesTotal: doc.pages.length,
+      readablePages: readableCount,
+      unreadablePages: unreadableCount,
+      redactedCount: doc.redactedCount,
+      priceLinesExtracted: extractedLines.length,
+      requirementsExtracted: extractedReqCount,
+      referenceRowsImported: 0,
+      deliveryRowsImported: 0,
+      promptInjectionsDetected: injectionsFound,
+    });
+  }
+
+  // If requirements are already locked (Gate a), automatically re-run deterministic evaluation!
+  if (working.requirementsLocked && working.bidders.length > 0) {
+    const evalRes = runDeterministicComplianceEvaluation(working);
+    working = {
+      ...working,
+      complianceCells: evalRes.cells,
+      promptInjections: evalRes.promptInjections,
+      clarifications: evalRes.clarifications,
+      limitations: Array.from(new Set([...working.limitations, ...evalRes.limitations])),
+      status: working.gates.finalise_report
+        ? "Report ready"
+        : evalRes.clarifications.length > 0
+          ? "Awaiting approval"
+          : "Evaluating",
+    };
+  }
+
+  const finalPriceEval = evaluatePriceSchedule(
+    working.priceLineItems,
+    working.bidders,
+    working.currency,
+  );
+  const comparisonRows = buildPriceComparisonTable({
+    items: finalPriceEval.recomputedItems,
+    bidders: working.bidders,
+    referencePrices: working.referencePrices,
+    pastAwards: working.supplierAwards,
+    targetCurrency: working.currency,
+  });
+
+  const outlierAlerts = comparisonRows.flatMap((row) =>
+    row.bidders
+      .filter((b) => b.status === "Unusually high" || b.status === "Unusually low")
+      .map((b) => ({
+        itemName: row.itemName,
+        companyName: b.companyName,
+        submissionOrder: b.submissionOrder,
+        unitPrice: b.unitPrice,
+        median: row.median,
+        currency: b.currency,
+        status: b.status,
+        note: b.note,
+      })),
+  );
+
+  // Persist case and log audit trail
+  const latestCases = loadStoredCases();
+  const latestIdx = latestCases.findIndex((c) => c.id === working.id);
+  if (latestIdx >= 0) {
+    latestCases[latestIdx] = working;
+  } else {
+    latestCases.unshift(working);
+  }
+  saveStoredCases(latestCases);
+
+  const log = await loadOrInitAuditLog();
+  const nextLog = await appendAuditEntry(log, {
+    actor: "Committee Officer",
+    action: "batch_upload_analyze",
+    caseId: working.id,
+    inputs: {
+      files: fileAnalyses.map((fa) => ({
+        name: fa.filename,
+        kind: fa.detectedKind,
+      })),
+    },
+    outputs: {
+      totalRedacted: fileAnalyses.reduce((s, f) => s + f.redactedCount, 0),
+      requirementsExtracted: newlyExtractedReqs.length,
+      arithmeticFindings: finalPriceEval.findings.length,
+      outliersFlagged: outlierAlerts.length,
+    },
+  });
+  saveAuditLog(nextLog);
+
+  const met = working.complianceCells.filter((cl) => cl.status === "Met").length;
+  const notMet = working.complianceCells.filter((cl) => cl.status === "Not met").length;
+  const missing = working.complianceCells.filter((cl) => cl.status === "Missing").length;
+  const unclear = working.complianceCells.filter((cl) => cl.status === "Unclear").length;
+
+  const totalPriceLines = fileAnalyses.reduce((s, f) => s + f.priceLinesExtracted, 0);
+  const totalRefRows = fileAnalyses.reduce((s, f) => s + f.referenceRowsImported, 0);
+  const totalRedacted = fileAnalyses.reduce((s, f) => s + f.redactedCount, 0);
+
+  const plainSummary = lintGeneratedText(
+    `Analyzed ${fileAnalyses.length} file(s) into ${working.referenceNumber}: redacted ${totalRedacted} personal item(s), extracted ${newlyExtractedReqs.length} tender rule(s), checked ${totalPriceLines} price schedule line(s) (${finalPriceEval.findings.length} arithmetic mismatch(es)), imported ${totalRefRows} reference price row(s), and flagged ${outlierAlerts.length} MAD price outlier(s).`,
+  ).sanitized;
+
+  const nextStep = !working.requirementsLocked
+    ? working.requirements.length > 0
+      ? "Review the extracted requirements and lock Gate (a) to evaluate bidder documents against them."
+      : "Upload a tender specification PDF/TXT or add rules manually, then lock Gate (a)."
+    : working.bidders.length === 0
+      ? "Requirements are locked. Upload bidder PDF or CSV files to run the compliance matrix."
+      : "Inspect the Price Distribution Chart, review Clarifications (Gate b), and download the structured PDF report.";
+
+  return {
+    updatedCase: working,
+    summary: {
+      caseId: working.id,
+      caseReference: working.referenceNumber,
+      caseTitle: working.title,
+      createdNewCase,
+      filesAnalyzed: fileAnalyses,
+      arithmeticFindings: finalPriceEval.findings,
+      outlierAlerts,
+      comparisonRows,
+      extractedRequirements: newlyExtractedReqs,
+      complianceSummary: {
+        totalCells: working.complianceCells.length,
+        met,
+        notMet,
+        missing,
+        unclear,
+      },
+      plainSummary,
+      nextStep,
+    },
   };
 }
 

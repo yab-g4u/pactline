@@ -261,14 +261,44 @@ export interface AiRunTelemetry {
     | "extract_requirements"
     | "classify_document"
     | "match_compliance"
-    | "draft_clarifications";
+    | "draft_clarifications"
+    | "explain_finding"
+    | "procurement_search_brief";
   model: string;
+  provider?: "gemini" | "groq";
   inputTokens: number;
   outputTokens: number;
   estimatedCostUsd: number;
   findingsKept: number;
   findingsDiscardedUnverified: number;
   promptInjectionsFlagged: number;
+}
+
+export interface ExplainableFactor {
+  label: string;
+  observation: string;
+  citation?: string;
+}
+
+export interface ExplainableBrief {
+  id: string;
+  createdAt: string;
+  provider: "groq" | "deterministic";
+  model: string;
+  subject: string;
+  question: string;
+  plainSummary: string;
+  factors: ExplainableFactor[];
+  committeeNextStep: string;
+  citationsUsed: string[];
+}
+
+export interface SearxngSearchResult {
+  title: string;
+  url: string;
+  snippet: string;
+  engine: string;
+  publishedDate?: string;
 }
 
 export interface PromptInjectionAlert {
@@ -312,6 +342,15 @@ export interface BidBoxCase {
   clarifications: ClarificationDraft[];
   promptInjections: PromptInjectionAlert[];
   aiRuns: AiRunTelemetry[];
+  explainableBriefs?: ExplainableBrief[];
+  pinnedSearchFindings?: Array<{
+    id: string;
+    query: string;
+    title: string;
+    url: string;
+    snippet: string;
+    pinnedAt: string;
+  }>;
   limitations: string[];
   reportFinalisedAt?: string;
   contractSummary?: {

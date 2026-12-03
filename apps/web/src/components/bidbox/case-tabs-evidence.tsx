@@ -1,11 +1,10 @@
 "use client";
 
-import { Fragment, useState, type ChangeEvent, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   Eye,
-  FileUp,
   Lock,
   Play,
   Plus,
@@ -17,13 +16,14 @@ import {
 } from "lucide-react";
 import {
   executeGeminiAiAssist,
+  executeGroqExplainability,
   runCaseDeterministicEvaluation,
   submitLockRequirementsGate,
   unlockRequirementsGate,
   updateCaseRequirements,
   updateCellHumanOverride,
-  uploadDocumentToCase,
 } from "@/lib/bidbox/client-store";
+import { buildDeterministicCellExplanation } from "@/lib/bidbox/explainable-ai";
 import { canSubmitGate } from "@/lib/bidbox/policy";
 import type {
   BidBoxCase,
@@ -34,6 +34,7 @@ import type {
   RequirementCategory,
   RequirementCheckType,
 } from "@/lib/bidbox/types";
+import { UploadAndAnalyzePanel } from "./upload-analyze-panel";
 
 function HighlightedPageText({ text, quote }: { text: string; quote?: string | null }) {
   if (!text) {
@@ -88,105 +89,26 @@ const STATUS_CELL_BADGE: Record<ComplianceStatus, string> = {
 export function CaseUploadAndPagesTab({
   c,
   onCaseUpdated,
+  onNavigateTab,
 }: {
   c: BidBoxCase;
   onCaseUpdated: (next: BidBoxCase, notice?: string) => void;
+  onNavigateTab?: (tab: "requirements" | "matrix" | "math" | "history" | "report") => void;
 }) {
-  const [role, setRole] = useState<"tender" | "bid" | "contract">(
-    c.mode === "post-award" ? "contract" : "bid",
-  );
-  const [companyName, setCompanyName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [expandedDocId, setExpandedDocId] = useState<string | null>(c.documents[0]?.id ?? null);
-
-  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const buffer = await file.arrayBuffer();
-      const updated = await uploadDocumentToCase({
-        caseId: c.id,
-        role,
-        filename: file.name,
-        mimeType: file.type || "application/octet-stream",
-        buffer,
-        companyName,
-      });
-      setCompanyName("");
-      setExpandedDocId(updated.documents[updated.documents.length - 1]?.id ?? null);
-      onCaseUpdated(
-        updated,
-        `Uploaded ${file.name}. Personal emails, phones, IDs, and signatory names redacted at upload.`,
-      );
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(false);
-      e.target.value = "";
-    }
-  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className="pa-card">
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-          <div>
-            <span className="pa-kicker">Browser-Side Parsing &amp; Automatic Redaction</span>
-            <h2 style={{ fontSize: 18, fontWeight: 500, marginTop: 4 }}>
-              Upload Tender, Contract, or Bid Documents
-            </h2>
-            <p style={{ fontSize: 13, color: "var(--pa-t2)", marginTop: 3 }}>
-              Supports PDF, DOCX, TXT, MD, CSV, and image files. Emails, phone numbers, personal
-              IDs, and signatory names are redacted on upload. Image-only scans route to{" "}
-              <strong>Unclear</strong> for human review.
-            </p>
-          </div>
-          <span className="pa-badge ok">Company-level data only</span>
-        </div>
-
-        {error ? <div className="error-box">{error}</div> : null}
-
-        <div className="pa-grid-3" style={{ alignItems: "end" }}>
-          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <span className="pa-kicker">Document Role</span>
-            <select
-              className="pa-select"
-              value={role}
-              onChange={(e) => setRole(e.target.value as "tender" | "bid" | "contract")}
-            >
-              <option value="tender">Tender Specification Document</option>
-              <option value="bid">Bidder Submission Package</option>
-              <option value="contract">Awarded Contract Document</option>
-            </select>
-          </label>
-
-          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <span className="pa-kicker">Company Name (for Bid / Contract)</span>
-            <input
-              className="pa-input"
-              placeholder="e.g. Horizon Pharma Trading PLC"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              disabled={role === "tender"}
-            />
-          </label>
-
-          <label className="pa-btn primary" style={{ cursor: "pointer", height: 36 }}>
-            <FileUp size={14} />
-            <span>{busy ? "Extracting & Redacting…" : "Select File to Upload"}</span>
-            <input
-              type="file"
-              accept=".pdf,.docx,.txt,.md,.csv,image/*"
-              onChange={handleFileChange}
-              style={{ display: "none" }}
-              disabled={busy}
-            />
-          </label>
-        </div>
-      </div>
+      <UploadAndAnalyzePanel
+        lockedCaseId={c.id}
+        title="Upload & Analyze Tender, Bid, or CSV Files"
+        subtitle="Drag & drop PDFs or CSVs (price schedules, reference price lists, or delivery logs). Every uploaded file is redacted, checked, and summarized below."
+        onNavigateTab={onNavigateTab}
+        onAnalyzed={(updated, summary) => {
+          setExpandedDocId(updated.documents[updated.documents.length - 1]?.id ?? null);
+          onCaseUpdated(updated, summary.plainSummary);
+        }}
+      />
 
       <div className="pa-card">
         <span className="pa-kicker">Per-Page Readability &amp; PII Redaction</span>
@@ -703,11 +625,13 @@ export function CaseRequirementsTab({
 export function CaseComplianceMatrixTab({
   c,
   geminiConfigured,
+  groqConfigured,
   onCaseUpdated,
   onGoToGateA,
 }: {
   c: BidBoxCase;
   geminiConfigured: boolean;
+  groqConfigured: boolean;
   onCaseUpdated: (next: BidBoxCase, notice?: string) => void;
   onGoToGateA: () => void;
 }) {
@@ -722,6 +646,7 @@ export function CaseComplianceMatrixTab({
   const [overrideActor, setOverrideActor] = useState("Committee Reviewer");
   const [busy, setBusy] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const [groqCellBusy, setGroqCellBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const sortedBidders = [...c.bidders].sort(
@@ -761,6 +686,29 @@ export function CaseComplianceMatrixTab({
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setAiBusy(false);
+    }
+  }
+
+  async function handleExplainCellWithGroq(cell: ComplianceCell) {
+    if (groqCellBusy) return;
+    setGroqCellBusy(true);
+    setError(null);
+    const req = c.requirements.find((r) => r.id === cell.requirementId);
+    const bidder = c.bidders.find((b) => b.id === cell.bidderId);
+    try {
+      const res = await executeGroqExplainability({
+        caseId: c.id,
+        subject: `${req?.code ?? cell.requirementId} — #${bidder?.submissionOrder ?? "?"} ${bidder?.companyName ?? cell.bidderId}`,
+        question: `Explain why submission #${bidder?.submissionOrder ?? "?"} (${bidder?.companyName ?? cell.bidderId}) is marked "${cell.status}" on requirement ${req?.code ?? cell.requirementId} (${req?.title ?? ""}) in plain committee language.`,
+      });
+      onCaseUpdated(
+        res.updatedCase,
+        `Generated Groq plain-language explanation for ${req?.code ?? "finding"}.`,
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setGroqCellBusy(false);
     }
   }
 
@@ -1032,6 +980,55 @@ export function CaseComplianceMatrixTab({
               </div>
 
               <p style={{ fontSize: 13 }}>{activeCell.summary}</p>
+
+              {(() => {
+                const detXai = buildDeterministicCellExplanation(c, activeCell);
+                return (
+                  <div
+                    style={{
+                      border: "1px solid var(--pa-line)",
+                      borderRadius: 4,
+                      padding: 10,
+                      background: "var(--pa-surface)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 6,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 6,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <span className="pa-kicker">Plain-Language Explanation (XAI)</span>
+                      <button
+                        type="button"
+                        className="pa-btn small"
+                        onClick={() => handleExplainCellWithGroq(activeCell)}
+                        disabled={groqCellBusy || !groqConfigured}
+                        title={
+                          groqConfigured
+                            ? "Ask Groq AI to expand this finding in plain natural language"
+                            : "Set GROQ_API_KEY in Secrets to enable Groq AI explanations"
+                        }
+                      >
+                        <Sparkles size={12} />
+                        {groqCellBusy ? "Explaining…" : "Explain with Groq AI"}
+                      </button>
+                    </div>
+                    <p style={{ fontSize: 12.5, color: "var(--pa-t1)" }}>
+                      {detXai.plainSummary}
+                    </p>
+                    <div style={{ fontSize: 11.5, color: "var(--pa-t2)" }}>
+                      <strong>Next step:</strong> {detXai.committeeNextStep}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {activeCell.evidence ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

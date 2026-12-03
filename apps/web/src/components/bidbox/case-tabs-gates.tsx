@@ -19,7 +19,7 @@ import {
 } from "@/lib/bidbox/client-store";
 import { buildEvaluationReportMarkdown } from "@/lib/bidbox/deterministic-evaluator";
 import { canSubmitGate } from "@/lib/bidbox/policy";
-import { buildPdfFromMarkdown } from "@/lib/bidbox/report-pdf";
+import { buildStructuredEvaluationReportPdf } from "@/lib/bidbox/report-pdf";
 import type { AuditEntry, BidBoxCase } from "@/lib/bidbox/types";
 
 export function CaseClarificationsTab({
@@ -314,6 +314,7 @@ export function CaseReportTab({
   const [role, setRole] = useState(c.gates.finalise_report?.role ?? "");
   const [reason, setReason] = useState(c.gates.finalise_report?.reason ?? "");
   const [busy, setBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const gateValid = canSubmitGate(name, role);
@@ -359,15 +360,26 @@ export function CaseReportTab({
     URL.revokeObjectURL(url);
   }
 
-  function handleExportPdf() {
-    const bytes = buildPdfFromMarkdown(markdown);
-    const pdfBlob = new Blob([bytes.buffer as ArrayBuffer], { type: "application/pdf" });
-    const url = URL.createObjectURL(pdfBlob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${c.referenceNumber}-review-file.pdf`;
-    a.click();
-    URL.revokeObjectURL(url);
+  async function handleExportPdf() {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    setError(null);
+    try {
+      const { entries } = await verifyStoredAuditLog();
+      setAuditEntries(entries);
+      const bytes = await buildStructuredEvaluationReportPdf(c, entries);
+      const pdfBlob = new Blob([bytes.buffer as ArrayBuffer], { type: "application/pdf" });
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${c.referenceNumber}-committee-report.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setPdfBusy(false);
+    }
   }
 
   return (
@@ -429,9 +441,9 @@ export function CaseReportTab({
             <Lock size={13.5} />
             {busy ? "Finalising…" : "Finalise Report (Gate c)"}
           </button>
-          <button type="button" className="pa-btn" onClick={handleExportPdf}>
+          <button type="button" className="pa-btn" onClick={handleExportPdf} disabled={pdfBusy}>
             <FileDown size={14} />
-            Export PDF (.pdf)
+            {pdfBusy ? "Building Structured PDF…" : "Download PDF Report"}
           </button>
           <button type="button" className="pa-btn" onClick={handleExportMarkdown}>
             <Download size={14} />
@@ -453,7 +465,18 @@ export function CaseReportTab({
               Cited Report ({auditEntries.length} audit entries referenced)
             </h3>
           </div>
-          <span className="pa-badge">Prepared for committee decision. No award decision is made or implied.</span>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="pa-btn primary small"
+              onClick={handleExportPdf}
+              disabled={pdfBusy}
+            >
+              <FileDown size={13.5} />
+              {pdfBusy ? "Generating PDF…" : "Download PDF Report"}
+            </button>
+            <span className="pa-badge">Prepared for committee decision. No award decision is made or implied.</span>
+          </div>
         </div>
 
         <pre
