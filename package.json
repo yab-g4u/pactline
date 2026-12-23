@@ -18,9 +18,6 @@
     "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
-    "@coral-xyz/anchor": "0.32.1",
-    "@solana/spl-token": "0.4.14",
-    "@solana/web3.js": "1.98.4",
     "@types/node": "^24.0.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
@@ -33,15 +30,11 @@
     "@farming-labs/next": "^0.2.152",
     "@farming-labs/theme": "^0.2.152",
     "@google/genai": "^3.7.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "@types/three": "^0.187.0",
-    "@xyflow/react": "^13.0.3",
     "lucide-react": "^1.83.0",
     "recharts": "^3.11.3",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "remark-mdx-frontmatter": "^5.0.0",
-    "three": "^0.187.0",
     "zod": "^4.6.7"
   }
 }

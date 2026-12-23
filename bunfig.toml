@@ -1,0 +1,2 @@
+[env]
+BUN_CONFIG_MAX_HTTP_REQUESTS = "8"

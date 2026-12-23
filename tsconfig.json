@@ -8,8 +8,7 @@
   "include": [
     "scripts/**/*.ts",
     "e2e/**/*.ts",
-    "test/**/*.ts",
-    "programs/pactline/tests/**/*.ts"
+    "test/**/*.ts"
   ],
   "exclude": ["node_modules", "target"]
 }
