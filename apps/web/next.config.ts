@@ -18,27 +18,32 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/docs/architecture",
-        destination: "/docs/start-here/pactline-architecture",
+        destination: "/docs/start-here/bidbox-architecture",
+        permanent: false,
+      },
+      {
+        source: "/docs/start-here/pactline-architecture",
+        destination: "/docs/start-here/bidbox-architecture",
         permanent: false,
       },
       {
         source: "/docs/settlement",
-        destination: "/docs/solana-payments/solana-integration-overview",
+        destination: "/docs/start-here/core-concepts",
         permanent: false,
       },
       {
         source: "/docs/gateway",
-        destination: "/docs/inference/inference-gateway",
+        destination: "/docs/reference/api-reference",
         permanent: false,
       },
       {
         source: "/docs/workflows",
-        destination: "/docs/visual-workflows/workflow-overview",
+        destination: "/docs/start-here/quickstart",
         permanent: false,
       },
       {
         source: "/docs/mcp",
-        destination: "/docs/agent-integration/mcp-overview",
+        destination: "/docs/reference/api-reference",
         permanent: false,
       },
     ];

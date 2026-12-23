@@ -19,7 +19,9 @@
 - `/embed/review` — Embeddable procurement review panel
 
 ## API Endpoints
-- `GET /api/health` — Service health, Sandbox mode, and Gemini/backend key configuration status
+- `GET /api/health` — Service health, Sandbox mode, key configuration status, and rate limits
 - `POST /api/bidbox/ai` — Server-side Gemini extraction proxy with quote & policy filtering (HTTP 503 when unset)
-- `POST /api/bidbox/backend` — Optional proxy to external institutional `BIDBOX_API_URL`
+- `GET/POST /api/bidbox/groq` — Optional procurement-scoped Explainable AI briefs via Groq (rate limited at 20 req/min)
+- `GET/POST /api/bidbox/search` — Zero-API-key procurement-scoped SearXNG search with open registry fallback (rate limited at 25 req/min)
+- `GET/POST /api/bidbox/backend` — Optional proxy to external institutional `BIDBOX_API_URL`
 - `GET /api/auth/session` — Session lookup (`bidbox_session`)

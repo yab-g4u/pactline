@@ -1,6 +1,6 @@
 ---
 title: "BidBox Architecture"
-description: "How BidBox separates deterministic code checks, verbatim quote verification, optional Gemini reading, and SHA-256 audit logging."
+description: "How BidBox separates deterministic code checks, verbatim quote verification, optional AI reading, zero-key procurement search, and SHA-256 audit logging."
 order: 3
 tags: ["architecture", "verification", "math", "audit-log"]
 related:
@@ -13,7 +13,7 @@ BidBox enforces a strict separation between **AI text reading** and **determinis
 ## End-to-end review pipeline
 
 ```text
-Document Upload (.pdf / .txt / .csv)
+Document Upload (.pdf / .csv / .txt)
    │
    ▼  (1) Sanitize & Redact (doc-extract.ts + policy.ts)
 Redacted Pages (emails, phones, IDs, contact names stripped; prompt injection flagged)
@@ -36,8 +36,9 @@ Downloadable .pdf & .md Review Pack + SHA-256 Hash-Chained Audit Log
 | Layer | File(s) | Responsibility |
 | --- | --- | --- |
 | **Governance & Redaction** | `src/lib/bidbox/policy.ts` | Quote/number verbatim verification, PII redaction, prompt-injection detection, and award/accusatory wording linter |
-| **Deterministic Math** | `src/lib/bidbox/math.ts` | Arithmetic validation, currency mixing check, expiry vs deadline date logic, Median & MAD price flags (`< 3` -> `"Not enough comparisons"`), supplier repeat share, delivery checks |
+| **Deterministic Math** | `src/lib/bidbox/math.ts` | Arithmetic validation, CSV schedule parsing, currency mixing check, expiry vs deadline date logic, Median & MAD price flags (`< 3` -> `"Not enough comparisons"`), delivery checks |
 | **Audit Chain** | `src/lib/bidbox/audit.ts` | SHA-256 chained audit entry creation (`appendAuditEntry`) and tamper verification (`verifyAuditLog`) |
-| **Evaluator & Seed** | `src/lib/bidbox/deterministic-evaluator.ts`, `seed-data.ts` | Local Sandbox compliance evaluator and Ethiopia (`ETB`) / Kenya (`KES`) / Post-Award sample records |
-| **Server AI Proxy** | `src/app/api/bidbox/ai/route.ts`, `src/lib/bidbox/gemini.ts` | Optional `@google/genai` integration returning HTTP `503` if `GEMINI_API_KEY` is unset; filters AI output through quote & policy guards |
-| **PDF Export** | `src/lib/bidbox/report-pdf.ts` | Pure TypeScript PDF 1.4 builder producing cited committee reports |
+| **Evaluator & Seed** | `src/lib/bidbox/deterministic-evaluator.ts`, `seed-data.ts` | Local Sandbox compliance evaluator, deterministic clause extractor, and Ethiopia (`ETB`) / Kenya (`KES`) / Post-Award sample records |
+| **Server AI Proxies** | `src/app/api/bidbox/ai/route.ts`, `src/app/api/bidbox/groq/route.ts` | Optional Gemini (`@google/genai`) and Groq explainable-AI routes returning HTTP `503` when keys are unset; rate limited and policy filtered |
+| **Zero-Key Search** | `src/app/api/bidbox/search/route.ts`, `src/lib/bidbox/searxng.ts` | Procurement-scoped SearXNG search with open registry fallback (World Bank, OpenFDA, Wikipedia) requiring no API key |
+| **PDF Export** | `src/lib/bidbox/report-pdf.ts` | Pure TypeScript PDF 1.4 builder producing cited committee evaluation reports |

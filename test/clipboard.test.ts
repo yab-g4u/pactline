@@ -103,9 +103,9 @@ test("copyToClipboard uses execCommand synchronously in iframe when navigator.cl
     configurable: true,
   });
 
-  const ok = await copyToClipboard("# Pactline\nhello");
+  const ok = await copyToClipboard("# BidBox\nhello");
   assert.equal(ok, true);
-  assert.equal(getCopiedValue(), "# Pactline\nhello");
+  assert.equal(getCopiedValue(), "# BidBox\nhello");
   assert.equal(wasRemoved(), true);
 });
 

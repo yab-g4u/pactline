@@ -83,7 +83,7 @@ export default defineDocs({
       children: [
         { slug: "introduction" },
         { slug: "quickstart" },
-        { slug: "pactline-architecture" },
+        { slug: "bidbox-architecture" },
         { slug: "core-concepts" },
       ],
     },

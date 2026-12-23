@@ -3,22 +3,19 @@ import { NextResponse, type NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/app/payments") {
+  const legacyPrefixes = [
+    "/app/payments",
+    "/app/settlement",
+    "/app/marketplace",
+    "/app/gateway",
+    "/app/workspace",
+    "/app/intelligence",
+    "/app/activity",
+  ];
+  if (legacyPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     const target = request.nextUrl.clone();
-    target.pathname = "/app/settlement";
+    target.pathname = "/app/cases";
     target.search = "";
-    return NextResponse.redirect(target);
-  }
-
-  const marketMatch = pathname.match(/^\/app\/marketplace\/([^/]+)$/);
-  if (
-    marketMatch &&
-    marketMatch[1] !== "compare" &&
-    marketMatch[1] !== "models" &&
-    marketMatch[1] !== "providers"
-  ) {
-    const target = request.nextUrl.clone();
-    target.pathname = `/app/marketplace/providers/${marketMatch[1]}`;
     return NextResponse.redirect(target);
   }
 

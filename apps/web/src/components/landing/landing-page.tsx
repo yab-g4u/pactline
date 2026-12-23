@@ -2087,7 +2087,7 @@ export function LandingPage() {
           <article className="fc" id="f3">
             <div className="top">
               <span>03 / Zero AI Arithmetic</span>
-              <Link href="/docs/start-here/pactline-architecture">
+              <Link href="/docs/start-here/bidbox-architecture">
                 Docs{" "}
                 <svg width="11" height="11" fill="none" stroke="currentColor">
                   <use href="#i-arrow" />
@@ -3134,7 +3134,7 @@ export function LandingPage() {
                   <Link href="/docs/start-here/quickstart">Quickstart</Link>
                 </li>
                 <li>
-                  <Link href="/docs/start-here/pactline-architecture">Architecture</Link>
+                  <Link href="/docs/start-here/bidbox-architecture">Architecture</Link>
                 </li>
                 <li>
                   <Link href="/docs/reference/api-reference">API Reference</Link>
