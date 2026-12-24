@@ -1,15 +1,8 @@
-import { AppLaunchpad } from "@/components/app-launchpad";
+import { CasesListClient } from "@/components/bidbox/cases-list";
 
 export const dynamic = "force-dynamic";
 
-export default function AppOverviewPage() {
-  const geminiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
+export default function AppHomePage() {
   const backendConfigured = Boolean(process.env.BIDBOX_API_URL?.trim());
-
-  return (
-    <AppLaunchpad
-      geminiConfigured={geminiConfigured}
-      backendConfigured={backendConfigured}
-    />
-  );
+  return <CasesListClient backendConfigured={backendConfigured} />;
 }

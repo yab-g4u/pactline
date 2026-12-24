@@ -45,6 +45,43 @@ export interface ExtractedPage {
   note?: string;
 }
 
+export type DocumentClassification =
+  | "Tender Notice"
+  | "Technical Specification"
+  | "License / GMP"
+  | "Financial Schedule"
+  | "Certificate"
+  | "Contract"
+  | "Other";
+
+export type DocumentProcessingStatus =
+  | "Processed"
+  | "Needs review"
+  | "Low confidence"
+  | "Unreadable";
+
+export type ReviewQueueStatus =
+  | "Needs review"
+  | "Verified"
+  | "Disputed"
+  | "Clarification required"
+  | "Not applicable"
+  | "Resolved";
+
+export type RequirementConfirmationStatus =
+  | "Pending"
+  | "Confirmed"
+  | "Amended"
+  | "Rejected";
+
+export interface CommitteeMember {
+  id: string;
+  name: string;
+  role: string;
+  email?: string;
+  gateScope: GateKind[];
+}
+
 export interface BidDocument {
   id: string;
   role: "tender" | "bid" | "contract";
@@ -61,6 +98,8 @@ export interface BidDocument {
   };
   pages: ExtractedPage[];
   synthetic?: boolean;
+  classification?: DocumentClassification;
+  processingStatus?: DocumentProcessingStatus;
 }
 
 export interface BidderSubmission {
@@ -87,6 +126,9 @@ export interface Requirement {
   verifiedQuote: boolean;
   addedByCommittee?: boolean;
   addedReason?: string;
+  confirmationStatus?: RequirementConfirmationStatus;
+  confidence?: "High" | "Medium" | "Low";
+  structuredInterpretation?: string;
 }
 
 export type GateKind =
@@ -101,6 +143,10 @@ export interface GateSignOff {
   decision: "Approved" | "Held";
   reason: string;
   timestamp: string;
+  evaluationVersion?: number;
+  criteriaVersion?: number;
+  scope?: string;
+  comments?: string;
 }
 
 export interface FindingEvidence {
@@ -125,6 +171,11 @@ export interface ComplianceCell {
     message: string;
   } | null;
   humanNote?: string;
+  reviewStatus?: ReviewQueueStatus;
+  assignedTo?: string;
+  reviewerComment?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
 }
 
 export interface PriceLineItem {
@@ -353,6 +404,18 @@ export interface BidBoxCase {
   }>;
   limitations: string[];
   reportFinalisedAt?: string;
+  procuringEntity?: string;
+  procurementCategory?: string;
+  committeeMembers?: CommitteeMember[];
+  criteriaVersion?: number;
+  evaluationVersion?: number;
+  evaluationHistory?: Array<{
+    version: number;
+    at: string;
+    reason: string;
+    actor: string;
+  }>;
+  approvalsNeedRefresh?: boolean;
   contractSummary?: {
     contractorName: string;
     contractRef: string;

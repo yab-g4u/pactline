@@ -36,21 +36,49 @@ import type {
   AuditVerificationResult,
   BidBoxCase,
   CaseMode,
+  CommitteeMember,
   ComplianceCell,
   ComplianceStatus,
   CountryCode,
+  DocumentClassification,
   ExplainableBrief,
   GateSignOff,
   PriceComparisonRow,
   PriceLineItem,
   Requirement,
+  RequirementConfirmationStatus,
+  ReviewQueueStatus,
   SearxngSearchResult,
   TokenPricingConfig,
 } from "./types";
+import { DEFAULT_COMMITTEE_MEMBERS } from "./workflow";
 
 const CASES_KEY = "bidbox_cases_v1";
 const AUDIT_KEY = "bidbox_audit_v1";
 const PRICING_KEY = "bidbox_pricing_v1";
+const COMMITTEE_KEY = "bidbox_committee_v1";
+
+export function loadCommitteeDirectory(): CommitteeMember[] {
+  if (typeof window === "undefined") return DEFAULT_COMMITTEE_MEMBERS;
+  try {
+    const raw = localStorage.getItem(COMMITTEE_KEY);
+    if (!raw) return DEFAULT_COMMITTEE_MEMBERS;
+    const parsed = JSON.parse(raw) as CommitteeMember[];
+    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_COMMITTEE_MEMBERS;
+    return parsed;
+  } catch {
+    return DEFAULT_COMMITTEE_MEMBERS;
+  }
+}
+
+export function saveCommitteeDirectory(members: CommitteeMember[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(COMMITTEE_KEY, JSON.stringify(members));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export const DEFAULT_TOKEN_PRICING: TokenPricingConfig = {
   inputUsdPerMillion: 0.15,
@@ -247,6 +275,9 @@ export async function createNewBidBoxCase(input: {
   currency?: string;
   bidDeadline: string;
   contractorName?: string;
+  procuringEntity?: string;
+  procurementCategory?: string;
+  committeeMembers?: CommitteeMember[];
   includeSampleRefs?: boolean;
 }): Promise<{ newCase: BidBoxCase; auditEntry: AuditEntry }> {
   const profile = COUNTRY_PROFILES[input.country];
@@ -281,6 +312,15 @@ export async function createNewBidBoxCase(input: {
     promptInjections: [],
     aiRuns: [],
     limitations: [],
+    procuringEntity: input.procuringEntity?.trim() || undefined,
+    procurementCategory: input.procurementCategory?.trim() || "Pharmaceuticals & Medicines",
+    committeeMembers: input.committeeMembers?.length
+      ? input.committeeMembers
+      : loadCommitteeDirectory(),
+    criteriaVersion: 1,
+    evaluationVersion: 0,
+    evaluationHistory: [],
+    approvalsNeedRefresh: false,
     ...(input.mode === "post-award" && input.contractorName
       ? {
           contractSummary: {
@@ -324,18 +364,20 @@ export async function uploadDocumentToCase(input: {
   mimeType: string;
   buffer: ArrayBuffer;
   companyName?: string;
+  bidderId?: string;
+  classification?: DocumentClassification;
 }): Promise<BidBoxCase> {
   const cases = loadStoredCases();
   const idx = cases.findIndex((c) => c.id === input.caseId);
   if (idx < 0) throw new Error("Case not found");
   const target = cases[idx]!;
 
-  const docId = `doc_${Date.now().toString(36)}`;
-  let bidderId: string | undefined;
+  const docId = `doc_${Date.now().toString(36)}_${Math.floor(Math.random() * 1000)}`;
+  let bidderId: string | undefined = input.bidderId;
   const nextBidders = [...target.bidders];
 
-  if (input.role === "bid" || input.role === "contract") {
-    bidderId = `bid_${Date.now().toString(36)}`;
+  if (!bidderId && (input.role === "bid" || input.role === "contract")) {
+    bidderId = `bid_${Date.now().toString(36)}_${Math.floor(Math.random() * 1000)}`;
     const nextOrder =
       nextBidders.reduce((max, b) => Math.max(max, b.submissionOrder), 0) + 1;
     nextBidders.push({
@@ -351,7 +393,7 @@ export async function uploadDocumentToCase(input: {
     });
   }
 
-  const doc = await extractAndRedactDocument({
+  const rawDoc = await extractAndRedactDocument({
     id: docId,
     role: input.role,
     bidderId,
@@ -360,6 +402,18 @@ export async function uploadDocumentToCase(input: {
     buffer: input.buffer,
     synthetic: false,
   });
+
+  const hasUnreadable = rawDoc.pages.some((p) => p.readability === "Unreadable");
+  const hasLowConf = rawDoc.pages.some((p) => p.readability === "Low confidence");
+  const doc = {
+    ...rawDoc,
+    classification: input.classification,
+    processingStatus: hasUnreadable
+      ? ("Unreadable" as const)
+      : hasLowConf
+        ? ("Low confidence" as const)
+        : ("Processed" as const),
+  };
 
   const extractedLines = bidderId
     ? extractLineItemsFromPages(doc.pages, bidderId, doc.filename, target.currency)
@@ -455,6 +509,7 @@ export async function unlockRequirementsGate(
   delete nextGates.lock_requirements;
   delete nextGates.finalise_report;
 
+  const nextCriteriaVersion = (target.criteriaVersion ?? 1) + 1;
   const updated: BidBoxCase = {
     ...target,
     requirementsLocked: false,
@@ -462,6 +517,8 @@ export async function unlockRequirementsGate(
     complianceCells: [],
     clarifications: [],
     status: "Setup",
+    criteriaVersion: nextCriteriaVersion,
+    approvalsNeedRefresh: Boolean(target.gates.approve_clarifications || target.gates.finalise_report),
     updatedAt: new Date().toISOString(),
   };
   cases[idx] = updated;
@@ -501,12 +558,16 @@ export async function submitLockRequirementsGate(
     decision: "Approved",
     reason: input.reason.trim() || "Verified requirements list against tender document.",
     timestamp: new Date().toISOString(),
+    criteriaVersion: target.criteriaVersion ?? 1,
+    scope: `Locked ${target.requirements.length} evaluation criteria (v${target.criteriaVersion ?? 1})`,
+    comments: input.reason.trim() || undefined,
   };
 
   const updated: BidBoxCase = {
     ...target,
     requirementsLocked: true,
     status: "Requirements locked",
+    criteriaVersion: target.criteriaVersion ?? 1,
     gates: { ...target.gates, lock_requirements: signOff },
     updatedAt: signOff.timestamp,
   };
@@ -544,6 +605,10 @@ export async function runCaseDeterministicEvaluation(caseId: string): Promise<Bi
   const nextStatus =
     result.clarifications.length > 0 ? "Awaiting approval" : "Evaluating";
 
+  const nextEvalVersion = (target.evaluationVersion ?? 0) + 1;
+  const now = new Date().toISOString();
+  const prevHistory = target.evaluationHistory ?? [];
+
   const updated: BidBoxCase = {
     ...target,
     complianceCells: result.cells,
@@ -552,8 +617,19 @@ export async function runCaseDeterministicEvaluation(caseId: string): Promise<Bi
     limitations: Array.from(new Set([...target.limitations, ...result.limitations])),
     priceLineItems: priceEval.recomputedItems,
     arithmeticFindings: priceEval.findings,
+    evaluationVersion: nextEvalVersion,
+    evaluationHistory: [
+      ...prevHistory,
+      {
+        version: nextEvalVersion,
+        at: now,
+        reason: `Deterministic evaluation across ${target.bidders.length} bidder(s) and ${target.requirements.length} criteria`,
+        actor: "Deterministic Evaluator",
+      },
+    ],
+    approvalsNeedRefresh: Boolean(target.gates.finalise_report),
     status: target.gates.finalise_report ? "Report ready" : nextStatus,
-    updatedAt: new Date().toISOString(),
+    updatedAt: now,
   };
 
   cases[idx] = updated;
@@ -717,6 +793,9 @@ export async function submitApproveClarificationsGate(
         ? "Approved cited clarification wording for export (not sent electronically)."
         : "Held clarifications pending committee discussion."),
     timestamp: new Date().toISOString(),
+    evaluationVersion: target.evaluationVersion ?? 1,
+    scope: `${target.clarifications.length} clarification draft(s) and review decisions`,
+    comments: input.reason.trim() || undefined,
   };
 
   const nextClarifications = target.clarifications.map((clr) => ({
@@ -769,12 +848,17 @@ export async function submitFinaliseReportGate(
       input.reason.trim() ||
       "Finalised review file for human procurement committee deliberation.",
     timestamp: new Date().toISOString(),
+    evaluationVersion: target.evaluationVersion ?? 1,
+    criteriaVersion: target.criteriaVersion ?? 1,
+    scope: `Evaluation v${target.evaluationVersion ?? 1} · Criteria v${target.criteriaVersion ?? 1}`,
+    comments: input.reason.trim() || undefined,
   };
 
   const updated: BidBoxCase = {
     ...target,
     status: "Report ready",
     reportFinalisedAt: signOff.timestamp,
+    approvalsNeedRefresh: false,
     gates: { ...target.gates, finalise_report: signOff },
     updatedAt: signOff.timestamp,
   };
@@ -1807,4 +1891,240 @@ export async function verifyStoredAuditLog(): Promise<{
   const entries = await loadOrInitAuditLog();
   const result = await verifyAuditLog(entries);
   return { entries, result };
+}
+
+export async function updateCaseMetadata(
+  caseId: string,
+  patch: Partial<
+    Pick<
+      BidBoxCase,
+      "title" | "referenceNumber" | "procuringEntity" | "procurementCategory" | "bidDeadline" | "committeeMembers"
+    >
+  >,
+  actor = "Committee Officer",
+): Promise<BidBoxCase> {
+  const cases = loadStoredCases();
+  const idx = cases.findIndex((c) => c.id === caseId);
+  if (idx < 0) throw new Error("Case not found");
+  const target = cases[idx]!;
+  const updated: BidBoxCase = {
+    ...target,
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  };
+  cases[idx] = updated;
+  saveStoredCases(cases);
+
+  const log = await loadOrInitAuditLog();
+  const nextLog = await appendAuditEntry(log, {
+    actor,
+    action: "update_case_metadata",
+    caseId,
+    inputs: { fields: Object.keys(patch) },
+    outputs: { referenceNumber: updated.referenceNumber, procuringEntity: updated.procuringEntity },
+  });
+  saveAuditLog(nextLog);
+  return updated;
+}
+
+export async function confirmOrAmendRequirement(input: {
+  caseId: string;
+  requirementId: string;
+  confirmationStatus: RequirementConfirmationStatus;
+  title?: string;
+  structuredInterpretation?: string;
+  actor?: string;
+}): Promise<BidBoxCase> {
+  const cases = loadStoredCases();
+  const idx = cases.findIndex((c) => c.id === input.caseId);
+  if (idx < 0) throw new Error("Case not found");
+  const target = cases[idx]!;
+  if (target.requirementsLocked) {
+    throw new Error("Criteria are locked via Gate (a). Unlock first to amend.");
+  }
+
+  const nextReqs = target.requirements.map((req) => {
+    if (req.id !== input.requirementId) return req;
+    return {
+      ...req,
+      confirmationStatus: input.confirmationStatus,
+      ...(input.title !== undefined ? { title: input.title.trim() || req.title } : {}),
+      ...(input.structuredInterpretation !== undefined
+        ? { structuredInterpretation: input.structuredInterpretation.trim() || undefined }
+        : {}),
+    };
+  });
+
+  const updated: BidBoxCase = {
+    ...target,
+    requirements: nextReqs,
+    updatedAt: new Date().toISOString(),
+  };
+  cases[idx] = updated;
+  saveStoredCases(cases);
+
+  const log = await loadOrInitAuditLog();
+  const nextLog = await appendAuditEntry(log, {
+    actor: input.actor?.trim() || "Committee Officer",
+    action: "criterion_review",
+    caseId: input.caseId,
+    inputs: { requirementId: input.requirementId, status: input.confirmationStatus },
+    outputs: { confirmationStatus: input.confirmationStatus },
+  });
+  saveAuditLog(nextLog);
+  return updated;
+}
+
+export async function addBidderToCase(input: {
+  caseId: string;
+  companyName: string;
+  country?: string;
+}): Promise<BidBoxCase> {
+  const cases = loadStoredCases();
+  const idx = cases.findIndex((c) => c.id === input.caseId);
+  if (idx < 0) throw new Error("Case not found");
+  const target = cases[idx]!;
+  const cleanName = input.companyName.trim();
+  if (!cleanName) throw new Error("Bidder name is required.");
+
+  const nextOrder =
+    target.bidders.reduce((max, b) => Math.max(max, b.submissionOrder), 0) + 1;
+  const bidderId = `bid_${Date.now().toString(36)}_${nextOrder}`;
+  const updated: BidBoxCase = {
+    ...target,
+    bidders: [
+      ...target.bidders,
+      {
+        id: bidderId,
+        submissionOrder: nextOrder,
+        companyName: cleanName,
+        country: input.country?.trim() || COUNTRY_PROFILES[target.country].name,
+        submittedAt: new Date().toISOString(),
+        documentId: "",
+        synthetic: false,
+      },
+    ],
+    updatedAt: new Date().toISOString(),
+  };
+  cases[idx] = updated;
+  saveStoredCases(cases);
+
+  const log = await loadOrInitAuditLog();
+  const nextLog = await appendAuditEntry(log, {
+    actor: "Committee Officer",
+    action: "add_bidder",
+    caseId: input.caseId,
+    inputs: { companyName: cleanName, submissionOrder: nextOrder },
+    outputs: { bidderId },
+  });
+  saveAuditLog(nextLog);
+  return updated;
+}
+
+export async function assignDocumentToBidderAndClassify(input: {
+  caseId: string;
+  documentId: string;
+  bidderId?: string;
+  classification?: DocumentClassification;
+}): Promise<BidBoxCase> {
+  const cases = loadStoredCases();
+  const idx = cases.findIndex((c) => c.id === input.caseId);
+  if (idx < 0) throw new Error("Case not found");
+  const target = cases[idx]!;
+
+  const nextDocs = target.documents.map((d) => {
+    if (d.id !== input.documentId) return d;
+    return {
+      ...d,
+      ...(input.bidderId !== undefined ? { bidderId: input.bidderId || undefined } : {}),
+      ...(input.classification !== undefined ? { classification: input.classification } : {}),
+    };
+  });
+
+  const updated: BidBoxCase = {
+    ...target,
+    documents: nextDocs,
+    updatedAt: new Date().toISOString(),
+  };
+  cases[idx] = updated;
+  saveStoredCases(cases);
+
+  const log = await loadOrInitAuditLog();
+  const nextLog = await appendAuditEntry(log, {
+    actor: "Committee Officer",
+    action: "classify_assign_document",
+    caseId: input.caseId,
+    inputs: {
+      documentId: input.documentId,
+      bidderId: input.bidderId ?? null,
+      classification: input.classification ?? null,
+    },
+    outputs: { updated: true },
+  });
+  saveAuditLog(nextLog);
+  return updated;
+}
+
+export async function updateFindingReview(input: {
+  caseId: string;
+  cellId: string;
+  reviewStatus: ReviewQueueStatus;
+  status?: ComplianceStatus;
+  assignedTo?: string;
+  reviewerComment: string;
+  actor: string;
+}): Promise<BidBoxCase> {
+  const cases = loadStoredCases();
+  const idx = cases.findIndex((c) => c.id === input.caseId);
+  if (idx < 0) throw new Error("Case not found");
+  const target = cases[idx]!;
+  const now = new Date().toISOString();
+  const cleanComment = lintGeneratedText(input.reviewerComment).sanitized.trim();
+  const actorName = input.actor.trim() || "Committee Reviewer";
+
+  let statusChanged = false;
+  const nextCells: ComplianceCell[] = target.complianceCells.map((cell) => {
+    if (cell.id !== input.cellId) return cell;
+    const nextComplianceStatus = input.status ?? cell.status;
+    if (nextComplianceStatus !== cell.status) statusChanged = true;
+    return {
+      ...cell,
+      status: nextComplianceStatus,
+      method: "human_review",
+      reviewStatus: input.reviewStatus,
+      assignedTo: input.assignedTo?.trim() || cell.assignedTo,
+      reviewerComment: cleanComment || cell.reviewerComment,
+      humanNote: cleanComment || cell.humanNote || `Marked ${input.reviewStatus} by ${actorName}.`,
+      reviewedAt: now,
+      reviewedBy: actorName,
+    };
+  });
+
+  const updated: BidBoxCase = {
+    ...target,
+    complianceCells: nextCells,
+    approvalsNeedRefresh: target.approvalsNeedRefresh || (Boolean(target.gates.finalise_report) && statusChanged),
+    updatedAt: now,
+  };
+  cases[idx] = updated;
+  saveStoredCases(cases);
+
+  const log = await loadOrInitAuditLog();
+  const nextLog = await appendAuditEntry(log, {
+    actor: actorName,
+    action: "finding_review_decision",
+    caseId: input.caseId,
+    inputs: {
+      cellId: input.cellId,
+      reviewStatus: input.reviewStatus,
+      complianceStatus: input.status ?? null,
+      assignedTo: input.assignedTo ?? null,
+    },
+    outputs: {
+      comment: cleanComment,
+      approvalsNeedRefresh: Boolean(updated.approvalsNeedRefresh),
+    },
+  });
+  saveAuditLog(nextLog);
+  return updated;
 }

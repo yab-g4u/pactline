@@ -4,50 +4,44 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
-  Calculator,
   CheckCircle2,
   ClipboardCheck,
-  FileText,
-  FileUp,
-  History,
-  Lock,
-  MessageSquare,
-  Search,
+  FileBarChart2,
+  FileCheck2,
+  LayoutList,
+  MessageSquareWarning,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { loadStoredCases, verifyStoredAuditLog } from "@/lib/bidbox/client-store";
 import { COUNTRY_PROFILES } from "@/lib/bidbox/seed-data";
-import type { AuditEntry, BidBoxCase } from "@/lib/bidbox/types";
+import type { AuditEntry, BidBoxCase, ComplianceCell } from "@/lib/bidbox/types";
 import {
-  CaseComplianceMatrixTab,
-  CaseRequirementsTab,
-  CaseUploadAndPagesTab,
-} from "./case-tabs-evidence";
-import { CaseClarificationsTab, CaseReportTab } from "./case-tabs-gates";
-import { CaseArithmeticAndPricesTab, CaseSupplierHistoryTab } from "./case-tabs-math";
-import { CaseResearchAndExplainTab } from "./case-tabs-research";
+  computeTenderProgress,
+  countReviewQueueItems,
+  type WorkspaceTabId,
+} from "@/lib/bidbox/workflow";
+import { CaseApprovalsTab } from "./case-tab-approvals";
+import { CaseBiddersTab } from "./case-tab-bidders";
+import { CaseCriteriaTab } from "./case-tab-criteria";
+import { CaseEvaluationTab } from "./case-tab-evaluation";
+import { CaseOverviewTab } from "./case-tab-overview";
+import { CaseReportTab } from "./case-tab-report";
+import { CaseReviewQueueTab } from "./case-tab-review-queue";
+import { EvidenceDrawer } from "./evidence-drawer";
 
-type CaseTabId =
-  | "upload"
-  | "requirements"
-  | "matrix"
-  | "math"
-  | "history"
-  | "research"
-  | "clarifications"
-  | "report"
-  | "audit";
-
-const CASE_TABS: Array<{ id: CaseTabId; label: string; icon: React.ReactNode }> = [
-  { id: "upload", label: "Upload & Pages", icon: <FileUp size={13} /> },
-  { id: "requirements", label: "Requirements (Gate a)", icon: <Lock size={13} /> },
-  { id: "matrix", label: "Compliance Matrix", icon: <ClipboardCheck size={13} /> },
-  { id: "math", label: "Arithmetic & Prices", icon: <Calculator size={13} /> },
-  { id: "history", label: "Supplier History", icon: <History size={13} /> },
-  { id: "research", label: "Search & Explain AI", icon: <Search size={13} /> },
-  { id: "clarifications", label: "Clarifications (Gate b)", icon: <MessageSquare size={13} /> },
-  { id: "report", label: "Report (Gate c)", icon: <FileText size={13} /> },
-  { id: "audit", label: "Case Audit", icon: <ShieldCheck size={13} /> },
+const WORKSPACE_TABS: Array<{
+  id: WorkspaceTabId;
+  label: string;
+  icon: React.ReactNode;
+}> = [
+  { id: "overview", label: "Overview", icon: <LayoutList size={14} /> },
+  { id: "criteria", label: "Tender Criteria", icon: <FileCheck2 size={14} /> },
+  { id: "bidders", label: "Bidders", icon: <Users size={14} /> },
+  { id: "evaluation", label: "Evaluation", icon: <ClipboardCheck size={14} /> },
+  { id: "review", label: "Review Queue", icon: <MessageSquareWarning size={14} /> },
+  { id: "approvals", label: "Approvals", icon: <ShieldCheck size={14} /> },
+  { id: "report", label: "Final Report", icon: <FileBarChart2 size={14} /> },
 ];
 
 export function CaseWorkspaceClient({
@@ -65,25 +59,21 @@ export function CaseWorkspaceClient({
 }) {
   const [c, setC] = useState<BidBoxCase | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [activeTab, setActiveTab] = useState<CaseTabId>("requirements");
+  const [activeTab, setActiveTab] = useState<WorkspaceTabId>("overview");
+  const [activeEvidenceCellId, setActiveEvidenceCellId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [caseAudit, setCaseAudit] = useState<AuditEntry[]>([]);
-  const [auditStatus, setAuditStatus] = useState<string>("Verified");
 
   useEffect(() => {
     const all = loadStoredCases();
     const found = all.find((item) => item.id === caseId) ?? null;
     setC(found);
-    if (found?.mode === "post-award") {
-      setActiveTab("math");
-    }
     setLoaded(true);
   }, [caseId]);
 
   useEffect(() => {
-    verifyStoredAuditLog().then(({ entries, result }) => {
+    verifyStoredAuditLog().then(({ entries }) => {
       setCaseAudit(entries.filter((e) => !e.caseId || e.caseId === caseId));
-      setAuditStatus(result.statusLabel);
     });
   }, [caseId, c?.updatedAt]);
 
@@ -92,10 +82,14 @@ export function CaseWorkspaceClient({
     if (msg) setNotice(msg);
   }
 
+  function handleOpenEvidence(cell: ComplianceCell) {
+    setActiveEvidenceCellId(cell.id);
+  }
+
   if (!loaded) {
     return (
-      <div style={{ padding: "32px 0", color: "var(--pa-mute)", fontFamily: "var(--pa-mono)" }}>
-        Loading procurement review file…
+      <div style={{ padding: "32px 0", color: "var(--pa-mute)", fontFamily: "var(--pa-mono)", fontSize: 12.5 }}>
+        Loading tender review workspace…
       </div>
     );
   }
@@ -103,24 +97,25 @@ export function CaseWorkspaceClient({
   if (!c) {
     return (
       <div className="pa-empty-state">
-        <span className="pa-kicker">Case Not Found</span>
-        <h1 style={{ fontSize: 24, fontWeight: 500 }}>Review case {caseId} was not found.</h1>
+        <span className="pa-kicker">Not Found</span>
+        <h1 style={{ fontSize: 22, fontWeight: 500 }}>Tender review {caseId} was not found.</h1>
         <Link href="/app/cases" className="pa-btn primary">
-          Return to Cases
+          Back to Tender Reviews
         </Link>
       </div>
     );
   }
 
   const profile = COUNTRY_PROFILES[c.country];
-  const totalInTokens = c.aiRuns.reduce((s, r) => s + r.inputTokens, 0);
-  const totalOutTokens = c.aiRuns.reduce((s, r) => s + r.outputTokens, 0);
-  const totalCostUsd = c.aiRuns.reduce((s, r) => s + r.estimatedCostUsd, 0);
-  const lastModel = c.aiRuns[c.aiRuns.length - 1]?.model ?? "Deterministic code";
+  const progress = computeTenderProgress(c);
+  const queue = countReviewQueueItems(c);
+  const activeEvidenceCell = activeEvidenceCellId
+    ? c.complianceCells.find((cl) => cl.id === activeEvidenceCellId) ?? null
+    : null;
 
   return (
     <div>
-      <div style={{ marginBottom: 12 }}>
+      <div className="pa-no-print" style={{ marginBottom: 10 }}>
         <Link
           href="/app/cases"
           style={{
@@ -128,188 +123,153 @@ export function CaseWorkspaceClient({
             alignItems: "center",
             gap: 6,
             fontSize: 12,
-            fontFamily: "var(--pa-mono)",
             color: "var(--pa-t2)",
           }}
         >
           <ArrowLeft size={13} />
-          All Cases
+          Tender Reviews
         </Link>
       </div>
 
-      <div className="pa-page-head">
+      <div className="pa-page-head" style={{ borderBottom: "none", marginBottom: 10, paddingBottom: 10 }}>
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <span className="pa-kicker">{c.referenceNumber}</span>
-            <span className={backendConfigured ? "pa-badge ok" : "pa-badge warn"}>
+            {c.synthetic ? <span className="pa-badge warn">Synthetic</span> : null}
+            <span className="pa-badge">{profile.name} · {c.currency}</span>
+            <span className="pa-badge">Deadline {c.bidDeadline}</span>
+            <span className={backendConfigured ? "pa-badge ok" : "pa-badge"}>
               {backendConfigured ? "Connected API" : "Sandbox"}
             </span>
-            {c.synthetic ? <span className="pa-badge warn">Synthetic</span> : null}
-            <span className="pa-badge">{profile.name} ({c.currency})</span>
-            <span className="pa-badge">Deadline: {c.bidDeadline}</span>
-            <span className="pa-badge accent">{c.status}</span>
           </div>
           <h1>{c.title}</h1>
           <p className="pa-page-sub">
-            Review pack for committee deliberation. All findings require exact verbatim page quotes;
-            no award recommendation is made or implied.
+            {c.procuringEntity || profile.authority} · {progress.currentStageLabel} (
+            {progress.completedCount}/{progress.totalCount} stages complete)
           </p>
         </div>
 
-        <div
-          className="pa-card"
-          style={{ padding: "10px 14px", gap: 4, minWidth: 220, fontSize: 12 }}
+        <button
+          type="button"
+          className="pa-btn small pa-no-print"
+          onClick={() => setActiveTab("report")}
         >
-          <span className="pa-kicker">Model &amp; Token Telemetry</span>
-          <div className="pa-num" style={{ fontWeight: 500 }}>{lastModel}</div>
-          <div className="pa-num" style={{ color: "var(--pa-mute)", fontSize: 11 }}>
-            {totalInTokens + totalOutTokens} tokens · est. ${totalCostUsd.toFixed(5)}
-          </div>
-        </div>
+          <FileBarChart2 size={13.5} />
+          Export Report
+        </button>
       </div>
 
       {notice ? (
         <div
-          className="pa-card"
+          className="pa-card pa-no-print"
           style={{
-            marginBottom: 16,
+            marginBottom: 14,
             borderColor: "rgba(18, 128, 74, 0.35)",
             background: "var(--pa-ok-soft)",
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
             gap: 10,
+            padding: "10px 14px",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
             <CheckCircle2 size={15} style={{ color: "var(--pa-ok)", flexShrink: 0 }} />
             <span>{notice}</span>
           </div>
-          <button
-            type="button"
-            className="pa-btn small"
-            onClick={() => setNotice(null)}
-          >
+          <button type="button" className="pa-btn small" onClick={() => setNotice(null)}>
             Dismiss
           </button>
         </div>
       ) : null}
 
-      <nav className="pa-subnav" aria-label="Case review sections">
-        {CASE_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`pa-subnav-link${activeTab === tab.id ? " active" : ""}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-          </button>
-        ))}
+      <nav className="pa-ws-tabs" aria-label="Tender workspace sections">
+        {WORKSPACE_TABS.map((tab) => {
+          const active = activeTab === tab.id;
+          let badge: number | null = null;
+          let isWarn = false;
+          if (tab.id === "criteria" && c.requirements.length > 0) badge = c.requirements.length;
+          if (tab.id === "bidders" && c.bidders.length > 0) badge = c.bidders.length;
+          if (tab.id === "review" && queue.openCells > 0) {
+            badge = queue.openCells;
+            isWarn = true;
+          }
+          if (tab.id === "approvals" && c.approvalsNeedRefresh) {
+            badge = 1;
+            isWarn = true;
+          }
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              className={`pa-ws-tab${active ? " is-active" : ""}`}
+              onClick={() => setActiveTab(tab.id)}
+              aria-current={active ? "page" : undefined}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              {badge !== null ? (
+                <span className={`pa-ws-count${isWarn ? " is-warn" : ""}`}>{badge}</span>
+              ) : null}
+            </button>
+          );
+        })}
       </nav>
 
-      {activeTab === "upload" ? (
-        <CaseUploadAndPagesTab
+      {activeTab === "overview" ? (
+        <CaseOverviewTab
+          c={c}
+          caseAudit={caseAudit}
+          onNavigateTab={(tab) => setActiveTab(tab)}
+        />
+      ) : null}
+
+      {activeTab === "criteria" ? (
+        <CaseCriteriaTab
+          c={c}
+          geminiConfigured={geminiConfigured}
+          onCaseUpdated={handleCaseUpdated}
+        />
+      ) : null}
+
+      {activeTab === "bidders" ? (
+        <CaseBiddersTab
           c={c}
           onCaseUpdated={handleCaseUpdated}
           onNavigateTab={(tab) => setActiveTab(tab)}
         />
       ) : null}
 
-      {activeTab === "requirements" ? (
-        <CaseRequirementsTab
+      {activeTab === "evaluation" ? (
+        <CaseEvaluationTab
           c={c}
           geminiConfigured={geminiConfigured}
-          onCaseUpdated={handleCaseUpdated}
-        />
-      ) : null}
-
-      {activeTab === "matrix" ? (
-        <CaseComplianceMatrixTab
-          c={c}
-          geminiConfigured={geminiConfigured}
-          groqConfigured={groqConfigured}
-          onCaseUpdated={handleCaseUpdated}
-          onGoToGateA={() => setActiveTab("requirements")}
-        />
-      ) : null}
-
-      {activeTab === "math" ? (
-        <CaseArithmeticAndPricesTab c={c} onCaseUpdated={handleCaseUpdated} />
-      ) : null}
-
-      {activeTab === "history" ? (
-        <CaseSupplierHistoryTab c={c} onCaseUpdated={handleCaseUpdated} />
-      ) : null}
-
-      {activeTab === "research" ? (
-        <CaseResearchAndExplainTab
-          c={c}
           groqConfigured={groqConfigured}
           searxngConfigured={searxngConfigured}
           onCaseUpdated={handleCaseUpdated}
+          onOpenEvidence={handleOpenEvidence}
+          onNavigateTab={(tab) => setActiveTab(tab)}
         />
       ) : null}
 
-      {activeTab === "clarifications" ? (
-        <CaseClarificationsTab
+      {activeTab === "review" ? (
+        <CaseReviewQueueTab c={c} onOpenEvidence={handleOpenEvidence} />
+      ) : null}
+
+      {activeTab === "approvals" ? (
+        <CaseApprovalsTab c={c} onCaseUpdated={handleCaseUpdated} />
+      ) : null}
+
+      {activeTab === "report" ? <CaseReportTab c={c} onCaseUpdated={handleCaseUpdated} /> : null}
+
+      {activeEvidenceCell ? (
+        <EvidenceDrawer
           c={c}
-          geminiConfigured={geminiConfigured}
+          cell={activeEvidenceCell}
+          groqConfigured={groqConfigured}
+          onClose={() => setActiveEvidenceCellId(null)}
           onCaseUpdated={handleCaseUpdated}
         />
-      ) : null}
-
-      {activeTab === "report" ? (
-        <CaseReportTab c={c} onCaseUpdated={handleCaseUpdated} />
-      ) : null}
-
-      {activeTab === "audit" ? (
-        <div className="pa-card">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-            <div>
-              <span className="pa-kicker">Case Audit Chain</span>
-              <h2 style={{ fontSize: 18, fontWeight: 500, marginTop: 4 }}>
-                SHA-256 Events ({caseAudit.length})
-              </h2>
-            </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span className={auditStatus === "Verified" ? "pa-badge ok" : "pa-badge bad"}>
-                {auditStatus}
-              </span>
-              <Link href="/app/audit" className="pa-btn small">
-                Open Full Audit Console
-              </Link>
-            </div>
-          </div>
-
-          <div className="pa-table-wrap">
-            <table className="pa-table">
-              <thead>
-                <tr>
-                  <th>Seq</th>
-                  <th>Timestamp</th>
-                  <th>Actor</th>
-                  <th>Action</th>
-                  <th>SHA-256 Digest</th>
-                </tr>
-              </thead>
-              <tbody>
-                {caseAudit.map((entry) => (
-                  <tr key={entry.seq}>
-                    <td className="pa-num">#{entry.seq}</td>
-                    <td className="pa-num">{entry.timestamp.slice(0, 19).replace("T", " ")}</td>
-                    <td>{entry.actor}</td>
-                    <td className="pa-num">{entry.action}</td>
-                    <td className="pa-num" style={{ fontSize: 11 }}>
-                      {entry.hash.slice(0, 18)}…
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
       ) : null}
     </div>
   );

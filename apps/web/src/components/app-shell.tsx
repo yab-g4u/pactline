@@ -8,17 +8,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
   ChevronDown,
+  FileBarChart2,
   FileSearch,
   FolderKanban,
   HelpCircle,
-  LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
   Moon,
   Plug,
+  Settings,
   ShieldCheck,
   Sun,
+  Users,
   X,
 } from "lucide-react";
 import type { BidBoxUser } from "@/lib/auth";
@@ -34,34 +36,32 @@ interface TopNavItem {
 
 const TOP_NAV_ITEMS: TopNavItem[] = [
   {
-    href: "/app",
-    label: "Overview",
-    icon: <LayoutDashboard size={13.5} />,
-    isActive: (pathname) => pathname === "/app",
-  },
-  {
     href: "/app/cases",
-    label: "Cases",
+    label: "Tender Reviews",
     icon: <FolderKanban size={13.5} />,
-    isActive: (pathname) => pathname.startsWith("/app/cases"),
+    isActive: (pathname) => pathname === "/app" || pathname.startsWith("/app/cases"),
   },
   {
-    href: "/app/audit",
-    label: "Audit Log",
-    icon: <ShieldCheck size={13.5} />,
-    isActive: (pathname) => pathname.startsWith("/app/audit"),
+    href: "/app/reports",
+    label: "Reports",
+    icon: <FileBarChart2 size={13.5} />,
+    isActive: (pathname) => pathname.startsWith("/app/reports"),
   },
   {
-    href: "/app/integrations",
-    label: "Integrations",
-    icon: <Plug size={13.5} />,
-    isActive: (pathname) => pathname.startsWith("/app/integrations"),
+    href: "/app/committee",
+    label: "Committee & Access",
+    icon: <Users size={13.5} />,
+    isActive: (pathname) => pathname.startsWith("/app/committee"),
   },
   {
-    href: "/app/glossary",
-    label: "Words Explained",
-    icon: <HelpCircle size={13.5} />,
-    isActive: (pathname) => pathname.startsWith("/app/glossary"),
+    href: "/app/settings",
+    label: "Settings",
+    icon: <Settings size={13.5} />,
+    isActive: (pathname) =>
+      pathname.startsWith("/app/settings") ||
+      pathname.startsWith("/app/audit") ||
+      pathname.startsWith("/app/integrations") ||
+      pathname.startsWith("/app/glossary"),
   },
 ];
 
@@ -143,8 +143,7 @@ function AppShellInner({
     }
   }
 
-  const isLaunchpad = cleanPath === "/app";
-  const mainClass = isLaunchpad ? "pa-main-launchpad" : "pa-main-content";
+  const mainClass = "pa-main-content";
 
   const initials = (user.name || user.email || "B")
     .split(/\s+/)
@@ -242,7 +241,16 @@ function AppShellInner({
                       onClick={() => setAccountOpen(false)}
                     >
                       <FileSearch size={13.5} />
-                      <span>Review cases</span>
+                      <span>Tender reviews</span>
+                    </Link>
+                    <Link
+                      href="/app/audit"
+                      className="pa-account-item"
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <ShieldCheck size={13.5} />
+                      <span>Audit log</span>
                     </Link>
                     <Link
                       href="/app/integrations"
@@ -251,7 +259,7 @@ function AppShellInner({
                       onClick={() => setAccountOpen(false)}
                     >
                       <Plug size={13.5} />
-                      <span>Integrations &amp; MCP</span>
+                      <span>Integrations &amp; API</span>
                     </Link>
                     <Link
                       href="/app/glossary"
@@ -260,7 +268,16 @@ function AppShellInner({
                       onClick={() => setAccountOpen(false)}
                     >
                       <HelpCircle size={13.5} />
-                      <span>Words explained</span>
+                      <span>Glossary</span>
+                    </Link>
+                    <Link
+                      href="/app/settings"
+                      className="pa-account-item"
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <Settings size={13.5} />
+                      <span>Settings</span>
                     </Link>
                     <Link
                       href="/docs"
