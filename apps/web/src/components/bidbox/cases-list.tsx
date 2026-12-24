@@ -32,6 +32,7 @@ import {
   computeTenderProgress,
   countReviewQueueItems,
 } from "@/lib/bidbox/workflow";
+import { HelpTip } from "./help-tip";
 
 type HomeFilter = "all" | "attention" | "approval";
 
@@ -199,6 +200,7 @@ export function CasesListClient({ backendConfigured }: { backendConfigured: bool
         <button
           type="button"
           className="pa-btn primary"
+          data-tour="new-tender-btn"
           onClick={() => {
             setError(null);
             setShowCreate(true);
@@ -330,14 +332,22 @@ export function CasesListClient({ backendConfigured }: { backendConfigured: bool
           </div>
         </div>
       ) : (
-        <div className="pa-table-wrap" style={{ marginBottom: 24 }}>
+        <div className="pa-table-wrap" style={{ marginBottom: 24 }} data-tour="tender-list">
           <table className="pa-table">
             <thead>
               <tr>
                 <th>Reference</th>
                 <th>Tender &amp; Procuring Entity</th>
                 <th style={{ minWidth: 185 }}>Current Stage</th>
-                <th>Pending Items</th>
+                <th>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    Pending Items
+                    <HelpTip
+                      label="About pending items"
+                      text="Shows open human review items, criteria waiting to be locked, or approvals requiring sign-off."
+                    />
+                  </span>
+                </th>
                 <th>Deadline</th>
                 <th style={{ textAlign: "right" }}>Action</th>
               </tr>

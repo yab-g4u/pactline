@@ -8,6 +8,7 @@ import {
   resetSandboxAll,
   saveTokenPricing,
 } from "@/lib/bidbox/client-store";
+import { useOnboarding } from "./onboarding-provider";
 
 export function SettingsScreenClient({
   backendConfigured,
@@ -20,6 +21,7 @@ export function SettingsScreenClient({
   groqConfigured: boolean;
   searxngConfigured: boolean;
 }) {
+  const { openGuide, restartTour } = useOnboarding();
   const [inputPrice, setInputPrice] = useState("0.15");
   const [outputPrice, setOutputPrice] = useState("0.6");
   const [busy, setBusy] = useState(false);
@@ -149,6 +151,33 @@ export function SettingsScreenClient({
           </div>
 
           <div style={{ display: "flex", flexDirection: "column" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 12,
+                padding: "11px 0",
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 13.5, fontWeight: 500, color: "var(--pa-fg)" }}>
+                  Getting Started Guide
+                </div>
+                <div style={{ fontSize: 12.5, color: "var(--pa-t2)", marginTop: 2 }}>
+                  Reopen the first-tender walkthrough checklist, status definitions, or product tour.
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" className="pa-btn small" onClick={openGuide}>
+                  Open Guide
+                </button>
+                <button type="button" className="pa-btn small" onClick={restartTour}>
+                  Restart Tour
+                </button>
+              </div>
+            </div>
             {[
               {
                 href: "/app/audit",
@@ -165,7 +194,7 @@ export function SettingsScreenClient({
                 title: "Documentation",
                 desc: "Architecture notes, API routes, and governance guide.",
               },
-            ].map((item, idx) => (
+            ].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -175,7 +204,7 @@ export function SettingsScreenClient({
                   alignItems: "center",
                   gap: 12,
                   padding: "11px 0",
-                  borderTop: idx === 0 ? "none" : "1px solid var(--pa-line)",
+                  borderTop: "1px solid var(--pa-line)",
                 }}
               >
                 <div>

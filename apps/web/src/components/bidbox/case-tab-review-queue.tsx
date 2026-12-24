@@ -12,6 +12,7 @@ import {
   isCellOpenForReview,
   REVIEW_QUEUE_STATUSES,
 } from "@/lib/bidbox/workflow";
+import { HelpTip } from "./help-tip";
 
 type QueueFilter = "open" | "all" | ReviewQueueStatus;
 
@@ -146,7 +147,7 @@ export function CaseReviewQueueTab({
       ) : null}
 
       {/* Review Queue Table */}
-      <section className="pa-section-panel">
+      <section className="pa-section-panel" data-tour="ws-review">
         <div
           style={{
             display: "flex",
@@ -200,7 +201,16 @@ export function CaseReviewQueueTab({
                   <th>Criterion</th>
                   <th>Bidder</th>
                   <th>Check Finding</th>
-                  <th>Review Status</th>
+                  <th>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      Review Status
+                      <HelpTip
+                        label="About review statuses"
+                        align="center"
+                        text="Needs review: ambiguous or flagged. Verified: confirmed against source quote. Disputed: conflicting evidence. Clarification required: ask the bidder in writing."
+                      />
+                    </span>
+                  </th>
                   <th>Assignee</th>
                   <th>Evidence</th>
                   <th style={{ textAlign: "right" }}>Action</th>

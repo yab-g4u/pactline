@@ -10,6 +10,7 @@ import {
 import { canSubmitGate } from "@/lib/bidbox/policy";
 import type { BidBoxCase } from "@/lib/bidbox/types";
 import { DEFAULT_COMMITTEE_ROLES } from "@/lib/bidbox/workflow";
+import { HelpTip } from "./help-tip";
 
 export function CaseApprovalsTab({
   c,
@@ -158,10 +159,16 @@ export function CaseApprovalsTab({
       ) : null}
 
       {/* Gate (a) */}
-      <form onSubmit={handleGateA} className="pa-section-panel">
+      <form onSubmit={handleGateA} className="pa-section-panel" data-tour="ws-approvals">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div>
-            <span className="pa-kicker">Gate 1 — Criteria Baseline</span>
+            <span className="pa-kicker" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Gate 1 — Criteria Baseline
+              <HelpTip
+                label="About committee approvals"
+                text="Each gate records a named officer, committee role, timestamp, and exact criteria/evaluation version in the SHA-256 audit chain."
+              />
+            </span>
             <h2 style={{ fontSize: 17, fontWeight: 500, marginTop: 2 }}>
               Lock Official Tender Criteria
             </h2>

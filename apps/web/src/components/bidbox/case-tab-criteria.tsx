@@ -27,6 +27,7 @@ import type {
   RequirementConfirmationStatus,
 } from "@/lib/bidbox/types";
 import { getRequirementConfidence } from "@/lib/bidbox/workflow";
+import { HelpTip } from "./help-tip";
 
 const CONFIRM_BADGE: Record<RequirementConfirmationStatus, string> = {
   Pending: "pa-badge",
@@ -277,10 +278,16 @@ export function CaseCriteriaTab({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {/* Official Tender Document Upload */}
-      <section className="pa-section-panel">
+      <section className="pa-section-panel" data-tour="ws-criteria-upload">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
           <div>
-            <span className="pa-kicker">Official Source Document</span>
+            <span className="pa-kicker" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Official Source Document
+              <HelpTip
+                label="About source documents"
+                text="Upload the published tender notice or technical specification. Every criterion must link to an exact page quote from this document."
+              />
+            </span>
             <h2 style={{ fontSize: 17, fontWeight: 500, marginTop: 2 }}>
               Tender Notice &amp; Specifications
             </h2>
@@ -660,7 +667,13 @@ export function CaseCriteriaTab({
       <form onSubmit={handleLock} className="pa-section-panel">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <div>
-            <span className="pa-kicker">Gate (a) — Lock Criteria Baseline</span>
+            <span className="pa-kicker" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Gate (a) — Lock Criteria Baseline
+              <HelpTip
+                label="About Gate (a)"
+                text="Locking freezes the official criteria list before bidders are checked. If you need to change a rule later, unlock it with a recorded reason."
+              />
+            </span>
             <h3 style={{ fontSize: 17, fontWeight: 500, marginTop: 2 }}>
               Approve &amp; Lock Evaluation Criteria
             </h3>

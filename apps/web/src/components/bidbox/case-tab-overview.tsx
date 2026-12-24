@@ -11,6 +11,7 @@ import {
   getNextRequiredAction,
   type WorkspaceTabId,
 } from "@/lib/bidbox/workflow";
+import { HelpTip } from "./help-tip";
 
 export function CaseOverviewTab({
   c,
@@ -81,6 +82,7 @@ export function CaseOverviewTab({
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {/* Single clear Next Required Action */}
       <div
+        data-tour="ws-next-action"
         className={`pa-next-banner${
           nextAction.tone === "warn" ? " is-warn" : nextAction.tone === "ok" ? " is-ok" : ""
         }`}
@@ -114,7 +116,13 @@ export function CaseOverviewTab({
           }}
         >
           <div>
-            <span className="pa-kicker">Evaluation Workflow</span>
+            <span className="pa-kicker" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Evaluation Workflow
+              <HelpTip
+                label="About evaluation stages"
+                text="Click any stage tile to jump directly to that workspace tab. BidBox tracks progress across all 10 governance steps."
+              />
+            </span>
             <h3 style={{ fontSize: 16, fontWeight: 500, marginTop: 2 }}>
               {progress.completedCount} of {progress.totalCount} stages complete
             </h3>

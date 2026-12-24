@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import type { BidBoxUser } from "@/lib/auth";
 import { BrandMark } from "./brand-mark";
+import { OnboardingProvider, useOnboarding } from "./bidbox/onboarding-provider";
 import { BidBoxThemeProvider, useBidBoxTheme } from "./theme-context";
 
 interface TopNavItem {
@@ -77,6 +78,7 @@ function AppShellInner({
   const pathname = usePathname() || "/app";
   const cleanPath = pathname.replace(/\/+$/, "") || "/app";
   const { theme, toggleTheme } = useBidBoxTheme();
+  const { openGuide, state: onboarding } = useOnboarding();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -156,7 +158,7 @@ function AppShellInner({
   const modeLabel = backendStatus.mode === "connected" ? "Connected API" : "Sandbox";
 
   return (
-    <div className="pa-shell" data-pa-theme={theme}>
+    <>
       <header className="pa-topnav">
         <div className="pa-topnav-inner">
           <div className="pa-topnav-left">
@@ -168,7 +170,11 @@ function AppShellInner({
               </span>
             </Link>
 
-            <nav className="pa-nav-links" aria-label="Primary application navigation">
+            <nav
+              className="pa-nav-links"
+              aria-label="Primary application navigation"
+              data-tour="main-nav"
+            >
               {TOP_NAV_ITEMS.map((item) => {
                 const active = item.isActive(cleanPath);
                 return (
@@ -199,6 +205,17 @@ function AppShellInner({
               <i aria-hidden="true" />
               <span>{modeLabel}</span>
             </span>
+
+            <button
+              type="button"
+              className={`pa-help-btn${onboarding.guideOpen || onboarding.tourActive ? " is-active" : ""}`}
+              onClick={openGuide}
+              aria-label="Open Help and Getting Started Guide"
+              title="Help / Getting Started Guide"
+            >
+              <HelpCircle size={13.5} aria-hidden="true" />
+              <span className="pa-help-label">Help</span>
+            </button>
 
             <button
               type="button"
@@ -234,6 +251,18 @@ function AppShellInner({
                     </div>
                   </div>
                   <div className="pa-account-items">
+                    <button
+                      type="button"
+                      className="pa-account-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        openGuide();
+                      }}
+                    >
+                      <HelpCircle size={13.5} />
+                      <span>Getting started guide</span>
+                    </button>
                     <Link
                       href="/app/cases"
                       className="pa-account-item"
@@ -390,6 +419,27 @@ function AppShellInner({
       </header>
 
       <main className={mainClass}>{children}</main>
+    </>
+  );
+}
+
+function AppShellThemed({
+  user,
+  isAuthenticated,
+  children,
+}: {
+  user: BidBoxUser;
+  isAuthenticated: boolean;
+  children: ReactNode;
+}) {
+  const { theme } = useBidBoxTheme();
+  return (
+    <div className="pa-shell" data-pa-theme={theme}>
+      <OnboardingProvider>
+        <AppShellInner user={user} isAuthenticated={isAuthenticated}>
+          {children}
+        </AppShellInner>
+      </OnboardingProvider>
     </div>
   );
 }
@@ -405,9 +455,9 @@ export function AppShell({
 }) {
   return (
     <BidBoxThemeProvider>
-      <AppShellInner user={user} isAuthenticated={isAuthenticated}>
+      <AppShellThemed user={user} isAuthenticated={isAuthenticated}>
         {children}
-      </AppShellInner>
+      </AppShellThemed>
     </BidBoxThemeProvider>
   );
 }

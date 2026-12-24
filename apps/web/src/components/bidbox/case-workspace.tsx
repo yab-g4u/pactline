@@ -21,6 +21,7 @@ import {
   countReviewQueueItems,
   type WorkspaceTabId,
 } from "@/lib/bidbox/workflow";
+import { TOUR_TAB_EVENT } from "@/lib/bidbox/onboarding";
 import { CaseApprovalsTab } from "./case-tab-approvals";
 import { CaseBiddersTab } from "./case-tab-bidders";
 import { CaseCriteriaTab } from "./case-tab-criteria";
@@ -76,6 +77,17 @@ export function CaseWorkspaceClient({
       setCaseAudit(entries.filter((e) => !e.caseId || e.caseId === caseId));
     });
   }, [caseId, c?.updatedAt]);
+
+  useEffect(() => {
+    const onTourTab = (e: Event) => {
+      const tab = (e as CustomEvent<{ tab?: WorkspaceTabId }>).detail?.tab;
+      if (tab && WORKSPACE_TABS.some((t) => t.id === tab)) {
+        setActiveTab(tab);
+      }
+    };
+    window.addEventListener(TOUR_TAB_EVENT, onTourTab);
+    return () => window.removeEventListener(TOUR_TAB_EVENT, onTourTab);
+  }, []);
 
   function handleCaseUpdated(next: BidBoxCase, msg?: string) {
     setC(next);
@@ -183,7 +195,7 @@ export function CaseWorkspaceClient({
         </div>
       ) : null}
 
-      <nav className="pa-ws-tabs" aria-label="Tender workspace sections">
+      <nav className="pa-ws-tabs" aria-label="Tender workspace sections" data-tour="ws-tabs">
         {WORKSPACE_TABS.map((tab) => {
           const active = activeTab === tab.id;
           let badge: number | null = null;

@@ -19,6 +19,7 @@ import {
   inferDocumentClassification,
   type WorkspaceTabId,
 } from "@/lib/bidbox/workflow";
+import { HelpTip } from "./help-tip";
 
 export function CaseBiddersTab({
   c,
@@ -262,7 +263,7 @@ export function CaseBiddersTab({
       </div>
 
       {/* Bidder Register & Completeness */}
-      <section className="pa-section-panel">
+      <section className="pa-section-panel" data-tour="ws-bidders">
         <div>
           <span className="pa-kicker">Submission Order (No Ranking)</span>
           <h2 style={{ fontSize: 17, fontWeight: 500, marginTop: 2 }}>
@@ -285,7 +286,15 @@ export function CaseBiddersTab({
                   <th>Order</th>
                   <th>Bidder</th>
                   <th>Files</th>
-                  <th>Document Completeness</th>
+                  <th>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      Document Completeness
+                      <HelpTip
+                        label="About document completeness"
+                        text="Complete means files were uploaded and readable. This is separate from compliance — missing files are flagged for follow-up, never auto-rejected."
+                      />
+                    </span>
+                  </th>
                   <th>Readability</th>
                   <th>Notes / Missing Documents</th>
                 </tr>

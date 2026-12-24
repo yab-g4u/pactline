@@ -8,6 +8,7 @@ import { buildStructuredEvaluationReportPdf } from "@/lib/bidbox/report-pdf";
 import { COUNTRY_PROFILES } from "@/lib/bidbox/seed-data";
 import type { AuditEntry, BidBoxCase } from "@/lib/bidbox/types";
 import { countReviewQueueItems, getDisplayReviewStatus } from "@/lib/bidbox/workflow";
+import { HelpTip } from "./help-tip";
 
 export function CaseReportTab({
   c,
@@ -73,7 +74,7 @@ export function CaseReportTab({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <section className="pa-section-panel pa-no-print">
+      <section className="pa-section-panel pa-no-print" data-tour="ws-report">
         <div
           style={{
             display: "flex",
@@ -84,7 +85,13 @@ export function CaseReportTab({
           }}
         >
           <div>
-            <span className="pa-kicker">Audit-Ready Evaluation Pack</span>
+            <span className="pa-kicker" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Audit-Ready Evaluation Pack
+              <HelpTip
+                label="About the final report"
+                text="Includes tender details, approved criteria, bidder findings in submission order, financial checks, reviewer notes, approvals, and audit digest. Never recommends a winning bidder."
+              />
+            </span>
             <h2 style={{ fontSize: 18, fontWeight: 500, marginTop: 2 }}>
               Final Report
             </h2>

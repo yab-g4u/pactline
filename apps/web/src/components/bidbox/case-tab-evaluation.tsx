@@ -34,6 +34,7 @@ import {
 } from "@/lib/bidbox/workflow";
 import { CaseSupplierHistoryTab } from "./case-tabs-math";
 import { CaseResearchAndExplainTab } from "./case-tabs-research";
+import { HelpTip } from "./help-tip";
 import { PriceDistributionChart } from "./price-distribution-chart";
 
 const STATUS_BADGE: Record<ComplianceStatus, string> = {
@@ -282,7 +283,7 @@ export function CaseEvaluationTab({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {/* Evaluation Action Header */}
-      <section className="pa-section-panel">
+      <section className="pa-section-panel" data-tour="ws-evaluation">
         <div
           style={{
             display: "flex",
@@ -293,9 +294,13 @@ export function CaseEvaluationTab({
           }}
         >
           <div>
-            <span className="pa-kicker">
+            <span className="pa-kicker" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
               Deterministic Math &amp; Evidence-Linked Checks
               {c.evaluationVersion ? ` · v${c.evaluationVersion}` : ""}
+              <HelpTip
+                label="About automated evaluation"
+                text="Arithmetic, dates, and price outlier statistics run in deterministic code. Any optional AI-assisted readings still require human verification against verbatim page quotes."
+              />
             </span>
             <h2 style={{ fontSize: 18, fontWeight: 500, marginTop: 2 }}>
               Evaluation Findings

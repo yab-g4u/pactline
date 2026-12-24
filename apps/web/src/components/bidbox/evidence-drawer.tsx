@@ -17,6 +17,7 @@ import {
   getDisplayReviewStatus,
   REVIEW_QUEUE_STATUSES,
 } from "@/lib/bidbox/workflow";
+import { HelpTip } from "./help-tip";
 
 const COMPLIANCE_BADGE: Record<ComplianceStatus, string> = {
   Met: "pa-badge ok",
@@ -368,7 +369,13 @@ export function EvidenceDrawer({
 
             <div className="pa-grid-2">
               <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <span className="pa-kicker">Review Status</span>
+                <span className="pa-kicker" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  Review Status
+                  <HelpTip
+                    label="About review statuses"
+                    text="Needs review: ambiguous or flagged. Verified: confirmed against source quote. Disputed: conflicting evidence. Clarification required: ask bidder in writing. Resolved: addressed with explanation."
+                  />
+                </span>
                 <select
                   className="pa-select"
                   value={reviewStatus}
